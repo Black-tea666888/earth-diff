@@ -196,7 +196,7 @@ function render() {
     li.innerHTML = `<button type="button" aria-pressed="true" title="點一下隱藏或顯示">
       <span class="sw" style="background:${col}"></span><span class="nm">${c.label}</span>
       <span class="ha">${fmtHa(change.areaHa[k])}</span></button>
-      <span class="bar"><i style="width:${(100 * change.areaHa[k]) / max}%;background:${col}"></i></span>`;
+      <span class="meter"><i style="width:${(100 * change.areaHa[k]) / max}%;background:${col}"></i></span>`;
     li.querySelector('button').addEventListener('click', (e) => {
       const off = !state.hidden.has(k);
       off ? state.hidden.add(k) : state.hidden.delete(k);

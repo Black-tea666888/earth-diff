@@ -133,8 +133,8 @@ button, input, select { font: inherit; color: inherit; }
 .legend .sw { width: 14px; height: 14px; border-radius: 3px; }
 .legend .nm { line-height: 1.35; padding: 5px 0; }
 .legend .ha { font-family: var(--wide); font-weight: 600; font-variant-numeric: tabular-nums; }
-.legend .bar { grid-column: 2 / 4; height: 4px; border-radius: 2px; background: var(--rule); margin-top: -4px; margin-bottom: 4px; overflow: hidden; }
-.legend .bar i { display: block; height: 100%; }
+.legend .meter { grid-column: 2 / 4; height: 4px; border-radius: 2px; background: var(--rule); margin-top: -4px; margin-bottom: 4px; overflow: hidden; }
+.legend .meter i { display: block; height: 100%; }
 .legend li.off .nm, .legend li.off .ha { opacity: 0.4; text-decoration: line-through; }
 .legend li.off .sw { opacity: 0.3; }
 .summary { margin-top: 12px; font-size: 14px; color: var(--ink-2); }
@@ -157,7 +157,8 @@ button, input, select { font: inherit; color: inherit; }
 @media (max-width: 860px) {
   .app { grid-template-columns: 1fr; }
   .map-pane { min-height: 52vh; }
-  .panel { border-left: 0; border-top: 1px solid var(--rule); }
+  html, body { height: auto; }
+  .panel { border-left: 0; border-top: 1px solid var(--rule); overflow: visible; }
   .bar { padding: 12px 16px; gap: 6px 16px; }
   .brand-en { font-size: 26px; }
 }
