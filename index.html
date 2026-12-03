@@ -97,7 +97,13 @@
         <button type="button" class="btn ghost" id="share" data-en="Copy share link">複製分享連結</button>
         <button type="button" class="btn ghost" id="dl" data-en="Download image">下載圖片</button>
         <button type="button" class="btn ghost" id="lapseBtn" data-en="Year by year">看逐年變化</button>
+        <button type="button" class="btn ghost" id="distBtn" data-en="By district">依行政區統計</button>
       </div>
+      <section class="districts" id="districts" hidden aria-label="行政區統計" data-en-aria="District statistics">
+        <h3 class="chart-title" data-en="District statistics (inside this box)">行政區統計（框內範圍）</h3>
+        <p class="note" id="distNote"></p>
+        <div id="distTable"></div>
+      </section>
       <details class="dates-used">
         <summary data-en="Images used">用了哪些影像</summary>
         <p id="datesUsed"></p>

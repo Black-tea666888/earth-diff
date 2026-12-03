@@ -2,6 +2,7 @@ import * as core from './core.js';
 import { PRESETS, lapseYearsFor, presetHash } from './presets.js';
 import { buildPalette, indexFrame, encodeGif } from './gif.js';
 import { t, lang, setLang, applyStatic } from './i18n.js';
+import { loadTowns, labelPixels, districtStats } from './districts.js';
 
 const $ = (id) => document.getElementById(id);
 const THIS_YEAR = new Date().getFullYear();
@@ -246,6 +247,7 @@ function changeRgba() {
 function render() {
   const { rgbaA, rgbaB, datesA, datesB, change, grid, P } = state.last;
   $('result').hidden = false;
+  $('districts').hidden = true; state.distRows = null;
   paint($('cA'), rgbaA, grid);
   paint($('cB'), rgbaB, grid);
   repaintChange();
@@ -468,6 +470,48 @@ $('play').addEventListener('click', () => {
 $('yr').addEventListener('input', (e) => { stopLapse(); showFrame(+e.target.value); });
 $('lapseBtn').addEventListener('click', startLapse);
 
+// ---------- district statistics ----------
+function renderDistricts() {
+  const el = $('distTable'), rows = state.distRows;
+  $('distNote').textContent = t(
+    '面積只計算框內的部分。未比較的像素（雲、陰影）算作未變化，所以變化比例可能偏低。',
+    'Only the part of each district inside the box is counted. Pixels that could not be compared (cloud, shadow) count as unchanged, so percentages may be low.');
+  if (!rows) { el.innerHTML = ''; return; }
+  if (!rows.length) {
+    el.innerHTML = `<p class="note">${t('這個範圍不在行政區資料內。', 'This area is outside the district data.')}</p>`;
+    return;
+  }
+  const f = (ha) => (ha < 0.05 ? '–' : ha.toFixed(1));
+  el.innerHTML = `<table class="tbl"><thead><tr>
+      <th>${t('行政區', 'District')}</th><th>${t('框內面積', 'Area in box')}</th>
+      <th>${t('新開發', 'New build')}</th><th>${t('植被減少', 'Veg. loss')}</th>
+      <th>${t('植被增加', 'Veg. gain')}</th><th>${t('水體變化', 'Water')}</th><th>${t('變化率', 'Chg. %')}</th>
+    </tr></thead><tbody>
+    ${rows.map((r) => `<tr><td>${r.name}</td><td>${f(r.areaHa)}</td><td>${f(r.builtHa)}</td><td>${f(r.lossVegHa)}</td>
+      <td>${f(r.gainVegHa)}</td><td>${f(r.waterHa)}</td><td>${r.changedPct.toFixed(1)}%</td></tr>`).join('')}
+    </tbody></table>
+    <p class="note">${t('單位：公頃', 'Units: hectares')}</p>`;
+}
+
+$('distBtn').addEventListener('click', async () => {
+  if (!state.last) return;
+  const box = $('districts');
+  box.hidden = false;
+  $('distNote').textContent = '';
+  $('distTable').innerHTML = `<p class="note">${t('載入行政區界線…', 'Loading district boundaries…')}</p>`;
+  try {
+    const towns = await loadTowns();
+    const { grid, change } = state.last;
+    const labels = labelPixels(towns, grid);
+    state.distRows = districtStats(towns, labels, change, grid).filter((d) => d.areaHa >= 1);
+    renderDistricts();
+  } catch (e) {
+    console.warn('district stats failed', e);
+    $('distNote').textContent = '';
+    $('distTable').innerHTML = `<p class="note err">${t('行政區資料載入失敗，請再試一次。', 'Could not load district data. Please try again.')}</p>`;
+  }
+});
+
 // ---------- GIF export of the time-lapse ----------
 function yearLabelOn(ctx, text, w, h) {
   const fs = Math.max(12, Math.round(w * 0.07));
@@ -569,6 +613,7 @@ function refreshLabels() {
   drawBox(false);
   if (state.last) render();
   if (state.statusRedo) $('status').textContent = state.statusRedo();
+  if (!$('districts').hidden) renderDistricts();
   if (!$('lapse').hidden && state.last) {
     $('lapseTitle').textContent = lapseTitle(lapseYears());
     renderChart();

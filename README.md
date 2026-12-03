@@ -50,6 +50,11 @@ node test/run.mjs 25.075 121.24 5 2018-01-01 2018-12-31 2025-01-01 2025-12-31 ou
 - `app.js`：地圖、表單、前後對比滑桿、分享連結
 - `presets.js`：預設地點（網頁和預先計算共用）
 - `tools/precompute.mjs`：產生 `cache/` 的預先計算結果
+- `districts.js`：行政區統計（把每個像素歸到鄉鎮市區，再統計各類變化面積）
+- `gif.js`：逐年動畫的 GIF 編碼（無相依套件）
+- `i18n.js`：中英文切換（靜態文字用 `data-en`，動態文字用 `t(zh, en)`）
+- `data/towns.geojson`：鄉鎮市區界線，已簡化（見資料來源）
+- `explain.html`：原理說明頁
 - `index.html`、`style.css`：介面
 
 ## 資料來源
@@ -57,5 +62,6 @@ node test/run.mjs 25.075 121.24 5 2018-01-01 2018-12-31 2025-01-01 2025-12-31 ou
 - Sentinel-2 影像 © Copernicus／ESA，經 Microsoft Planetary Computer 提供
 - 底圖 © Esri World Imagery
 - 地名搜尋 © OpenStreetMap Nominatim
+- 鄉鎮市區界線 © 內政部國土測繪中心，取自 [titaneric/Taiwan-GeoJSON](https://github.com/titaneric/Taiwan-GeoJSON)（已用 mapshaper 簡化，20% 頂點保留）。該 repo 未標示授權條款，使用前請再確認原始資料的授權。
 
 自動判讀結果，不是官方資料。
