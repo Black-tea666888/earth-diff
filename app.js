@@ -128,6 +128,7 @@ async function start() {
   if (P.A[0] > P.A[1] || P.B[0] > P.B[1]) { status('開始日期要早於結束日期。', true); return; }
   if (P.A[1] >= P.B[0]) { status('「之前」的時段要早於「之後」。', true); return; }
   state.ctrl?.abort();
+  lapse.ctrl?.abort(); stopLapse(); $('lapse').hidden = true;
   const ctrl = new AbortController();
   state.ctrl = ctrl;
   const grid = core.makeGrid(state.lat, state.lon, state.size);
@@ -276,6 +277,140 @@ $('dl').addEventListener('click', () => {
   a.href = c.toDataURL('image/png');
   a.click();
 });
+
+// ---------- year-by-year time-lapse ----------
+const lapse = { ctrl: null, frames: [], idx: 0, timer: null, grid: null };
+
+function lapseYears() {
+  const P = state.last.P;
+  let a, b;
+  if (state.mode === 'year') { a = +$('yA').value; b = +$('yB').value; }
+  else { a = +P.A[0].slice(0, 4); b = +P.B[0].slice(0, 4); }
+  if (b - a > 9) a = b - 9; // at most 10 frames
+  return Array.from({ length: b - a + 1 }, (_, i) => a + i);
+}
+
+async function startLapse() {
+  stopLapse();
+  lapse.ctrl?.abort();
+  const ctrl = new AbortController();
+  lapse.ctrl = ctrl;
+  const grid = state.last.grid;
+  lapse.grid = grid; lapse.frames = []; lapse.idx = 0;
+  const years = lapseYears();
+  $('lapse').hidden = false;
+  $('lapseTitle').textContent = `逐年變化 ${years[0]}–${years[years.length - 1]}`;
+  $('play').disabled = true; $('yr').disabled = true;
+  $('cL').getContext('2d').clearRect(0, 0, $('cL').width, $('cL').height);
+  $('labL').textContent = '';
+  renderChart();
+  $('lapse').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  const today = new Date().toISOString().slice(0, 10);
+  let done = 0;
+  const say = () => { $('lapseStatus').textContent = `下載中：${done} ／ ${years.length} 年完成`; $('lapseStatus').classList.remove('err'); };
+  say();
+  const queue = [...years];
+  const worker = async () => {
+    while (queue.length && !ctrl.signal.aborted) {
+      const y = queue.shift();
+      try {
+        const items = await core.searchScenes(grid, `${y}-01-01`, y === THIS_YEAR ? today : `${y}-12-31`, { signal: ctrl.signal });
+        const comp = items.length && await core.buildComposite(items, grid, { tries: 10, want: 4, perQuarter: 1, signal: ctrl.signal });
+        if (comp) {
+          lapse.frames.push({ year: y, rgba: core.rgbaTrueColor(comp, grid), green: core.greenCover(comp), n: comp.dates.length });
+          lapse.frames.sort((p, q) => p.year - q.year);
+        }
+      } catch (e) { if (ctrl.signal.aborted) return; console.warn(y, e); }
+      done++;
+      if (ctrl.signal.aborted) return;
+      say();
+      onFramesChanged();
+    }
+  };
+  await Promise.all([worker(), worker()]);
+  if (ctrl.signal.aborted) return;
+  const missing = years.length - lapse.frames.length;
+  $('lapseStatus').textContent = lapse.frames.length < 2
+    ? '可用的年份不到兩年，換個地點或拉長年份範圍。'
+    : `完成，共 ${lapse.frames.length} 年。${missing ? `有 ${missing} 年雲太多，已略過。` : ''}`;
+  $('lapseStatus').classList.toggle('err', lapse.frames.length < 2);
+}
+
+function onFramesChanged() {
+  const n = lapse.frames.length;
+  $('yr').max = String(Math.max(0, n - 1));
+  $('yr').disabled = n < 2; $('play').disabled = n < 2;
+  if (!lapse.timer) showFrame(Math.min(lapse.idx, n - 1));
+  renderChart();
+  renderTable();
+}
+
+function showFrame(i) {
+  const f = lapse.frames[i];
+  if (!f) return;
+  lapse.idx = i;
+  paint($('cL'), f.rgba, lapse.grid);
+  $('labL').textContent = f.year;
+  $('yr').value = String(i);
+  $('yr').setAttribute('aria-valuetext', `${f.year} 年`);
+  document.querySelectorAll('.chart .pt').forEach((p) => p.classList.toggle('cur', +p.dataset.i === i));
+}
+
+function stopLapse() {
+  clearInterval(lapse.timer); lapse.timer = null;
+  $('play').textContent = '播放';
+}
+$('play').addEventListener('click', () => {
+  if (lapse.timer) { stopLapse(); return; }
+  if (lapse.idx >= lapse.frames.length - 1) showFrame(0);
+  $('play').textContent = '暫停';
+  lapse.timer = setInterval(() => {
+    if (lapse.idx >= lapse.frames.length - 1) { stopLapse(); return; }
+    showFrame(lapse.idx + 1);
+  }, 900);
+});
+$('yr').addEventListener('input', (e) => { stopLapse(); showFrame(+e.target.value); });
+$('lapseBtn').addEventListener('click', startLapse);
+
+// Single-series line chart of green cover by year (SVG, hover tooltip).
+function renderChart() {
+  const el = $('chart');
+  const F = lapse.frames.filter((f) => f.green === f.green);
+  if (!F.length) { el.innerHTML = '<p class="note">資料下載後會顯示在這裡。</p>'; return; }
+  const W = 356, H = 150, L = 34, R = 10, T = 12, B = 22;
+  const years = lapseYears();
+  const vals = F.map((f) => f.green * 100);
+  let lo = Math.floor((Math.min(...vals) - 5) / 10) * 10, hi = Math.ceil((Math.max(...vals) + 5) / 10) * 10;
+  lo = Math.max(0, lo); hi = Math.min(100, Math.max(hi, lo + 20));
+  const x = (y) => L + (years.length === 1 ? (W - L - R) / 2 : ((y - years[0]) / (years.length - 1)) * (W - L - R));
+  const yv = (v) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+  const ticks = [lo, (lo + hi) / 2, hi];
+  const path = F.map((f, i) => `${i ? 'L' : 'M'}${x(f.year).toFixed(1)},${yv(f.green * 100).toFixed(1)}`).join('');
+  const step = years.length > 6 ? 2 : 1;
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="綠覆率逐年折線圖">
+    <g class="grid">${ticks.map((t) => `<line x1="${L}" x2="${W - R}" y1="${yv(t)}" y2="${yv(t)}"/>`).join('')}</g>
+    <g class="axis">${ticks.map((t) => `<text x="${L - 6}" y="${yv(t) + 4}" text-anchor="end">${Math.round(t)}%</text>`).join('')}
+      ${years.filter((_, i) => i % step === 0 || i === years.length - 1).map((y) => `<text x="${x(y)}" y="${H - 6}" text-anchor="middle">${y}</text>`).join('')}</g>
+    <path class="line" d="${path}"/>
+    ${F.map((f) => { const i = lapse.frames.indexOf(f); return `<circle class="pt${i === lapse.idx ? ' cur' : ''}" data-i="${i}" cx="${x(f.year)}" cy="${yv(f.green * 100)}" r="4.5"/>`; }).join('')}
+    ${F.map((f) => { const i = lapse.frames.indexOf(f); return `<circle class="hit" data-i="${i}" data-tip="${f.year} 年：${(f.green * 100).toFixed(1)}%" cx="${x(f.year)}" cy="${yv(f.green * 100)}" r="14"/>`; }).join('')}
+  </svg><div class="tip" hidden></div>`;
+  const tip = el.querySelector('.tip');
+  el.querySelectorAll('.hit').forEach((h) => {
+    h.addEventListener('pointerenter', () => {
+      const svg = el.querySelector('svg'), k = svg.clientWidth / W;
+      tip.textContent = h.dataset.tip; tip.hidden = false;
+      tip.style.left = `${h.cx.baseVal.value * k}px`; tip.style.top = `${h.cy.baseVal.value * k}px`;
+    });
+    h.addEventListener('pointerleave', () => { tip.hidden = true; });
+    h.addEventListener('click', () => { stopLapse(); showFrame(+h.dataset.i); });
+  });
+}
+
+function renderTable() {
+  $('lapseTable').tBodies[0].innerHTML = lapse.frames
+    .map((f) => `<tr><td>${f.year}</td><td>${(f.green * 100).toFixed(1)}%</td><td>${f.n}</td></tr>`).join('');
+}
 
 // ---------- boot ----------
 fillYears();

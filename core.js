@@ -181,6 +181,17 @@ export function composite(scenes, grid) {
   return { ...out, dates, clearFrac: nClear / n };
 }
 
+// Share of comparable (clear) pixels that are clearly vegetated (NDVI > 0.4).
+export function greenCover(comp) {
+  let clear = 0, green = 0;
+  for (let i = 0; i < comp.clear.length; i++) {
+    if (!comp.clear[i]) continue;
+    clear++;
+    if (nd(comp.nir[i], comp.red[i]) > 0.4) green++;
+  }
+  return clear ? green / clear : NaN;
+}
+
 // ---------- change detection ----------
 export const CLASSES = [
   null,

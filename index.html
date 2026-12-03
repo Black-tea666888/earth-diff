@@ -95,10 +95,30 @@
       <div class="r-actions">
         <button type="button" class="btn ghost" id="share">複製分享連結</button>
         <button type="button" class="btn ghost" id="dl">下載圖片</button>
+        <button type="button" class="btn ghost" id="lapseBtn">看逐年變化</button>
       </div>
       <details class="dates-used">
         <summary>用了哪些影像</summary>
         <p id="datesUsed"></p>
+      </details>
+    </section>
+
+    <section class="lapse" id="lapse" hidden aria-label="逐年變化">
+      <h2 class="r-title" id="lapseTitle">逐年變化</h2>
+      <div class="lapse-view">
+        <canvas id="cL" aria-label="逐年衛星影像"></canvas>
+        <span class="lab l lapse-year" id="labL"></span>
+      </div>
+      <div class="lapse-ctrl">
+        <button type="button" class="btn ghost" id="play" disabled>播放</button>
+        <input type="range" id="yr" min="0" max="0" value="0" aria-label="選擇年份" disabled>
+      </div>
+      <p class="status" id="lapseStatus" role="status" aria-live="polite"></p>
+      <h3 class="chart-title">綠覆率：範圍內植被茂盛（NDVI &gt; 0.4）的面積比例</h3>
+      <div class="chart" id="chart"></div>
+      <details class="dates-used">
+        <summary>數據表</summary>
+        <table class="tbl" id="lapseTable"><thead><tr><th>年份</th><th>綠覆率</th><th>影像數</th></tr></thead><tbody></tbody></table>
       </details>
     </section>
 

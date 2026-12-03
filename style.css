@@ -143,6 +143,34 @@ button, input, select { font: inherit; color: inherit; }
 .dates-used summary, .how summary { cursor: pointer; }
 .dates-used p { margin-top: 6px; font-variant-numeric: tabular-nums; }
 
+/* ---------- year-by-year ---------- */
+.lapse { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--rule); }
+.lapse-view { position: relative; aspect-ratio: 1; border-radius: var(--r-lg); overflow: hidden; background: #cfd8d3; }
+.lapse-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.lapse-year {
+  font-family: var(--wide); font-stretch: 62%; font-weight: 800; font-size: 34px; line-height: 1;
+  padding: 6px 10px; top: 12px; left: 12px;
+}
+.lapse-ctrl { display: flex; gap: 10px; align-items: center; margin-top: 10px; }
+.lapse-ctrl .btn { min-width: 72px; }
+.lapse-ctrl input { flex: 1; accent-color: var(--ink); }
+.chart-title { font-size: 13.5px; font-weight: 700; margin: 14px 0 6px; }
+.chart { position: relative; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart .axis text { font-size: 11px; fill: var(--ink-2); font-variant-numeric: tabular-nums; }
+.chart .grid line { stroke: var(--rule); stroke-width: 1; }
+.chart .line { fill: none; stroke: #2f7d4a; stroke-width: 2; stroke-linejoin: round; }
+.chart .pt { fill: #2f7d4a; stroke: var(--paper); stroke-width: 2; }
+.chart .pt.cur { fill: var(--ink); }
+.chart .hit { fill: transparent; cursor: pointer; }
+.tip {
+  position: absolute; pointer-events: none; background: var(--ink); color: var(--paper);
+  font-size: 12px; padding: 4px 8px; border-radius: 4px; transform: translate(-50%, -120%); white-space: nowrap;
+}
+.tbl { margin-top: 6px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.tbl th, .tbl td { padding: 3px 14px 3px 0; text-align: left; font-weight: 400; }
+.tbl th { color: var(--ink); font-weight: 700; }
+
 .how { margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--rule); font-size: 13.5px; color: var(--ink-2); }
 .how summary { font-weight: 700; color: var(--ink); font-size: 14px; }
 .how p { margin-top: 8px; max-width: 36em; }
