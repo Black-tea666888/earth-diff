@@ -1,5 +1,6 @@
 import * as core from './core.js';
 import { PRESETS, lapseYearsFor, presetHash } from './presets.js';
+import { buildPalette, indexFrame, encodeGif } from './gif.js';
 
 const $ = (id) => document.getElementById(id);
 const THIS_YEAR = new Date().getFullYear();
@@ -337,7 +338,7 @@ async function startLapse() {
   const years = lapseYears();
   $('lapse').hidden = false;
   $('lapseTitle').textContent = `逐年變化 ${years[0]}–${years[years.length - 1]}`;
-  $('play').disabled = true; $('yr').disabled = true;
+  $('play').disabled = true; $('yr').disabled = true; $('gifBtn').disabled = true;
   $('cL').getContext('2d').clearRect(0, 0, $('cL').width, $('cL').height);
   $('labL').textContent = '';
   renderChart();
@@ -390,7 +391,7 @@ async function startLapse() {
 function onFramesChanged() {
   const n = lapse.frames.length;
   $('yr').max = String(Math.max(0, n - 1));
-  $('yr').disabled = n < 2; $('play').disabled = n < 2;
+  $('yr').disabled = n < 2; $('play').disabled = n < 2; $('gifBtn').disabled = n < 2;
   if (!lapse.timer) showFrame(Math.min(lapse.idx, n - 1));
   renderChart();
   renderTable();
@@ -422,6 +423,57 @@ $('play').addEventListener('click', () => {
 });
 $('yr').addEventListener('input', (e) => { stopLapse(); showFrame(+e.target.value); });
 $('lapseBtn').addEventListener('click', startLapse);
+
+// ---------- GIF export of the time-lapse ----------
+function yearLabelOn(ctx, text, w, h) {
+  const fs = Math.max(12, Math.round(w * 0.07));
+  ctx.font = `700 ${fs}px "Archivo", sans-serif`;
+  const pad = Math.round(fs * 0.4), tw = ctx.measureText(text).width;
+  ctx.fillStyle = 'rgba(24, 40, 44, 0.85)';
+  ctx.fillRect(pad, pad, tw + pad * 2, fs + pad);
+  ctx.fillStyle = '#f1f5f2';
+  ctx.textBaseline = 'top';
+  ctx.fillText(text, pad * 2, pad + pad * 0.5);
+}
+
+$('gifBtn').addEventListener('click', async () => {
+  if (lapse.frames.length < 2 || !lapse.grid) return;
+  stopLapse();
+  const btn = $('gifBtn'), st = $('lapseStatus');
+  btn.disabled = true;
+  st.classList.remove('err');
+  st.textContent = '正在編碼 GIF…';
+  try {
+    await new Promise((r) => setTimeout(r, 30));          // let the status paint first
+    const { w, h } = lapse.grid;
+    const canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = h;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const rgbas = lapse.frames.map((f) => {
+      ctx.clearRect(0, 0, w, h);
+      ctx.putImageData(new ImageData(f.rgba, w, h), 0, 0);
+      yearLabelOn(ctx, String(f.year), w, h);
+      return ctx.getImageData(0, 0, w, h).data;
+    });
+    const pal = buildPalette(rgbas);
+    const frames = rgbas.map((r) => indexFrame(r, pal));
+    const blob = encodeGif(frames, w, h, pal, 700);
+    const years = lapse.frames.map((f) => f.year);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `earth-diff-${years[0]}-${years[years.length - 1]}.gif`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    st.textContent = `已下載 GIF：${years.length} 年（${years[0]}–${years[years.length - 1]}）。`;
+  } catch (e) {
+    console.warn('gif export failed', e);
+    st.textContent = '編碼失敗，請再試一次。';
+    st.classList.add('err');
+  } finally {
+    btn.disabled = lapse.frames.length < 2;
+  }
+});
+
 
 // Single-series line chart of green cover by year (SVG, hover tooltip).
 function renderChart() {
