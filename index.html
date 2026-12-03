@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Earth Diff｜台灣地表變化偵測</title>
+<meta name="description" content="選一個地方、兩個年份，用 Sentinel-2 衛星影像找出這塊土地改變了什麼：新開發、植被消失、崩塌、水體變化。">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar">
+  <h1 class="brand"><span class="brand-en">Earth Diff</span><span class="brand-zh">台灣地表變化偵測</span></h1>
+  <p class="tag">用衛星影像比對同一塊土地的兩個時間點，找出它改變了什麼。</p>
+</header>
+
+<main class="app">
+  <section class="map-pane" aria-label="地圖">
+    <div id="map"></div>
+    <p class="map-hint">點地圖選擇要比對的範圍</p>
+  </section>
+
+  <aside class="panel">
+    <form id="form" class="controls" autocomplete="off">
+      <fieldset class="group">
+        <legend>從這些地方開始</legend>
+        <div class="presets" id="presets"></div>
+      </fieldset>
+
+      <fieldset class="group">
+        <legend>或搜尋地點</legend>
+        <div class="search">
+          <input id="q" type="search" placeholder="例如：台中歌劇院、彰濱工業區" aria-label="搜尋地點">
+          <button type="button" id="qbtn" class="btn ghost">搜尋</button>
+        </div>
+        <p class="coords" id="coords"></p>
+      </fieldset>
+
+      <fieldset class="group">
+        <legend>範圍</legend>
+        <div class="seg" role="radiogroup" aria-label="範圍大小">
+          <label><input type="radio" name="size" value="2"><span>2 km</span></label>
+          <label><input type="radio" name="size" value="3" checked><span>3 km</span></label>
+          <label><input type="radio" name="size" value="5"><span>5 km</span></label>
+        </div>
+      </fieldset>
+
+      <fieldset class="group">
+        <legend>比對時間</legend>
+        <div class="seg" role="radiogroup" aria-label="比對方式">
+          <label><input type="radio" name="mode" value="year" checked><span>整年比整年</span></label>
+          <label><input type="radio" name="mode" value="range"><span>自訂日期</span></label>
+        </div>
+        <div class="when" data-mode="year">
+          <label>之前<select id="yA"></select></label>
+          <span class="arrow" aria-hidden="true">⟶</span>
+          <label>之後<select id="yB"></select></label>
+        </div>
+        <div class="when" data-mode="range" hidden>
+          <label>之前<span class="dates"><input type="date" id="aS"><input type="date" id="aE"></span></label>
+          <label>之後<span class="dates"><input type="date" id="bS"><input type="date" id="bE"></span></label>
+        </div>
+        <p class="note" id="modeNote">整年比較會排除農作物收割、休耕造成的季節變化，適合看開發和土地利用。</p>
+      </fieldset>
+
+      <div class="go">
+        <button type="submit" id="run" class="btn primary">開始比對</button>
+        <button type="button" id="stop" class="btn ghost" hidden>停止</button>
+      </div>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+    </form>
+
+    <section class="result" id="result" hidden aria-label="比對結果">
+      <h2 class="r-title" id="rTitle"></h2>
+      <div class="compare" id="compare">
+        <canvas id="cA" aria-label="之前的衛星影像"></canvas>
+        <div class="after" id="afterWrap">
+          <canvas id="cB" aria-label="之後的衛星影像"></canvas>
+          <canvas id="cC" aria-label="變化圖層"></canvas>
+        </div>
+        <div class="handle" id="handle" aria-hidden="true"></div>
+        <span class="lab l" id="labA"></span>
+        <span class="lab r" id="labB"></span>
+        <input type="range" id="swipe" min="0" max="100" value="50" aria-label="拖曳比較之前與之後">
+      </div>
+      <label class="toggle"><input type="checkbox" id="showChg" checked> 在「之後」影像上標出變化</label>
+
+      <ul class="legend" id="legend"></ul>
+      <p class="summary" id="summary"></p>
+
+      <div class="r-actions">
+        <button type="button" class="btn ghost" id="share">複製分享連結</button>
+        <button type="button" class="btn ghost" id="dl">下載圖片</button>
+      </div>
+      <details class="dates-used">
+        <summary>用了哪些影像</summary>
+        <p id="datesUsed"></p>
+      </details>
+    </section>
+
+    <details class="how">
+      <summary>怎麼運作的</summary>
+      <p>影像來自歐洲太空總署的 Sentinel-2 衛星，每 5 天拍一次台灣，每個像素 10 公尺。資料透過 Microsoft Planetary Computer 取得，只下載你選的範圍。</p>
+      <p>每個時段挑最多 8 張雲最少的影像，對每個像素保留「植被最茂盛」的那一次觀測，合成一張無雲影像。作物只要一年內綠過，就不會被誤判成開發。</p>
+      <p>接著比較兩張合成影像的三個光譜指數：植生指數 NDVI（近紅外與紅光）、水體指數 NDWI（綠光與近紅外）、建物指數 NDBI（短波紅外與近紅外）。單獨出現、周圍沒有同類的像素會被濾掉。</p>
+      <p>這是自動判讀，不是官方資料。陰影、薄雲和大型溫室可能造成誤判。</p>
+    </details>
+  </aside>
+</main>
+
+<footer class="foot">
+  <p><span>Sentinel-2 影像 © Copernicus／ESA，經 Microsoft Planetary Computer 提供</span><span>底圖 © Esri</span><span>地名搜尋 © OpenStreetMap</span></p>
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

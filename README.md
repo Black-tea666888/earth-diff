@@ -1,0 +1,52 @@
+# Earth Diff：台灣地表變化偵測
+
+選一個地方、兩個時間點，用 Sentinel-2 衛星影像找出這塊土地改變了什麼：新開發、植被增減、崩塌、水體變化。
+
+純靜態網頁，沒有後端，所有運算都在瀏覽器裡完成。
+
+## 怎麼運作
+
+1. **找影像**：向 Microsoft Planetary Computer 的 STAC 目錄查詢範圍內的 Sentinel-2 L2A 影像（10 m 解析度，約每 5 天一張）。
+2. **挑無雲影像**：先下載每張候選影像的 64×64 雲層分類（SCL）縮圖，算出「這個範圍內」的雲量，再挑最多 8 張雲最少、平均分散在各季的影像。
+3. **只下載需要的範圍**：用 Planetary Computer 的伺服器端裁切 API，一次取得裁好、已對齊經緯度網格的 6 個波段（`.npy` 格式，前端自己解析）。
+4. **最綠像素合成**：每個像素保留 NDVI 最高的那次觀測，讓作物收割、休耕這類季節變化不會被當成開發。
+5. **變化分類**：比較兩張合成影像的 NDVI（植生）、NDWI（水體）、NDBI（建物）。陰影像素和孤立像素會被濾掉。
+
+| 類別 | 條件（簡化） |
+|---|---|
+| 新開發／裸露地 | 原本有植被 → 之後全年不綠，且 NDBI 上升 |
+| 植被減少 | 原本有植被 → 之後全年不綠 |
+| 植被增加 | NDVI 上升超過 0.25，且之後 > 0.4 |
+| 新增水體／水體消失 | NDWI 由負轉正 > 0.2，或反過來 |
+
+## 本機執行
+
+ES modules 不能從 `file://` 載入，需要一個本機伺服器：
+
+```sh
+cd ~/Desktop/earth-diff
+python3 -m http.server 8765
+# 打開 http://localhost:8765
+```
+
+## 測試核心演算法（Node）
+
+```sh
+npm install
+node test/run.mjs 25.075 121.24 5 2018-01-01 2018-12-31 2025-01-01 2025-12-31 out/taoyuan
+# 產生 out/taoyuan_a.png、_b.png、_chg.png
+```
+
+## 檔案
+
+- `core.js`：搜尋、下載、合成、變化偵測、上色（無相依套件，瀏覽器與 Node 共用）
+- `app.js`：地圖、表單、前後對比滑桿、分享連結
+- `index.html`、`style.css`：介面
+
+## 資料來源
+
+- Sentinel-2 影像 © Copernicus／ESA，經 Microsoft Planetary Computer 提供
+- 底圖 © Esri World Imagery
+- 地名搜尋 © OpenStreetMap Nominatim
+
+自動判讀結果，不是官方資料。
