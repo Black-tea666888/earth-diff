@@ -1,16 +1,10 @@
 import * as core from './core.js';
+import { PRESETS, lapseYearsFor, presetHash } from './presets.js';
 
 const $ = (id) => document.getElementById(id);
 const THIS_YEAR = new Date().getFullYear();
 const FIRST_YEAR = 2017; // Sentinel-2 L2A coverage of Taiwan starts here
 
-const PRESETS = [
-  { name: '桃園機場第三跑道', sub: '2018 → 2025 工程', lat: 25.075, lon: 121.24, size: 5, mode: 'year', a: 2018, b: 2025 },
-  { name: '太魯閣 0403 地震', sub: '2024 震前 → 震後崩塌', lat: 24.16, lon: 121.6, size: 3,
-    mode: 'range', a: ['2024-01-01', '2024-03-31'], b: ['2024-05-01', '2024-08-31'] },
-  { name: '台南七股光電', sub: '2018 → 2025 漁塭變化', lat: 23.16, lon: 120.11, size: 3, mode: 'year', a: 2018, b: 2025 },
-  { name: '台中水湳', sub: '2018 → 2025 機場變公園', lat: 24.177, lon: 120.648, size: 3, mode: 'year', a: 2018, b: 2025 },
-];
 
 // ---------- state ----------
 const state = { lat: 24.177, lon: 120.648, size: 3, mode: 'year', hidden: new Set(), last: null, ctrl: null };
@@ -95,7 +89,50 @@ function applyPreset(i, run) {
   if (p.mode === 'year') { $('yA').value = p.a; $('yB').value = p.b; }
   else { [$('aS').value, $('aE').value] = p.a; [$('bS').value, $('bE').value] = p.b; }
   drawBox(true); clearOverlay();
-  if (run) start();
+  if (run) showCached(i);
+}
+
+// ---------- precomputed preset results (cache/<id>/) ----------
+function loadRgba(url, grid) {
+  return new Promise((ok, fail) => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = grid.w; c.height = grid.h;
+      const x = c.getContext('2d');
+      x.drawImage(img, 0, 0);
+      ok(x.getImageData(0, 0, grid.w, grid.h).data);
+    };
+    img.onerror = () => fail(new Error(`無法載入 ${url}`));
+    img.src = url;
+  });
+}
+
+async function showCached(i) {
+  const p = PRESETS[i], base = `cache/${p.id}/`;
+  state.ctrl?.abort();
+  lapse.ctrl?.abort(); stopLapse(); $('lapse').hidden = true;
+  try {
+    const r = await fetch(`${base}meta.json`);
+    if (!r.ok) throw new Error('no cache');
+    const meta = await r.json();
+    const grid = core.makeGrid(p.lat, p.lon, p.size);
+    const [rgbaA, rgbaB, cls] = await Promise.all([
+      loadRgba(`${base}a.png`, grid), loadRgba(`${base}b.png`, grid),
+      fetch(`${base}cls.bin`).then((x) => x.arrayBuffer()).then((b) => new Uint8Array(b)),
+    ]);
+    const P = periods();
+    writeHash(P);
+    state.last = { rgbaA, rgbaB, datesA: meta.datesA, datesB: meta.datesB, grid, P,
+      change: { cls, areaHa: meta.areaHa, comparedFrac: meta.comparedFrac },
+      cache: { base, frames: meta.frames } };
+    state.hidden.clear();
+    render();
+    status(`這是預先算好的結果（${meta.computed} 計算）。按「開始比對」會重新下載衛星影像計算。`);
+  } catch (e) {
+    console.warn('cache miss', e);
+    start();
+  }
 }
 
 // ---------- search ----------
@@ -150,7 +187,8 @@ async function start() {
     };
     const [A, B] = await Promise.all([one('A', P.A), one('B', P.B)]);
     const change = core.detectChange(A, B, grid);
-    state.last = { A, B, change, grid, P };
+    state.last = { rgbaA: core.rgbaTrueColor(A, grid), rgbaB: core.rgbaTrueColor(B, grid),
+      datesA: A.dates, datesB: B.dates, change, grid, P };
     state.hidden.clear();
     render();
     status(`完成，花了 ${Math.round((performance.now() - t0) / 1000)} 秒。`);
@@ -178,10 +216,10 @@ function changeRgba() {
 }
 
 function render() {
-  const { A, B, change, grid, P } = state.last;
+  const { rgbaA, rgbaB, datesA, datesB, change, grid, P } = state.last;
   $('result').hidden = false;
-  paint($('cA'), core.rgbaTrueColor(A, grid), grid);
-  paint($('cB'), core.rgbaTrueColor(B, grid), grid);
+  paint($('cA'), rgbaA, grid);
+  paint($('cB'), rgbaB, grid);
   repaintChange();
   $('labA').textContent = `之前 ${P.labA}`;
   $('labB').textContent = `之後 ${P.labB}`;
@@ -214,7 +252,7 @@ function render() {
   $('summary').textContent = `範圍 ${fmtHa(totalHa)} 中，約 ${fmtHa(changedHa)}（${pct.toFixed(1)}%）有明顯變化。`
     + (change.comparedFrac < 0.95 ? `有 ${(100 * (1 - change.comparedFrac)).toFixed(0)}% 的面積因雲或陰影無法比較。` : '')
     + '1 公頃 ＝ 100 × 100 公尺。';
-  $('datesUsed').textContent = `之前：${A.dates.join('、')}。之後：${B.dates.join('、')}。`;
+  $('datesUsed').textContent = `之前：${datesA.join('、')}。之後：${datesB.join('、')}。`;
 }
 
 function repaintChange() {
@@ -286,8 +324,7 @@ function lapseYears() {
   let a, b;
   if (state.mode === 'year') { a = +$('yA').value; b = +$('yB').value; }
   else { a = +P.A[0].slice(0, 4); b = +P.B[0].slice(0, 4); }
-  if (b - a > 9) a = b - 9; // at most 10 frames
-  return Array.from({ length: b - a + 1 }, (_, i) => a + i);
+  return lapseYearsFor(a, b);
 }
 
 async function startLapse() {
@@ -305,6 +342,20 @@ async function startLapse() {
   $('labL').textContent = '';
   renderChart();
   $('lapse').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  const cached = state.last.cache?.frames;
+  if (cached?.length >= 2) {
+    try {
+      for (const f of cached) {
+        const rgba = await loadRgba(`${state.last.cache.base}lapse/${f.year}.png`, grid);
+        if (ctrl.signal.aborted) return;
+        lapse.frames.push({ ...f, rgba });
+        onFramesChanged();
+      }
+      $('lapseStatus').textContent = `完成，共 ${lapse.frames.length} 年（預先算好的結果）。`;
+      $('lapseStatus').classList.remove('err');
+      return;
+    } catch (e) { console.warn('lapse cache miss', e); lapse.frames = []; }
+  }
   const today = new Date().toISOString().slice(0, 10);
   let done = 0;
   const say = () => { $('lapseStatus').textContent = `下載中：${done} ／ ${years.length} 年完成`; $('lapseStatus').classList.remove('err'); };
@@ -415,5 +466,7 @@ function renderTable() {
 // ---------- boot ----------
 fillYears();
 renderPresets();
-if (readHash()) { drawBox(true); start(); }
-else { setMode('year'); drawBox(false); }
+const hashPreset = PRESETS.findIndex((p) => `#${presetHash(p)}` === location.hash);
+if (hashPreset >= 0) applyPreset(hashPreset, true);
+else if (readHash()) { drawBox(true); start(); }
+else applyPreset(0, true); // open on a ready-made example

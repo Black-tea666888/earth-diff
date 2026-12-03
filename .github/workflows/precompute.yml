@@ -1,0 +1,38 @@
+name: Precompute presets
+
+# Recomputes cache/<id>/ for the preset places and commits the result.
+# Runs when the algorithm or the preset list changes, or by hand
+# (Actions → Precompute presets → Run workflow).
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [core.js, presets.js, tools/precompute.mjs]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: precompute
+  cancel-in-progress: true
+
+jobs:
+  precompute:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: node tools/precompute.mjs
+      - name: Commit results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add cache
+          git diff --cached --quiet && exit 0
+          git commit -m "Update precomputed preset results"
+          git pull --rebase
+          git push

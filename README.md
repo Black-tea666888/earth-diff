@@ -37,10 +37,19 @@ node test/run.mjs 25.075 121.24 5 2018-01-01 2018-12-31 2025-01-01 2025-12-31 ou
 # 產生 out/taoyuan_a.png、_b.png、_chg.png
 ```
 
+## 預設地點的預先計算結果
+
+首頁的 4 個預設地點會直接讀 `cache/<id>/` 裡預先算好的結果（前後影像、變化分類、逐年動畫），打開就有畫面；按「開始比對」才會即時重算。
+
+- GitHub Actions「Precompute presets」會在 `core.js`、`presets.js` 或 `tools/precompute.mjs` 改動時自動重算並 commit，也可以在 Actions 頁面手動執行。
+- 本機重算：`npm install && node tools/precompute.mjs`（可加地點 id，例如 `shuinan`）。
+
 ## 檔案
 
 - `core.js`：搜尋、下載、合成、變化偵測、上色（無相依套件，瀏覽器與 Node 共用）
 - `app.js`：地圖、表單、前後對比滑桿、分享連結
+- `presets.js`：預設地點（網頁和預先計算共用）
+- `tools/precompute.mjs`：產生 `cache/` 的預先計算結果
 - `index.html`、`style.css`：介面
 
 ## 資料來源
