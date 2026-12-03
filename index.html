@@ -14,35 +14,36 @@
 </head>
 <body>
 <header class="bar">
-  <h1 class="brand"><span class="brand-en">Earth Diff</span><span class="brand-zh">台灣地表變化偵測</span></h1>
-  <p class="tag">用衛星影像比對同一塊土地的兩個時間點，找出它改變了什麼。</p>
+  <h1 class="brand"><span class="brand-en">Earth Diff</span><span class="brand-zh" data-en="Taiwan land-change detection">台灣地表變化偵測</span></h1>
+  <p class="tag" data-en="Compare two dates of the same land in satellite imagery to see what changed.">用衛星影像比對同一塊土地的兩個時間點，找出它改變了什麼。</p>
+  <button type="button" class="btn ghost lang-btn" id="langBtn">English</button>
 </header>
 
 <main class="app">
-  <section class="map-pane" aria-label="地圖">
+  <section class="map-pane" aria-label="地圖" data-en-aria="Map">
     <div id="map"></div>
-    <p class="map-hint">點地圖選擇要比對的範圍</p>
+    <p class="map-hint" data-en="Click the map to choose the area to compare">點地圖選擇要比對的範圍</p>
   </section>
 
   <aside class="panel">
     <form id="form" class="controls" autocomplete="off">
       <fieldset class="group">
-        <legend>從這些地方開始</legend>
+        <legend data-en="Start from these places">從這些地方開始</legend>
         <div class="presets" id="presets"></div>
       </fieldset>
 
       <fieldset class="group">
-        <legend>或搜尋地點</legend>
+        <legend data-en="Or search for a place">或搜尋地點</legend>
         <div class="search">
-          <input id="q" type="search" placeholder="例如：台中歌劇院、彰濱工業區" aria-label="搜尋地點">
-          <button type="button" id="qbtn" class="btn ghost">搜尋</button>
+          <input id="q" type="search" placeholder="例如：台中歌劇院、彰濱工業區" data-en-placeholder="e.g. Taichung Opera House, Changbin Industrial Park" aria-label="搜尋地點" data-en-aria="Search for a place">
+          <button type="button" id="qbtn" class="btn ghost" data-en="Search">搜尋</button>
         </div>
         <p class="coords" id="coords"></p>
       </fieldset>
 
       <fieldset class="group">
-        <legend>範圍</legend>
-        <div class="seg" role="radiogroup" aria-label="範圍大小">
+        <legend data-en="Area">範圍</legend>
+        <div class="seg" role="radiogroup" aria-label="範圍大小" data-en-aria="Area size">
           <label><input type="radio" name="size" value="2"><span>2 km</span></label>
           <label><input type="radio" name="size" value="3" checked><span>3 km</span></label>
           <label><input type="radio" name="size" value="5"><span>5 km</span></label>
@@ -50,91 +51,92 @@
       </fieldset>
 
       <fieldset class="group">
-        <legend>比對時間</legend>
-        <div class="seg" role="radiogroup" aria-label="比對方式">
-          <label><input type="radio" name="mode" value="year" checked><span>整年比整年</span></label>
-          <label><input type="radio" name="mode" value="range"><span>自訂日期</span></label>
+        <legend data-en="Time to compare">比對時間</legend>
+        <div class="seg" role="radiogroup" aria-label="比對方式" data-en-aria="Comparison method">
+          <label><input type="radio" name="mode" value="year" checked><span data-en="Full year vs. full year">整年比整年</span></label>
+          <label><input type="radio" name="mode" value="range"><span data-en="Custom dates">自訂日期</span></label>
         </div>
         <div class="when" data-mode="year">
-          <label>之前<select id="yA"></select></label>
+          <label><span data-en="Before">之前</span><select id="yA"></select></label>
           <span class="arrow" aria-hidden="true">⟶</span>
-          <label>之後<select id="yB"></select></label>
+          <label><span data-en="After">之後</span><select id="yB"></select></label>
         </div>
         <div class="when" data-mode="range" hidden>
-          <label>之前<span class="dates"><input type="date" id="aS"><input type="date" id="aE"></span></label>
-          <label>之後<span class="dates"><input type="date" id="bS"><input type="date" id="bE"></span></label>
+          <label><span data-en="Before">之前</span><span class="dates"><input type="date" id="aS"><input type="date" id="aE"></span></label>
+          <label><span data-en="After">之後</span><span class="dates"><input type="date" id="bS"><input type="date" id="bE"></span></label>
         </div>
         <p class="note" id="modeNote">整年比較會排除農作物收割、休耕造成的季節變化，適合看開發和土地利用。</p>
       </fieldset>
 
       <div class="go">
-        <button type="submit" id="run" class="btn primary">開始比對</button>
-        <button type="button" id="stop" class="btn ghost" hidden>停止</button>
+        <button type="submit" id="run" class="btn primary" data-en="Run comparison">開始比對</button>
+        <button type="button" id="stop" class="btn ghost" hidden data-en="Stop">停止</button>
       </div>
       <p class="status" id="status" role="status" aria-live="polite"></p>
     </form>
 
-    <section class="result" id="result" hidden aria-label="比對結果">
+    <section class="result" id="result" hidden aria-label="比對結果" data-en-aria="Comparison result">
       <h2 class="r-title" id="rTitle"></h2>
       <div class="compare" id="compare">
-        <canvas id="cA" aria-label="之前的衛星影像"></canvas>
+        <canvas id="cA" aria-label="之前的衛星影像" data-en-aria="Satellite image, before"></canvas>
         <div class="after" id="afterWrap">
-          <canvas id="cB" aria-label="之後的衛星影像"></canvas>
-          <canvas id="cC" aria-label="變化圖層"></canvas>
+          <canvas id="cB" aria-label="之後的衛星影像" data-en-aria="Satellite image, after"></canvas>
+          <canvas id="cC" aria-label="變化圖層" data-en-aria="Change layer"></canvas>
         </div>
         <div class="handle" id="handle" aria-hidden="true"></div>
         <span class="lab l" id="labA"></span>
         <span class="lab r" id="labB"></span>
-        <input type="range" id="swipe" min="0" max="100" value="50" aria-label="拖曳比較之前與之後">
+        <input type="range" id="swipe" min="0" max="100" value="50" aria-label="拖曳比較之前與之後" data-en-aria="Drag to compare before and after">
       </div>
-      <label class="toggle"><input type="checkbox" id="showChg" checked> 在「之後」影像上標出變化</label>
+      <label class="toggle"><input type="checkbox" id="showChg" checked> <span data-en="Mark changes on the “after” image">在「之後」影像上標出變化</span></label>
 
       <ul class="legend" id="legend"></ul>
       <p class="summary" id="summary"></p>
 
       <div class="r-actions">
-        <button type="button" class="btn ghost" id="share">複製分享連結</button>
-        <button type="button" class="btn ghost" id="dl">下載圖片</button>
-        <button type="button" class="btn ghost" id="lapseBtn">看逐年變化</button>
+        <button type="button" class="btn ghost" id="share" data-en="Copy share link">複製分享連結</button>
+        <button type="button" class="btn ghost" id="dl" data-en="Download image">下載圖片</button>
+        <button type="button" class="btn ghost" id="lapseBtn" data-en="Year by year">看逐年變化</button>
       </div>
       <details class="dates-used">
-        <summary>用了哪些影像</summary>
+        <summary data-en="Images used">用了哪些影像</summary>
         <p id="datesUsed"></p>
       </details>
     </section>
 
-    <section class="lapse" id="lapse" hidden aria-label="逐年變化">
+    <section class="lapse" id="lapse" hidden aria-label="逐年變化" data-en-aria="Year by year">
       <h2 class="r-title" id="lapseTitle">逐年變化</h2>
       <div class="lapse-view">
-        <canvas id="cL" aria-label="逐年衛星影像"></canvas>
+        <canvas id="cL" aria-label="逐年衛星影像" data-en-aria="Satellite image by year"></canvas>
         <span class="lab l lapse-year" id="labL"></span>
       </div>
       <div class="lapse-ctrl">
-        <button type="button" class="btn ghost" id="play" disabled>播放</button>
-        <button type="button" class="btn ghost" id="gifBtn" disabled>下載 GIF</button>
-        <input type="range" id="yr" min="0" max="0" value="0" aria-label="選擇年份" disabled>
+        <button type="button" class="btn ghost" id="play" disabled data-en="Play">播放</button>
+        <button type="button" class="btn ghost" id="gifBtn" disabled data-en="Download GIF">下載 GIF</button>
+        <input type="range" id="yr" min="0" max="0" value="0" aria-label="選擇年份" data-en-aria="Choose a year" disabled>
       </div>
       <p class="status" id="lapseStatus" role="status" aria-live="polite"></p>
-      <h3 class="chart-title">綠覆率：範圍內植被茂盛（NDVI &gt; 0.4）的面積比例</h3>
+      <h3 class="chart-title" data-en="Green cover: share of the area that is dense vegetation (NDVI &gt; 0.4)">綠覆率：範圍內植被茂盛（NDVI &gt; 0.4）的面積比例</h3>
       <div class="chart" id="chart"></div>
       <details class="dates-used">
-        <summary>數據表</summary>
-        <table class="tbl" id="lapseTable"><thead><tr><th>年份</th><th>綠覆率</th><th>影像數</th></tr></thead><tbody></tbody></table>
+        <summary data-en="Data table">數據表</summary>
+        <table class="tbl" id="lapseTable"><thead><tr><th data-en="Year">年份</th><th data-en="Green cover">綠覆率</th><th data-en="Images">影像數</th></tr></thead><tbody></tbody></table>
       </details>
     </section>
 
     <details class="how">
-      <summary>怎麼運作的</summary>
-      <p>影像來自歐洲太空總署的 Sentinel-2 衛星，每 5 天拍一次台灣，每個像素 10 公尺。資料透過 Microsoft Planetary Computer 取得，只下載你選的範圍。</p>
-      <p>每個時段挑最多 8 張雲最少的影像，對每個像素保留「植被最茂盛」的那一次觀測，合成一張無雲影像。作物只要一年內綠過，就不會被誤判成開發。</p>
-      <p>接著比較兩張合成影像的三個光譜指數：植生指數 NDVI（近紅外與紅光）、水體指數 NDWI（綠光與近紅外）、建物指數 NDBI（短波紅外與近紅外）。單獨出現、周圍沒有同類的像素會被濾掉。</p>
-      <p>這是自動判讀，不是官方資料。陰影、薄雲和大型溫室可能造成誤判。</p>
+      <summary data-en="How it works">怎麼運作的</summary>
+      <p data-en="The imagery comes from the European Space Agency’s Sentinel-2 satellites, which photograph Taiwan about every 5 days at 10 m per pixel. Data is fetched through Microsoft Planetary Computer, and only the area you choose is downloaded.">影像來自歐洲太空總署的 Sentinel-2 衛星，每 5 天拍一次台灣，每個像素 10 公尺。資料透過 Microsoft Planetary Computer 取得，只下載你選的範圍。</p>
+      <p data-en="For each period, up to 8 of the least cloudy scenes are chosen. For every pixel, the observation with the greenest vegetation is kept, producing one cloud-free image. Crops that were green at some point in the year are not mistaken for development.">每個時段挑最多 8 張雲最少的影像，對每個像素保留「植被最茂盛」的那一次觀測，合成一張無雲影像。作物只要一年內綠過，就不會被誤判成開發。</p>
+      <p data-en="The two composites are then compared with three spectral indices: NDVI for vegetation (near-infrared and red), NDWI for water (green and near-infrared), and NDBI for built-up areas (shortwave infrared and near-infrared). Isolated pixels with no similar neighbours are filtered out.">接著比較兩張合成影像的三個光譜指數：植生指數 NDVI（近紅外與紅光）、水體指數 NDWI（綠光與近紅外）、建物指數 NDBI（短波紅外與近紅外）。單獨出現、周圍沒有同類的像素會被濾掉。</p>
+      <p data-en="This is automatic interpretation, not official data. Shadows, thin cloud and large greenhouses can cause errors.">這是自動判讀，不是官方資料。陰影、薄雲和大型溫室可能造成誤判。</p>
+      <p><a href="explain.html" data-en="Read the full explanation →">看完整原理說明 →</a></p>
     </details>
   </aside>
 </main>
 
 <footer class="foot">
-  <p><span>Sentinel-2 影像 © Copernicus／ESA，經 Microsoft Planetary Computer 提供</span><span>底圖 © Esri</span><span>地名搜尋 © OpenStreetMap</span><span><a href="explain.html">原理說明</a></span></p>
+  <p><span data-en="Sentinel-2 imagery © Copernicus/ESA, via Microsoft Planetary Computer">Sentinel-2 影像 © Copernicus／ESA，經 Microsoft Planetary Computer 提供</span><span data-en="Basemap © Esri">底圖 © Esri</span><span data-en="Place search © OpenStreetMap">地名搜尋 © OpenStreetMap</span><span><a href="explain.html" data-en="Explainer">原理說明</a></span></p>
 </footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>

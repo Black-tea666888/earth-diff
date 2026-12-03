@@ -2,6 +2,11 @@
 // Microsoft Planetary Computer, and classify land-cover change.
 // Pure ES module with no dependencies: runs in the browser and in Node.
 
+// Message language for progress and error text. The web app sets this;
+// Node tools keep the default (Chinese).
+export const coreLang = { lang: 'zh' };
+const tx = (zh, en) => (coreLang.lang === 'en' ? en : zh);
+
 const PC = 'https://planetarycomputer.microsoft.com/api';
 export const STAC_URL = `${PC}/stac/v1/search`;
 const COLLECTION = 'sentinel-2-l2a';
@@ -39,7 +44,7 @@ export async function searchScenes(grid, start, end, { maxCloud = 60, limit = 60
   const r = await fetch(STAC_URL, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal,
   });
-  if (!r.ok) throw new Error(`衛星目錄搜尋失敗（${r.status}）`);
+  if (!r.ok) throw new Error(tx(`衛星目錄搜尋失敗（${r.status}）`, `Satellite catalogue search failed (${r.status})`));
   const { features } = await r.json();
   // Overlapping MGRS tiles give the same acquisition twice: keep one per date.
   const seen = new Set();
@@ -80,7 +85,7 @@ export function parseNpy(buf) {
 
 async function fetchCrop(item, grid, assets, size, signal) {
   const r = await fetch(cropUrl(item, grid, assets, size), { signal });
-  if (!r.ok) throw new Error(`影像裁切失敗（${r.status}）`);
+  if (!r.ok) throw new Error(tx(`影像裁切失敗（${r.status}）`, `Image crop failed (${r.status})`));
   const { shape, data } = parseNpy(await r.arrayBuffer());
   const plane = shape[1] * shape[2];
   return Array.from({ length: assets.length }, (_, b) => data.subarray(b * plane, (b + 1) * plane));
@@ -130,7 +135,7 @@ export async function loadScene(item, grid, signal) {
 // can be misleading), load them, and merge them into one composite.
 export async function buildComposite(items, grid, { tries = 16, want = 8, perQuarter = 2, onProgress, signal } = {}) {
   const cands = items.slice(0, tries);
-  onProgress?.(`檢查 ${cands.length} 張影像在這個範圍的雲量…`);
+  onProgress?.(tx(`檢查 ${cands.length} 張影像在這個範圍的雲量…`, `Checking cloud cover of ${cands.length} scenes over this area…`));
   const bads = await Promise.all(cands.map((it) =>
     localCloud(it, grid, signal).catch((e) => { if (signal?.aborted) throw e; return 1; })));
   // Clearest first, but spread across the period: at most `perQuarter`
@@ -149,7 +154,7 @@ export async function buildComposite(items, grid, { tries = 16, want = 8, perQua
       chosen.push(item);
     });
   if (!chosen.length) return null;
-  onProgress?.(`下載 ${chosen.length} 張影像…`);
+  onProgress?.(tx(`下載 ${chosen.length} 張影像…`, `Downloading ${chosen.length} scenes…`));
   const scenes = await Promise.all(chosen.map((it) => loadScene(it, grid, signal)));
   return composite(scenes, grid);
 }

@@ -1,6 +1,7 @@
 import * as core from './core.js';
 import { PRESETS, lapseYearsFor, presetHash } from './presets.js';
 import { buildPalette, indexFrame, encodeGif } from './gif.js';
+import { t, lang, setLang, applyStatic } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
 const THIS_YEAR = new Date().getFullYear();
@@ -20,7 +21,9 @@ let overlay = null;
 function drawBox(fit) {
   const g = core.makeGrid(state.lat, state.lon, state.size);
   box.setBounds([[g.south, g.west], [g.north, g.east]]);
-  $('coords').textContent = `中心 ${state.lat.toFixed(4)}°N, ${state.lon.toFixed(4)}°E，範圍 ${state.size} × ${state.size} 公里`;
+  $('coords').textContent = t(
+    `中心 ${state.lat.toFixed(4)}°N, ${state.lon.toFixed(4)}°E，範圍 ${state.size} × ${state.size} 公里`,
+    `Center ${state.lat.toFixed(4)}°N, ${state.lon.toFixed(4)}°E · ${state.size} × ${state.size} km`);
   if (fit) map.fitBounds(box.getBounds(), { padding: [40, 40], maxZoom: 15 });
 }
 map.on('click', (e) => {
@@ -31,11 +34,18 @@ map.on('click', (e) => {
 function clearOverlay() { if (overlay) { map.removeLayer(overlay); overlay = null; } }
 
 // ---------- form ----------
-function fillYears() {
+function fillYearOptions() {
   for (const id of ['yA', 'yB']) {
-    const sel = $(id);
-    for (let y = FIRST_YEAR; y <= THIS_YEAR; y++) sel.add(new Option(y === THIS_YEAR ? `${y}（至今）` : String(y), y));
+    const sel = $(id), keep = sel.value;
+    sel.innerHTML = '';
+    for (let y = FIRST_YEAR; y <= THIS_YEAR; y++) {
+      sel.add(new Option(y === THIS_YEAR ? `${y}${t('（至今）', ' (now)')}` : String(y), y));
+    }
+    if (keep) sel.value = keep;
   }
+}
+function fillYears() {
+  fillYearOptions();
   $('yA').value = 2018; $('yB').value = THIS_YEAR - 1;
   $('aS').value = '2024-01-01'; $('aE').value = '2024-03-31';
   $('bS').value = '2024-05-01'; $('bE').value = '2024-08-31';
@@ -46,8 +56,10 @@ function setMode(mode) {
   document.querySelector(`input[name=mode][value=${mode}]`).checked = true;
   for (const el of document.querySelectorAll('.when')) el.hidden = el.dataset.mode !== mode;
   $('modeNote').textContent = mode === 'year'
-    ? '整年比較會排除農作物收割、休耕造成的季節變化，適合看開發和土地利用。'
-    : '自訂日期適合看地震、颱風、火災這類突發事件。兩段日期最好是同一個季節，否則農田的季節變化也會被標出來。';
+    ? t('整年比較會排除農作物收割、休耕造成的季節變化，適合看開發和土地利用。',
+        'Comparing full years filters out seasonal change such as harvests and fallow fields, so it suits development and land-use change.')
+    : t('自訂日期適合看地震、颱風、火災這類突發事件。兩段日期最好是同一個季節，否則農田的季節變化也會被標出來。',
+        'Custom dates suit sudden events such as earthquakes, typhoons or fires. Use two periods from the same season, or seasonal farmland change will show up as change.');
 }
 function setSize(size) {
   state.size = size;
@@ -67,7 +79,7 @@ function periods() {
     return { A: [`${a}-01-01`, end(a)], B: [`${b}-01-01`, end(b)], labA: String(a), labB: String(b) };
   }
   return { A: [$('aS').value, $('aE').value], B: [$('bS').value, $('bE').value],
-    labA: `${$('aS').value} 起`, labB: `${$('bS').value} 起` };
+    labA: t(`${$('aS').value} 起`, `from ${$('aS').value}`), labB: t(`${$('bS').value} 起`, `from ${$('bS').value}`) };
 }
 
 // ---------- presets ----------
@@ -76,9 +88,15 @@ function renderPresets() {
   PRESETS.forEach((p, i) => {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'preset'; b.setAttribute('aria-pressed', 'false');
-    b.innerHTML = `<b>${p.name}</b><small>${p.sub}</small>`;
     b.addEventListener('click', () => applyPreset(i, true));
     wrap.append(b);
+  });
+  refreshPresets();
+}
+function refreshPresets() {
+  document.querySelectorAll('.preset').forEach((b, i) => {
+    const p = PRESETS[i];
+    b.innerHTML = `<b>${t(p.name, p.en)}</b><small>${t(p.sub, p.enSub)}</small>`;
   });
 }
 function clearPreset() { document.querySelectorAll('.preset').forEach((b) => b.setAttribute('aria-pressed', 'false')); }
@@ -104,7 +122,7 @@ function loadRgba(url, grid) {
       x.drawImage(img, 0, 0);
       ok(x.getImageData(0, 0, grid.w, grid.h).data);
     };
-    img.onerror = () => fail(new Error(`無法載入 ${url}`));
+    img.onerror = () => fail(new Error(t(`無法載入 ${url}`, `Could not load ${url}`)));
     img.src = url;
   });
 }
@@ -129,7 +147,9 @@ async function showCached(i) {
       cache: { base, frames: meta.frames } };
     state.hidden.clear();
     render();
-    status(`這是預先算好的結果（${meta.computed} 計算）。按「開始比對」會重新下載衛星影像計算。`);
+    const cachedMsg = () => t(`這是預先算好的結果（${meta.computed} 計算）。按「開始比對」會重新下載衛星影像計算。`,
+      `Precomputed result (computed ${meta.computed}). “Run comparison” will download the imagery again and recompute.`);
+    status(cachedMsg(), false, cachedMsg);
   } catch (e) {
     console.warn('cache miss', e);
     start();
@@ -140,31 +160,36 @@ async function showCached(i) {
 async function search() {
   const q = $('q').value.trim();
   if (!q) return;
-  status(`搜尋「${q}」…`);
+  status(t(`搜尋「${q}」…`, `Searching for “${q}”…`));
   try {
     const u = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=tw&accept-language=zh-TW&q=${encodeURIComponent(q)}`;
     const [hit] = await (await fetch(u)).json();
-    if (!hit) { status(`找不到「${q}」，換個寫法，或直接在地圖上點選。`, true); return; }
+    if (!hit) { status(t(`找不到「${q}」，換個寫法，或直接在地圖上點選。`, `No match for “${q}”. Try another spelling, or click the map.`), true); return; }
     state.lat = +hit.lat; state.lon = +hit.lon;
     clearPreset(); drawBox(true); clearOverlay();
-    status(`已移到 ${hit.display_name.split(',').slice(0, 3).join('、')}。`);
+    const short = hit.display_name.split(',').slice(0, 3).join(t('、', ', '));
+    status(t(`已移到 ${short}。`, `Moved to ${short}.`));
   } catch {
-    status('地點搜尋暫時無法使用，請直接在地圖上點選。', true);
+    status(t('地點搜尋暫時無法使用，請直接在地圖上點選。', 'Place search is unavailable right now. Click the map instead.'), true);
   }
 }
 $('qbtn').addEventListener('click', search);
 $('q').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); search(); } });
 
 // ---------- run ----------
-function status(msg, err = false) { $('status').textContent = msg; $('status').classList.toggle('err', err); }
+// `redo` (optional) rebuilds the message when the language changes.
+function status(msg, err = false, redo = null) {
+  state.statusRedo = redo;
+  $('status').textContent = msg; $('status').classList.toggle('err', err);
+}
 
 $('form').addEventListener('submit', (e) => { e.preventDefault(); start(); });
 $('stop').addEventListener('click', () => state.ctrl?.abort());
 
 async function start() {
   const P = periods();
-  if (P.A[0] > P.A[1] || P.B[0] > P.B[1]) { status('開始日期要早於結束日期。', true); return; }
-  if (P.A[1] >= P.B[0]) { status('「之前」的時段要早於「之後」。', true); return; }
+  if (P.A[0] > P.A[1] || P.B[0] > P.B[1]) { status(t('開始日期要早於結束日期。', 'The start date must be before the end date.'), true); return; }
+  if (P.A[1] >= P.B[0]) { status(t('「之前」的時段要早於「之後」。', 'The “before” period must end before the “after” period starts.'), true); return; }
   state.ctrl?.abort();
   lapse.ctrl?.abort(); stopLapse(); $('lapse').hidden = true;
   const ctrl = new AbortController();
@@ -173,17 +198,18 @@ async function start() {
   $('run').disabled = true; $('stop').hidden = false;
   writeHash(P);
   const prog = { A: '', B: '' };
-  const show = () => status(`之前：${prog.A || '等待中'}\n之後：${prog.B || '等待中'}`);
+  const side = (k) => (k === 'A' ? t('之前', 'Before') : t('之後', 'After'));
+  const show = () => status(`${side('A')}：${prog.A || t('等待中', 'waiting')}\n${side('B')}：${prog.B || t('等待中', 'waiting')}`);
   const t0 = performance.now();
   try {
     const one = async (key, [s, e]) => {
-      prog[key] = '搜尋衛星目錄…'; show();
+      prog[key] = t('搜尋衛星目錄…', 'Searching the satellite catalogue…'); show();
       const items = await core.searchScenes(grid, s, e, { signal: ctrl.signal });
-      if (!items.length) throw new Error(`${key === 'A' ? '之前' : '之後'}的時段沒有可用影像，試著把時段拉長。`);
+      if (!items.length) throw new Error(`${side(key)}${t('的時段沒有可用影像，試著把時段拉長。', ' period has no usable imagery. Try a longer period.')}`);
       const comp = await core.buildComposite(items, grid, {
         signal: ctrl.signal, onProgress: (m) => { prog[key] = m; show(); } });
-      if (!comp) throw new Error(`${key === 'A' ? '之前' : '之後'}的時段雲太多，試著換一段時間。`);
-      prog[key] = `完成（${comp.dates.length} 張）`; show();
+      if (!comp) throw new Error(`${side(key)}${t('的時段雲太多，試著換一段時間。', ' period is too cloudy. Try another time.')}`);
+      prog[key] = t(`完成（${comp.dates.length} 張）`, `Done (${comp.dates.length} scenes)`); show();
       return comp;
     };
     const [A, B] = await Promise.all([one('A', P.A), one('B', P.B)]);
@@ -192,10 +218,11 @@ async function start() {
       datesA: A.dates, datesB: B.dates, change, grid, P };
     state.hidden.clear();
     render();
-    status(`完成，花了 ${Math.round((performance.now() - t0) / 1000)} 秒。`);
+    const secs = Math.round((performance.now() - t0) / 1000);
+    status(t(`完成，花了 ${secs} 秒。`, `Done in ${secs} s.`));
   } catch (err) {
-    if (ctrl.signal.aborted) status('已停止。');
-    else { console.error(err); status(err.message || '發生錯誤，請再試一次。', true); }
+    if (ctrl.signal.aborted) status(t('已停止。', 'Stopped.'));
+    else { console.error(err); status(err.message || t('發生錯誤，請再試一次。', 'Something went wrong. Please try again.'), true); }
   } finally {
     if (state.ctrl === ctrl) { $('run').disabled = false; $('stop').hidden = true; }
   }
@@ -222,9 +249,10 @@ function render() {
   paint($('cA'), rgbaA, grid);
   paint($('cB'), rgbaB, grid);
   repaintChange();
-  $('labA').textContent = `之前 ${P.labA}`;
-  $('labB').textContent = `之後 ${P.labB}`;
-  $('rTitle').textContent = `${state.size} × ${state.size} 公里，${P.labA} 對比 ${P.labB}`;
+  $('labA').textContent = `${t('之前', 'Before')} ${P.labA}`;
+  $('labB').textContent = `${t('之後', 'After')} ${P.labB}`;
+  $('rTitle').textContent = t(`${state.size} × ${state.size} 公里，${P.labA} 對比 ${P.labB}`,
+    `${state.size} × ${state.size} km, ${P.labA} vs ${P.labB}`);
 
   const max = Math.max(...change.areaHa.slice(1), 0.01);
   const ul = $('legend');
@@ -233,8 +261,8 @@ function render() {
     if (!c) return;
     const li = document.createElement('li');
     const col = `rgb(${c.color.join(',')})`;
-    li.innerHTML = `<button type="button" aria-pressed="true" title="點一下隱藏或顯示">
-      <span class="sw" style="background:${col}"></span><span class="nm">${c.label}</span>
+    li.innerHTML = `<button type="button" aria-pressed="true" title="${t('點一下隱藏或顯示', 'Click to hide or show')}">
+      <span class="sw" style="background:${col}"></span><span class="nm">${t(c.label, c.en)}</span>
       <span class="ha">${fmtHa(change.areaHa[k])}</span></button>
       <span class="meter"><i style="width:${(100 * change.areaHa[k]) / max}%;background:${col}"></i></span>`;
     li.querySelector('button').addEventListener('click', (e) => {
@@ -250,10 +278,18 @@ function render() {
   const totalHa = (grid.w * grid.h * grid.pixelM ** 2) / 1e4;
   const changedHa = change.areaHa.slice(1).reduce((a, b) => a + b, 0);
   const pct = (100 * changedHa) / totalHa;
-  $('summary').textContent = `範圍 ${fmtHa(totalHa)} 中，約 ${fmtHa(changedHa)}（${pct.toFixed(1)}%）有明顯變化。`
-    + (change.comparedFrac < 0.95 ? `有 ${(100 * (1 - change.comparedFrac)).toFixed(0)}% 的面積因雲或陰影無法比較。` : '')
-    + '1 公頃 ＝ 100 × 100 公尺。';
-  $('datesUsed').textContent = `之前：${datesA.join('、')}。之後：${datesB.join('、')}。`;
+  const list = (arr) => arr.join(t('、', ', '));
+  const uncompared = Math.round(100 * (1 - change.comparedFrac));
+  $('summary').textContent = t(
+    `範圍 ${fmtHa(totalHa)} 中，約 ${fmtHa(changedHa)}（${pct.toFixed(1)}%）有明顯變化。`,
+    `Of the ${fmtHa(totalHa)} area, about ${fmtHa(changedHa)} (${pct.toFixed(1)}%) shows clear change.`)
+    + (change.comparedFrac < 0.95 ? t(
+      `有 ${uncompared}% 的面積因雲或陰影無法比較。`,
+      ` ${uncompared}% of the area could not be compared because of cloud or shadow.`) : '')
+    + t('1 公頃 ＝ 100 × 100 公尺。', ' 1 hectare = 100 × 100 m.');
+  $('datesUsed').textContent = t(
+    `之前：${list(datesA)}。之後：${list(datesB)}。`,
+    `Before: ${list(datesA)}. After: ${list(datesB)}.`);
 }
 
 function repaintChange() {
@@ -268,7 +304,10 @@ function repaintChange() {
 }
 $('showChg').addEventListener('change', () => state.last && repaintChange());
 
-const fmtHa = (ha) => (ha >= 100 ? `${Math.round(ha).toLocaleString()} 公頃` : `${ha.toFixed(1)} 公頃`);
+const fmtHa = (ha) => {
+  const unit = t('公頃', ' ha');
+  return ha >= 100 ? `${Math.round(ha).toLocaleString()}${unit}` : `${ha.toFixed(1)}${unit}`;
+};
 
 // ---------- swipe ----------
 function setSwipe(pct) {
@@ -295,8 +334,8 @@ function readHash() {
   return true;
 }
 $('share').addEventListener('click', async () => {
-  try { await navigator.clipboard.writeText(location.href); status('已複製分享連結。'); }
-  catch { status(`複製失敗，請手動複製網址：${location.href}`, true); }
+  try { await navigator.clipboard.writeText(location.href); status(t('已複製分享連結。', 'Share link copied.')); }
+  catch { status(t(`複製失敗，請手動複製網址：${location.href}`, `Copy failed. Please copy the address manually: ${location.href}`), true); }
 });
 $('dl').addEventListener('click', () => {
   const { grid, P } = state.last;
@@ -306,8 +345,8 @@ $('dl').addEventListener('click', () => {
   const x = c.getContext('2d');
   x.fillStyle = '#fbfcfa'; x.fillRect(0, 0, W, H);
   x.fillStyle = '#18282c'; x.font = '600 15px "Noto Sans TC", sans-serif';
-  x.fillText(`之前 ${P.labA}`, pad, 24);
-  x.fillText(`之後 ${P.labB}（標出變化）`, grid.w + pad * 2, 24);
+  x.fillText(`${t('之前', 'Before')} ${P.labA}`, pad, 24);
+  x.fillText(t(`之後 ${P.labB}（標出變化）`, `After ${P.labB} (changes marked)`), grid.w + pad * 2, 24);
   x.drawImage($('cA'), pad, head);
   x.drawImage($('cB'), grid.w + pad * 2, head);
   if ($('showChg').checked) x.drawImage($('cC'), grid.w + pad * 2, head);
@@ -319,6 +358,10 @@ $('dl').addEventListener('click', () => {
 
 // ---------- year-by-year time-lapse ----------
 const lapse = { ctrl: null, frames: [], idx: 0, timer: null, grid: null };
+
+function lapseTitle(years) {
+  return t(`逐年變化 ${years[0]}–${years[years.length - 1]}`, `Year by year, ${years[0]}–${years[years.length - 1]}`);
+}
 
 function lapseYears() {
   const P = state.last.P;
@@ -337,7 +380,7 @@ async function startLapse() {
   lapse.grid = grid; lapse.frames = []; lapse.idx = 0;
   const years = lapseYears();
   $('lapse').hidden = false;
-  $('lapseTitle').textContent = `逐年變化 ${years[0]}–${years[years.length - 1]}`;
+  $('lapseTitle').textContent = lapseTitle(years);
   $('play').disabled = true; $('yr').disabled = true; $('gifBtn').disabled = true;
   $('cL').getContext('2d').clearRect(0, 0, $('cL').width, $('cL').height);
   $('labL').textContent = '';
@@ -352,14 +395,14 @@ async function startLapse() {
         lapse.frames.push({ ...f, rgba });
         onFramesChanged();
       }
-      $('lapseStatus').textContent = `完成，共 ${lapse.frames.length} 年（預先算好的結果）。`;
+      $('lapseStatus').textContent = t(`完成，共 ${lapse.frames.length} 年（預先算好的結果）。`, `Done: ${lapse.frames.length} years (precomputed).`);
       $('lapseStatus').classList.remove('err');
       return;
     } catch (e) { console.warn('lapse cache miss', e); lapse.frames = []; }
   }
   const today = new Date().toISOString().slice(0, 10);
   let done = 0;
-  const say = () => { $('lapseStatus').textContent = `下載中：${done} ／ ${years.length} 年完成`; $('lapseStatus').classList.remove('err'); };
+  const say = () => { $('lapseStatus').textContent = t(`下載中：${done} ／ ${years.length} 年完成`, `Downloading: ${done} of ${years.length} years done`); $('lapseStatus').classList.remove('err'); };
   say();
   const queue = [...years];
   const worker = async () => {
@@ -383,8 +426,9 @@ async function startLapse() {
   if (ctrl.signal.aborted) return;
   const missing = years.length - lapse.frames.length;
   $('lapseStatus').textContent = lapse.frames.length < 2
-    ? '可用的年份不到兩年，換個地點或拉長年份範圍。'
-    : `完成，共 ${lapse.frames.length} 年。${missing ? `有 ${missing} 年雲太多，已略過。` : ''}`;
+    ? t('可用的年份不到兩年，換個地點或拉長年份範圍。', 'Fewer than two usable years. Try another place or a wider year range.')
+    : t(`完成，共 ${lapse.frames.length} 年。${missing ? `有 ${missing} 年雲太多，已略過。` : ''}`,
+        `Done: ${lapse.frames.length} years.${missing ? ` ${missing} skipped because of cloud.` : ''}`);
   $('lapseStatus').classList.toggle('err', lapse.frames.length < 2);
 }
 
@@ -404,18 +448,18 @@ function showFrame(i) {
   paint($('cL'), f.rgba, lapse.grid);
   $('labL').textContent = f.year;
   $('yr').value = String(i);
-  $('yr').setAttribute('aria-valuetext', `${f.year} 年`);
+  $('yr').setAttribute('aria-valuetext', t(`${f.year} 年`, `${f.year}`));
   document.querySelectorAll('.chart .pt').forEach((p) => p.classList.toggle('cur', +p.dataset.i === i));
 }
 
 function stopLapse() {
   clearInterval(lapse.timer); lapse.timer = null;
-  $('play').textContent = '播放';
+  $('play').textContent = t('播放', 'Play');
 }
 $('play').addEventListener('click', () => {
   if (lapse.timer) { stopLapse(); return; }
   if (lapse.idx >= lapse.frames.length - 1) showFrame(0);
-  $('play').textContent = '暫停';
+  $('play').textContent = t('暫停', 'Pause');
   lapse.timer = setInterval(() => {
     if (lapse.idx >= lapse.frames.length - 1) { stopLapse(); return; }
     showFrame(lapse.idx + 1);
@@ -442,7 +486,7 @@ $('gifBtn').addEventListener('click', async () => {
   const btn = $('gifBtn'), st = $('lapseStatus');
   btn.disabled = true;
   st.classList.remove('err');
-  st.textContent = '正在編碼 GIF…';
+  st.textContent = t('正在編碼 GIF…', 'Encoding GIF…');
   try {
     await new Promise((r) => setTimeout(r, 30));          // let the status paint first
     const { w, h } = lapse.grid;
@@ -464,10 +508,11 @@ $('gifBtn').addEventListener('click', async () => {
     a.download = `earth-diff-${years[0]}-${years[years.length - 1]}.gif`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-    st.textContent = `已下載 GIF：${years.length} 年（${years[0]}–${years[years.length - 1]}）。`;
+    st.textContent = t(`已下載 GIF：${years.length} 年（${years[0]}–${years[years.length - 1]}）。`,
+      `Downloaded GIF: ${years.length} years (${years[0]}–${years[years.length - 1]}).`);
   } catch (e) {
     console.warn('gif export failed', e);
-    st.textContent = '編碼失敗，請再試一次。';
+    st.textContent = t('編碼失敗，請再試一次。', 'GIF encoding failed. Please try again.');
     st.classList.add('err');
   } finally {
     btn.disabled = lapse.frames.length < 2;
@@ -479,7 +524,7 @@ $('gifBtn').addEventListener('click', async () => {
 function renderChart() {
   const el = $('chart');
   const F = lapse.frames.filter((f) => f.green === f.green);
-  if (!F.length) { el.innerHTML = '<p class="note">資料下載後會顯示在這裡。</p>'; return; }
+  if (!F.length) { el.innerHTML = `<p class="note">${t('資料下載後會顯示在這裡。', 'The chart appears here once data has loaded.')}</p>`; return; }
   const W = 356, H = 150, L = 34, R = 10, T = 12, B = 22;
   const years = lapseYears();
   const vals = F.map((f) => f.green * 100);
@@ -490,13 +535,13 @@ function renderChart() {
   const ticks = [lo, (lo + hi) / 2, hi];
   const path = F.map((f, i) => `${i ? 'L' : 'M'}${x(f.year).toFixed(1)},${yv(f.green * 100).toFixed(1)}`).join('');
   const step = years.length > 6 ? 2 : 1;
-  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="綠覆率逐年折線圖">
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${t('綠覆率逐年折線圖', 'Green cover by year, line chart')}">
     <g class="grid">${ticks.map((t) => `<line x1="${L}" x2="${W - R}" y1="${yv(t)}" y2="${yv(t)}"/>`).join('')}</g>
     <g class="axis">${ticks.map((t) => `<text x="${L - 6}" y="${yv(t) + 4}" text-anchor="end">${Math.round(t)}%</text>`).join('')}
       ${years.filter((_, i) => i % step === 0 || i === years.length - 1).map((y) => `<text x="${x(y)}" y="${H - 6}" text-anchor="middle">${y}</text>`).join('')}</g>
     <path class="line" d="${path}"/>
     ${F.map((f) => { const i = lapse.frames.indexOf(f); return `<circle class="pt${i === lapse.idx ? ' cur' : ''}" data-i="${i}" cx="${x(f.year)}" cy="${yv(f.green * 100)}" r="4.5"/>`; }).join('')}
-    ${F.map((f) => { const i = lapse.frames.indexOf(f); return `<circle class="hit" data-i="${i}" data-tip="${f.year} 年：${(f.green * 100).toFixed(1)}%" cx="${x(f.year)}" cy="${yv(f.green * 100)}" r="14"/>`; }).join('')}
+    ${F.map((f) => { const i = lapse.frames.indexOf(f); return `<circle class="hit" data-i="${i}" data-tip="${t(`${f.year} 年：`, `${f.year}: `)}${(f.green * 100).toFixed(1)}%" cx="${x(f.year)}" cy="${yv(f.green * 100)}" r="14"/>`; }).join('')}
   </svg><div class="tip" hidden></div>`;
   const tip = el.querySelector('.tip');
   el.querySelectorAll('.hit').forEach((h) => {
@@ -515,7 +560,30 @@ function renderTable() {
     .map((f) => `<tr><td>${f.year}</td><td>${(f.green * 100).toFixed(1)}%</td><td>${f.n}</td></tr>`).join('');
 }
 
+// ---------- language ----------
+function refreshLabels() {
+  core.coreLang.lang = lang;
+  fillYearOptions();
+  refreshPresets();
+  setMode(state.mode);
+  drawBox(false);
+  if (state.last) render();
+  if (state.statusRedo) $('status').textContent = state.statusRedo();
+  if (!$('lapse').hidden && state.last) {
+    $('lapseTitle').textContent = lapseTitle(lapseYears());
+    renderChart();
+    renderTable();
+    if (lapse.idx != null && lapse.frames[lapse.idx]) $('labL').textContent = lapse.frames[lapse.idx].year;
+  }
+}
+$('langBtn').addEventListener('click', () => {
+  setLang(lang === 'en' ? 'zh' : 'en');
+  refreshLabels();
+});
+
 // ---------- boot ----------
+core.coreLang.lang = lang;
+applyStatic();
 fillYears();
 renderPresets();
 const hashPreset = PRESETS.findIndex((p) => `#${presetHash(p)}` === location.hash);

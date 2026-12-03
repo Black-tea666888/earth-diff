@@ -193,3 +193,8 @@ button, input, select { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+
+/* language switch in the header */
+.lang-btn { margin-left: auto; padding: 4px 12px; font-size: 13px; }
+.foot a, .how a { color: var(--ink); text-decoration-color: var(--rule); text-underline-offset: 3px; }
+.foot a:hover, .how a:hover { text-decoration-color: var(--ink); }
