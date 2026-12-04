@@ -217,7 +217,8 @@ export function composite(scenes, grid) {
     for (let i = 0; i < n; i++) {
       if (!s.clear[i]) continue;
       seen[i]++;
-      if (nd(s.green[i], s.nir[i]) > 0.2 && s.nir[i] < 0.1) wet[i]++;
+      // Loose test so shallow reefs and seagrass (slightly green, dim NIR) count as water too.
+      if (nd(s.green[i], s.nir[i]) > 0.1 && s.nir[i] < 0.15) wet[i]++;
     }
   }
   const best = new Float32Array(n).fill(-Infinity);
@@ -238,7 +239,9 @@ export function composite(scenes, grid) {
   const dates = scenes.map((s) => (s.sensor ? `${s.date} ${s.sensor}` : s.date)).sort();
   const quarters = new Set(dates.map((d) => Math.floor((+d.slice(5, 7) - 1) / 3))).size;
   // Fewer than 4 looks or fewer than 3 seasons: crop cycles may read as change.
-  return { ...out, dates, quarters, reliable: dates.length >= 4 && quarters >= 3, clearFrac: nClear / n };
+  const wetMask = new Uint8Array(n);
+  for (let i = 0; i < n; i++) wetMask[i] = wet[i] * 2 > seen[i] ? 1 : 0;
+  return { ...out, wet: wetMask, dates, quarters, reliable: dates.length >= 4 && quarters >= 3, clearFrac: nClear / n };
 }
 
 // Share of comparable (clear) pixels that are clearly vegetated (NDVI > 0.4).
@@ -282,6 +285,9 @@ export function detectChange(A, B, grid, { thr = 0.25 } = {}) {
     if (water1 && w0 < 0 && !dark0) cls[i] = 4;
     else if (water0 && w1 < 0 && !dark1) cls[i] = 5;
     else if (dark0 || dark1) continue;
+    // Water most of the year in either period (sea, reefs, lakes): only the
+    // water classes above apply, never vegetation or construction.
+    else if (A.wet?.[i] || B.wet?.[i]) continue;
     else if (v0 > 0.4 && dv < -thr && v1 < 0.3) cls[i] = b1 - b0 > 0.1 ? 1 : 2;
     else if (v1 > 0.4 && dv > thr) cls[i] = 3;
   }
