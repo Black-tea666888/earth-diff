@@ -133,7 +133,7 @@ export async function loadScene(item, grid, signal) {
 
 // Pick up to `want` scenes that are clear over *this* box (tile-level cloud %
 // can be misleading), load them, and merge them into one composite.
-export async function buildComposite(items, grid, { tries = 16, want = 8, perQuarter = 2, onProgress, signal } = {}) {
+export async function buildComposite(items, grid, { tries = 24, want = 8, perQuarter = 2, onProgress, signal } = {}) {
   const cands = items.slice(0, tries);
   onProgress?.(tx(`檢查 ${cands.length} 張影像在這個範圍的雲量…`, `Checking cloud cover of ${cands.length} scenes over this area…`));
   const bads = await Promise.all(cands.map((it) =>
@@ -168,12 +168,23 @@ export function composite(scenes, grid) {
   const out = { blue: new Float32Array(n).fill(NaN), green: new Float32Array(n).fill(NaN),
     red: new Float32Array(n).fill(NaN), nir: new Float32Array(n).fill(NaN),
     swir: new Float32Array(n).fill(NaN), clear: new Uint8Array(n) };
+  // Pixels that are open water in most clear looks (sea, lakes) use the most
+  // watery observation instead: over water the "greenest" look is glint,
+  // algae or a cloud edge, which shows up as fake vegetation change.
+  const seen = new Uint8Array(n), wet = new Uint8Array(n);
+  for (const s of scenes) {
+    for (let i = 0; i < n; i++) {
+      if (!s.clear[i]) continue;
+      seen[i]++;
+      if (nd(s.green[i], s.nir[i]) > 0.2 && s.nir[i] < 0.1) wet[i]++;
+    }
+  }
   const best = new Float32Array(n).fill(-Infinity);
   let nClear = 0;
   for (const s of scenes) {
     for (let i = 0; i < n; i++) {
       if (!s.clear[i]) continue;
-      const v = nd(s.nir[i], s.red[i]);
+      const v = wet[i] * 2 > seen[i] ? nd(s.green[i], s.nir[i]) : nd(s.nir[i], s.red[i]);
       if (v > best[i]) {
         if (!out.clear[i]) { out.clear[i] = 1; nClear++; }
         best[i] = v;
@@ -183,7 +194,9 @@ export function composite(scenes, grid) {
     }
   }
   const dates = scenes.map((s) => s.date).sort();
-  return { ...out, dates, clearFrac: nClear / n };
+  const quarters = new Set(dates.map((d) => Math.floor((+d.slice(5, 7) - 1) / 3))).size;
+  // Fewer than 4 looks or fewer than 3 seasons: crop cycles may read as change.
+  return { ...out, dates, quarters, reliable: dates.length >= 4 && quarters >= 3, clearFrac: nClear / n };
 }
 
 // Share of comparable (clear) pixels that are clearly vegetated (NDVI > 0.4).

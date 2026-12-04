@@ -63,6 +63,7 @@ async function run(t) {
     comparedFrac: +ch.comparedFrac.toFixed(4),
     areaHa: ch.areaHa.map((v) => +v.toFixed(2)),
     greenA: +core.greenCover(A).toFixed(4), greenB: +core.greenCover(B).toFixed(4),
+    reliable: A.reliable && B.reliable,
   };
   fs.writeFileSync(path.join(dir, 'meta.json'), JSON.stringify(meta));
   return meta.areaHa.slice(1).map((v) => v.toFixed(0)).join('/');

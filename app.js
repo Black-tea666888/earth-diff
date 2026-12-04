@@ -259,12 +259,16 @@ async function showTown(tw) {
     render();
     const msg = () => t(`${townName(tw)}中心 5 × 5 公里，預先算好的結果（${meta.computed}）。框可以拖到別處：點地圖移動，再按「開始比對」。`,
       `${townName(tw)}: the 5 × 5 km box at its centre, precomputed (${meta.computed}). Click the map to move the box, then “Run comparison”.`);
-    status(msg(), false, msg);
+    const full = () => msg() + (meta.reliable === false ? ' ' + weakNote() : '');
+    status(full(), meta.reliable === false, full);
   } catch (e) {
     console.warn('town cache miss', e);
     start();
   }
 }
+
+const weakNote = () => t('注意：其中一年可用的無雲影像太少（少於 4 張或不到 3 個季節），農田的季節變化可能被誤判成變化。可以改用「自訂日期」選同一季比較。',
+  'Note: one of the years had too few clear images (under 4, or under 3 seasons), so crop cycles may show up as change. Try “Custom dates” within the same season.');
 
 // ---------- nationwide ranking ----------
 const RANK_KINDS = [
@@ -282,13 +286,15 @@ function fillRankKinds() {
 }
 function renderRank() {
   const kind = +$('rankKind').value || 0, k = $('rankCounty').value;
-  const rows = TOWNS.filter((tw) => TOWN_STATS[tw.c] && (!k || tw.k === k))
+  const weak = Object.values(TOWN_STATS).filter((x) => x.r === false).length;
+  const rows = TOWNS.filter((tw) => TOWN_STATS[tw.c] && TOWN_STATS[tw.c].r !== false && (!k || tw.k === k))
     .map((tw) => ({ tw, v: TOWN_STATS[tw.c].h[kind] }))
     .sort((a, b) => b.v - a.v).slice(0, 30);
   const n = Object.keys(TOWN_STATS).length;
   $('rankNote').textContent = n
     ? t(`以每個鄉鎮市區中心 5 × 5 公里的範圍比較 2018 和 2025 年（已完成 ${n} ／ ${TOWNS.length} 區）。點一下看衛星影像。`,
       `Compares 2018 and 2025 inside a 5 × 5 km box at each township's centre (${n} of ${TOWNS.length} done). Tap to see the imagery.`)
+      + (weak ? t(` 有 ${weak} 區因無雲影像太少不列入排行。`, ` ${weak} townships with too few clear images are left out.`) : '')
     : t('全台資料還在計算中，稍後再來看。', 'Nationwide results are still being computed. Check back soon.');
   const unit = t(' 公頃', ' ha');
   $('rankList').innerHTML = '';
@@ -374,7 +380,8 @@ async function start() {
     render();
     account.addHistory(currentEntry());
     const secs = Math.round((performance.now() - t0) / 1000);
-    status(t(`完成，花了 ${secs} 秒。`, `Done in ${secs} s.`));
+    const weak = !A.reliable || !B.reliable;
+    status(t(`完成，花了 ${secs} 秒。`, `Done in ${secs} s.`) + (weak ? ' ' + weakNote() : ''), weak);
   } catch (err) {
     if (ctrl.signal.aborted) status(t('已停止。', 'Stopped.'));
     else { console.error(err); status(err.message || t('發生錯誤，請再試一次。', 'Something went wrong. Please try again.'), true); }
