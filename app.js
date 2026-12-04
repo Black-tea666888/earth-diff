@@ -1808,6 +1808,23 @@ async function startGlobe() {
     $('splash').classList.remove('has-globe');
   }
 }
+// Clicking the title brings back the intro with the globe.
+function openSplash() {
+  const sp = $('splash');
+  if (!sp.hidden) return;
+  sp.classList.remove('leaving');
+  sp.hidden = false;
+  splashShow(0);
+  startGlobe();
+}
+{
+  const brand = document.querySelector('.brand');
+  brand.classList.add('is-link');
+  brand.tabIndex = 0;
+  brand.setAttribute('role', 'button');
+  brand.addEventListener('click', openSplash);
+  brand.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openSplash(); } });
+}
 function closeSplash(then) {
   const sp = $('splash');
   if (sp.hidden) { then?.(); return; }

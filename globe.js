@@ -23,6 +23,15 @@ function toLatLon(v) {
   return { lat, lon };
 }
 
+// Where the sun is over the Earth right now: the subsolar point from the UTC time
+// (the equation of time, a few minutes, is ignored). Day and night follow it.
+export function sunVector(d) {
+  const h = d.getUTCHours() + d.getUTCMinutes() / 60 + d.getUTCSeconds() / 3600;
+  const doy = (Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - Date.UTC(d.getUTCFullYear(), 0, 0)) / 864e5;
+  const decl = -23.44 * Math.cos((2 * Math.PI / 365) * (doy + 10)); // solar declination, degrees
+  return vec(decl, (12 - h) * 15, 1).normalize();                  // noon UTC is over longitude 0
+}
+
 export async function createGlobe(host, { outline, hiRes = false, onStatus, reduced = false } = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
@@ -38,7 +47,7 @@ export async function createGlobe(host, { outline, hiRes = false, onStatus, redu
   const loader = new THREE.TextureLoader();
   const load = (u) => new Promise((ok, fail) => loader.load(u, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; ok(t); }, undefined, fail));
   const [day, night] = await Promise.all([load('media/earth-day.jpg'), load('media/earth-night.jpg')]);
-  const sunDir = vec(-12, TW.lon + 40, 1).normalize(); // about 10:30 local time over Taiwan
+  const sunDir = sunVector(new Date());
   const earthMat = new THREE.ShaderMaterial({
     uniforms: { day: { value: day }, night: { value: night }, sun: { value: sunDir } },
     vertexShader: `varying vec2 vUv; varying vec3 vN;
@@ -179,6 +188,7 @@ export async function createGlobe(host, { outline, hiRes = false, onStatus, redu
   function frame(now) {
     if (!running) return;
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    earthMat.uniforms.sun.value.copy(sunVector(new Date())); // the terminator moves with real time
     if (!reduced) th = (th + (dt * Math.PI * 2) / ORBIT_SECONDS) % (Math.PI * 2);
     else th = 0;
     const pos = at(th, R_ORBIT);

@@ -44,6 +44,8 @@ button, input, select { font: inherit; color: inherit; }
   padding: 14px 24px 12px; border-bottom: 1px solid var(--rule);
 }
 .brand { display: flex; align-items: baseline; gap: 12px; font-weight: 400; }
+.brand.is-link { cursor: pointer; border-radius: 6px; }
+.brand.is-link:focus-visible { outline: 2px solid var(--scan); outline-offset: 4px; }
 .brand-en {
   font-family: var(--wide); font-stretch: 62%; font-weight: 800;
   font-size: 30px; letter-spacing: -0.01em; line-height: 1;
