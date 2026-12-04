@@ -34,10 +34,12 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: node tools/precompute-towns.mjs "${{ matrix.county }}" ${{ inputs.force && '--force' || '' }}
+        env:
+          TOWNS_OUT: out/towns
       - uses: actions/upload-artifact@v4
         with:
           name: towns-${{ strategy.job-index }}
-          path: cache/towns
+          path: out/towns
           if-no-files-found: ignore
           retention-days: 3
 

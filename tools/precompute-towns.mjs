@@ -12,6 +12,9 @@ import * as core from '../core.js';
 export const TOWN_SIZE_KM = 5, TOWN_A = 2018, TOWN_B = 2025;
 const here = path.dirname(new URL(import.meta.url).pathname);
 const root = path.join(here, '..', 'cache', 'towns');
+// CI writes each county's results to its own folder so parallel jobs don't
+// overwrite each other with stale copies of the whole cache.
+const outRoot = process.env.TOWNS_OUT ? path.resolve(process.env.TOWNS_OUT) : root;
 const towns = JSON.parse(fs.readFileSync(path.join(here, '..', 'data', 'towns-index.json'), 'utf8'));
 const args = process.argv.slice(2);
 const force = args.includes('--force');
@@ -42,8 +45,8 @@ async function composite(grid, y) {
 }
 
 async function run(t) {
-  const dir = path.join(root, String(t.c));
-  if (!force && fs.existsSync(path.join(dir, 'meta.json'))) return 'skip';
+  if (!force && fs.existsSync(path.join(root, String(t.c), 'meta.json'))) return 'skip';
+  const dir = path.join(outRoot, String(t.c));
   const grid = core.makeGrid(t.lat, t.lon, TOWN_SIZE_KM);
   const [A, B] = await Promise.all([composite(grid, TOWN_A), composite(grid, TOWN_B)]);
   if (!A || !B) throw new Error('no clear scene');
