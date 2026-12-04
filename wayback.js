@@ -19,7 +19,7 @@ export function createWayback(map, { t, onToggle }) {
   paneL.style.zIndex = paneR.style.zIndex = 250; // above the basemap, below overlays
 
   // ---------- controls ----------
-  const ctrl = L.control({ position: 'bottomleft' });
+  const ctrl = L.control({ position: 'topright' }); // under the zoom buttons, clear of the bottom bar
   ctrl.onAdd = () => {
     const d = L.DomUtil.create('div', 'wb-ctrl leaflet-bar');
     d.innerHTML = '<button type="button" class="wb-toggle" aria-pressed="false"></button>';

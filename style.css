@@ -13,7 +13,7 @@
   --wide: "Archivo", var(--sans);
   --r-sm: 6px;
   --r-lg: 14px;
-  --glass: var(--glass);
+  --glass: rgba(16, 33, 44, 0.94); /* panel colour, nearly opaque, so text on maps stays readable */
   --on-scan: #06131b;
   --card-end: #13252f;
   --track: #203646;
@@ -387,13 +387,15 @@ fieldset.group { min-width: 0; } /* fieldsets default to min-content width, whic
 }
 .wb-ctrl button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
 .wb-bar {
-  position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 1000;
+  /* bottom-left, leaving the colour key in the bottom-right corner free */
+  position: absolute; left: 12px; bottom: 62px; z-index: 1000;
   display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 14px;
-  width: min(560px, calc(100% - 24px)); padding: 8px 12px; border-radius: var(--r-sm);
+  width: min(460px, calc(100% - 220px)); padding: 8px 12px; border-radius: var(--r-sm);
   background: var(--glass); box-shadow: 0 4px 16px rgba(24, 40, 44, 0.25);
   font: 13px/1.4 var(--sans); color: var(--ink);
 }
 .wb-bar[hidden] { display: none; }
+@media (max-width: 860px) { .wb-bar { left: 8px; right: 8px; width: auto; bottom: 30px; } }
 .wb-bar select { padding: 4px 6px; border: 1px solid var(--rule); border-radius: 4px; font: inherit; background: var(--surface); }
 .wb-bar small { flex-basis: 100%; text-align: center; color: var(--ink-2); font-size: 11.5px; }
 .wb-divider {

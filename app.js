@@ -19,7 +19,7 @@ const map = L.map('map', { zoomControl: false, attributionControl: true }).setVi
 map.attributionControl.setPrefix('<a href="https://leafletjs.com/">Leaflet</a>');
 // Required notices for the satellite-derived layers, shown with the map.
 map.attributionControl.addAttribution('Contains modified Copernicus Sentinel data 2017–2025, Landsat: USGS');
-L.control.zoom({ position: 'bottomleft' }).addTo(map);
+L.control.zoom({ position: 'topright' }).addTo(map); // keeps the bottom edge free for the time-machine bar
 // Zoomed out: a dark canvas so the township colours read like an instrument
 // display. Zoomed in: satellite imagery with place names.
 // Day and night follow the system setting; colours come from the CSS tokens.
