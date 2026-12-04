@@ -638,3 +638,21 @@ input, select, textarea { color-scheme: inherit; }
   .splash-sub, .splash-fact { font-size: 15.5px; }
 }
 .splash-title span { display: block; }
+
+/* ---------- opening globe ---------- */
+.globe-wrap { position: relative; align-self: stretch; display: flex; flex-direction: column; min-height: 0; }
+.globe-wrap[hidden] { display: none; }
+.globe { position: relative; flex: 1; min-height: min(70vh, 640px); cursor: grab; touch-action: none; }
+.globe:active { cursor: grabbing; }
+.globe canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.globe-status { min-height: 1.6em; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--ink); }
+.globe-status.over { color: var(--scan); font-weight: 700; }
+.globe-note { margin-top: 4px; font-size: 13px; line-height: 1.6; color: var(--ink-2); max-width: 46em; }
+.splash.has-globe { grid-template-columns: minmax(280px, 26rem) minmax(320px, 1fr); }
+.splash.has-globe .splash-fig { display: none; }
+@media (max-width: 860px) {
+  .splash.has-globe { grid-template-columns: 1fr; }
+  .globe-wrap { order: -1; }
+  .globe-wrap { min-height: auto; align-self: start; }
+  .globe { flex: none; height: 46vh; min-height: 0; }
+}

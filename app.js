@@ -934,6 +934,7 @@ function sourcesHtml() {
     ${li(t('鄉鎮市區界線（內政部國土測繪中心）', 'Township boundaries (NLSC, Ministry of the Interior)'), t('368 個鄉鎮市區的範圍', 'Boundaries of the 368 townships'), 'https://data.gov.tw/dataset/7441')}
     ${li('OpenStreetMap Nominatim', t('鄉鎮公所位置與地名搜尋', 'Township office locations and place search'), 'https://nominatim.openstreetmap.org/')}
     ${li(t('維基百科', 'Wikipedia'), t('地方簡介（CC BY-SA 4.0）', 'Place summaries (CC BY-SA 4.0)'), 'https://zh.wikipedia.org/')}
+    ${li('NASA Blue Marble／Black Marble', t('開場地球的日夜影像', 'Day and night Earth imagery on the opening globe'), 'https://visibleearth.nasa.gov/collection/1484/blue-marble')}
     ${li('Open-Meteo', t('歷年雨量與氣溫（ERA5，CC BY 4.0）', 'Yearly rainfall and temperature (ERA5, CC BY 4.0)'), 'https://open-meteo.com/')}
   </ul><p class="note">${t('變化分類由本站以 NDVI、NDWI、NDBI 自動判讀，不是官方資料。', 'Change classes are derived automatically from NDVI, NDWI and NDBI by this site; they are not official data.')}</p>`;
 }
@@ -1728,9 +1729,41 @@ function splashSplit(pct) {
   $('spB').style.clipPath = `inset(0 0 0 ${pct}%)`;
   $('spLine').style.left = `${pct}%`;
 }
+let globe = null;
+async function startGlobe() {
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2') || document.createElement('canvas').getContext('webgl');
+    if (!gl) return; // no WebGL: the before/after picture stays
+    const [{ createGlobe }, outline] = await Promise.all([
+      import('./globe.js'), fetch('data/towns-lite.geojson').then((r) => r.json()).catch(() => null)]);
+    $('globeWrap').hidden = false;
+    $('splash').classList.add('has-globe');
+    globe = await createGlobe($('globe'), {
+      outline, reduced: reducedMotion(), hiRes: matchMedia('(min-width: 1100px)').matches,
+      onStatus: ({ lat, lon, over }) => {
+        const el = $('globeStatus');
+        el.classList.toggle('over', over);
+        const ns = lat >= 0 ? t('北緯', 'N') : t('南緯', 'S'), ew = lon >= 0 ? t('東經', 'E') : t('西經', 'W');
+        const pos = lang === 'en' ? `${Math.abs(lat).toFixed(1)}°${ns} ${Math.abs(lon).toFixed(1)}°${ew}` : `${ns} ${Math.abs(lat).toFixed(1)}°、${ew} ${Math.abs(lon).toFixed(1)}°`;
+        el.textContent = over ? t(`Sentinel-2 正在拍攝台灣（${pos}）`, `Sentinel-2 is imaging Taiwan (${pos})`)
+          : t(`Sentinel-2 目前在 ${pos} 上空`, `Sentinel-2 is now over ${pos}`);
+      },
+    });
+  } catch (e) {
+    console.warn('globe', e);
+    $('globeWrap').hidden = true;
+    $('splash').classList.remove('has-globe');
+  }
+}
 function closeSplash(then) {
   const sp = $('splash');
   if (sp.hidden) { then?.(); return; }
+  if (globe && !reducedMotion() && !sp.dataset.diving) {
+    // Fly down to Taiwan first, then open the map.
+    sp.dataset.diving = '1';
+    globe.dive(() => { delete sp.dataset.diving; const g = globe; globe = null; closeSplash(then); setTimeout(() => g.dispose(), 400); });
+    return;
+  }
   try { sessionStorage.setItem('earth-diff-splash', '1'); } catch { /* ignore */ }
   sp.classList.add('leaving');
   setTimeout(() => { sp.hidden = true; sp.classList.remove('leaving'); map.invalidateSize(); then?.(); }, reducedMotion() ? 0 : 300);
@@ -1740,7 +1773,7 @@ function closeSplash(then) {
   let seen = false;
   try { seen = !!sessionStorage.getItem('earth-diff-splash'); } catch { /* ignore */ }
   // Shared links go straight to their result.
-  if (!seen && !location.hash) { sp.hidden = false; splashShow(0); }
+  if (!seen && !location.hash) { sp.hidden = false; splashShow(0); startGlobe(); }
   const cmp = $('splashCmp');
   let drag = false;
   const at = (e) => { const r = cmp.getBoundingClientRect(); splashSplit(Math.min(100, Math.max(0, ((e.clientX - r.left) / r.width) * 100))); };

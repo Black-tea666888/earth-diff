@@ -1,0 +1,221 @@
+// Opening globe: the Earth with Sentinel-2 circling it on a near-polar orbit
+// that passes over Taiwan. The real figures drive it: 786 km altitude,
+// 290 km swath, about 100 minutes per orbit (sped up here), morning pass.
+// Drag to turn the Earth, scroll or pinch to zoom.
+import * as THREE from 'three';
+import { OrbitControls } from './vendor/OrbitControls.js';
+
+const TW = { lat: 23.7, lon: 121.0 };
+const R_ORBIT = 1 + 786 / 6371 * 2.2;        // altitude exaggerated ×2.2 so it reads at globe scale
+const HALF_SWATH = (290 / 2) / 6371;          // radians of arc on the ground
+const ORBIT_SECONDS = 26;                     // one orbit on screen
+
+// Matches three.js SphereGeometry UVs with an equirectangular texture.
+export function vec(lat, lon, r = 1) {
+  const phi = ((lon + 180) / 360) * Math.PI * 2, theta = ((90 - lat) / 180) * Math.PI;
+  return new THREE.Vector3(-Math.cos(phi) * Math.sin(theta), Math.cos(theta), Math.sin(phi) * Math.sin(theta)).multiplyScalar(r);
+}
+function toLatLon(v) {
+  const n = v.clone().normalize();
+  const lat = 90 - (Math.acos(n.y) * 180) / Math.PI;
+  let lon = (Math.atan2(n.z, -n.x) * 180) / Math.PI - 180;
+  if (lon < -180) lon += 360;
+  return { lat, lon };
+}
+
+export async function createGlobe(host, { outline, hiRes = false, onStatus, reduced = false } = {}) {
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  host.append(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(32, 1, 0.01, 100);
+  const home = vec(TW.lat - 6, TW.lon + 4, 4.3);
+  camera.position.copy(home);
+
+  // Earth: day texture lit by the morning sun, city lights on the night side.
+  const loader = new THREE.TextureLoader();
+  const load = (u) => new Promise((ok, fail) => loader.load(u, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; ok(t); }, undefined, fail));
+  const [day, night] = await Promise.all([load('media/earth-day.jpg'), load('media/earth-night.jpg')]);
+  const sunDir = vec(-12, TW.lon + 40, 1).normalize(); // about 10:30 local time over Taiwan
+  const earthMat = new THREE.ShaderMaterial({
+    uniforms: { day: { value: day }, night: { value: night }, sun: { value: sunDir } },
+    vertexShader: `varying vec2 vUv; varying vec3 vN;
+      void main() { vUv = uv; vN = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform sampler2D day; uniform sampler2D night; uniform vec3 sun; varying vec2 vUv; varying vec3 vN;
+      void main() {
+        float l = dot(normalize(vN), sun);
+        float k = smoothstep(-0.15, 0.25, l);
+        vec3 d = texture2D(day, vUv).rgb * (0.25 + 0.95 * max(l, 0.0));
+        vec3 n = texture2D(night, vUv).rgb * 1.4;
+        gl_FragColor = vec4(mix(n, d, k), 1.0);
+        #include <colorspace_fragment>
+      }`,
+  });
+  const earth = new THREE.Mesh(new THREE.SphereGeometry(1, 128, 96), earthMat);
+  scene.add(earth);
+  if (hiRes) load('media/earth-day-4k.jpg').then((t) => { earthMat.uniforms.day.value = t; }).catch(() => {});
+
+  // Thin atmosphere rim.
+  const atmo = new THREE.Mesh(new THREE.SphereGeometry(1.025, 96, 64), new THREE.ShaderMaterial({
+    side: THREE.BackSide, transparent: true, depthWrite: false,
+    vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vN = normalize(normalMatrix*normal); vec4 p = modelViewMatrix*vec4(position,1.0); vV = normalize(-p.xyz); gl_Position = projectionMatrix*p; }',
+    fragmentShader: 'varying vec3 vN; varying vec3 vV; void main(){ float f = pow(1.0 - abs(dot(vN, vV)), 3.0); gl_FragColor = vec4(0.45, 0.7, 1.0, f * 0.55); }',
+  }));
+  scene.add(atmo);
+
+  // Taiwan's township lines, lifted just above the ground.
+  const twMat = new THREE.LineBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.35 });
+  if (outline) {
+    const pts = [];
+    for (const f of outline.features) {
+      const g = f.geometry, polys = g.type === 'MultiPolygon' ? g.coordinates : [g.coordinates];
+      for (const poly of polys) for (const ring of poly) {
+        for (let i = 0; i + 1 < ring.length; i++) pts.push(vec(ring[i][1], ring[i][0], 1.0012), vec(ring[i + 1][1], ring[i + 1][0], 1.0012));
+      }
+    }
+    scene.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), twMat));
+  }
+
+  // Orbit: a great circle through Taiwan, tilted like a sun-synchronous orbit.
+  const P = vec(TW.lat, TW.lon, 1).normalize();
+  const north = new THREE.Vector3(0, 1, 0);
+  const east = new THREE.Vector3().crossVectors(north, P).normalize();
+  const along = north.clone().sub(P.clone().multiplyScalar(north.dot(P))).normalize() // local north
+    .applyAxisAngle(P, THREE.MathUtils.degToRad(-12)); // heading a little west of south when descending
+  const at = (th, r = 1) => P.clone().multiplyScalar(Math.cos(th)).add(along.clone().multiplyScalar(Math.sin(th))).multiplyScalar(r);
+  const ringPts = [];
+  for (let i = 0; i <= 256; i++) ringPts.push(at((i / 256) * Math.PI * 2, R_ORBIT));
+  const ring = new THREE.Line(new THREE.BufferGeometry().setFromPoints(ringPts),
+    new THREE.LineDashedMaterial({ color: 0x9fd2ff, dashSize: 0.02, gapSize: 0.015, transparent: true, opacity: 0.5 }));
+  ring.computeLineDistances();
+  scene.add(ring);
+
+  // Swath painted on the ground behind the satellite, fading with distance.
+  const side = new THREE.Vector3().crossVectors(P, along).normalize(); // perpendicular to the track
+  const segs = 512, swathPos = [], swathT = [], idx = [];
+  for (let i = 0; i <= segs; i++) {
+    const th = (i / segs) * Math.PI * 2;
+    const c = at(th, 1);
+    const s = side.clone(); // side direction is constant for a great circle
+    for (const sgn of [-1, 1]) {
+      const v = c.clone().multiplyScalar(Math.cos(HALF_SWATH)).add(s.clone().multiplyScalar(sgn * Math.sin(HALF_SWATH))).multiplyScalar(1.002);
+      swathPos.push(v.x, v.y, v.z); swathT.push(th);
+    }
+    if (i < segs) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  }
+  const swathGeo = new THREE.BufferGeometry();
+  swathGeo.setAttribute('position', new THREE.Float32BufferAttribute(swathPos, 3));
+  swathGeo.setAttribute('th', new THREE.Float32BufferAttribute(swathT, 1));
+  swathGeo.setIndex(idx);
+  const swathMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    uniforms: { now: { value: 0 } },
+    vertexShader: 'attribute float th; varying float vTh; void main(){ vTh = th; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+    fragmentShader: `uniform float now; varying float vTh;
+      void main(){ float d = mod(now - vTh + 6.2831853, 6.2831853); if (d > 2.2) discard;
+        float a = (1.0 - d / 2.2); gl_FragColor = vec4(0.55, 0.82, 1.0, 0.32 * a * a); }`,
+  });
+  scene.add(new THREE.Mesh(swathGeo, swathMat));
+
+  // The satellite: a body with two solar panels, and the imaging beam.
+  const sat = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.02, 0.034), new THREE.MeshBasicMaterial({ color: 0xe8eef2 }));
+  const panelMat = new THREE.MeshBasicMaterial({ color: 0x2f6fa8, side: THREE.DoubleSide });
+  const panel = new THREE.Mesh(new THREE.PlaneGeometry(0.07, 0.022), panelMat);
+  panel.position.x = 0.048; const panel2 = panel.clone(); panel2.position.x = -0.048;
+  sat.add(body, panel, panel2);
+  scene.add(sat);
+  // Sentinel-2 flies as a constellation: its twin sits half an orbit behind.
+  const twin = sat.clone();
+  scene.add(twin);
+  const beamGeo = new THREE.BufferGeometry();
+  beamGeo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(9), 3));
+  const beam = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: 0x9fd2ff, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false }));
+  scene.add(beam);
+
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enablePan = false;
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.08;
+  controls.minDistance = 1.35;
+  controls.maxDistance = 6;
+  controls.rotateSpeed = 0.5;
+  controls.zoomSpeed = 0.6;
+  let lastTouch = performance.now();
+  controls.addEventListener('start', () => { lastTouch = performance.now(); idleBack = null; });
+  controls.addEventListener('end', () => { lastTouch = performance.now(); });
+
+  function resize() {
+    const w = host.clientWidth, h = host.clientHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    // Keep the globe comfortably inside narrow screens.
+    camera.fov = w / h < 0.9 ? 44 : 32;
+    camera.updateProjectionMatrix();
+  }
+  const ro = new ResizeObserver(resize);
+  ro.observe(host);
+  resize();
+
+  let th = -0.9, last = performance.now(), running = true, dive = null, idleBack = null, overTw = false;
+  const tmp = new THREE.Vector3();
+  function frame(now) {
+    if (!running) return;
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (!reduced) th = (th + (dt * Math.PI * 2) / ORBIT_SECONDS) % (Math.PI * 2);
+    else th = 0;
+    const pos = at(th, R_ORBIT);
+    sat.position.copy(pos);
+    sat.lookAt(0, 0, 0);
+    twin.position.copy(at(th + Math.PI, R_ORBIT));
+    twin.lookAt(0, 0, 0);
+    swathMat.uniforms.now.value = (th + Math.PI * 2) % (Math.PI * 2);
+    // Beam: from the satellite to the two edges of the swath below it.
+    const g = at(th, 1), l = g.clone().multiplyScalar(Math.cos(HALF_SWATH)), sd = side.clone().multiplyScalar(Math.sin(HALF_SWATH));
+    const a = l.clone().add(sd).multiplyScalar(1.002), b = l.clone().sub(sd).multiplyScalar(1.002);
+    beamGeo.attributes.position.array.set([pos.x, pos.y, pos.z, a.x, a.y, a.z, b.x, b.y, b.z]);
+    beamGeo.attributes.position.needsUpdate = true;
+    // Over Taiwan: the township lines light up.
+    const d = Math.acos(Math.min(1, g.clone().normalize().dot(P)));
+    const was = overTw;
+    overTw = d < 0.06;
+    twMat.opacity = 0.35 + 0.6 * Math.max(0, 1 - d / 0.12);
+    if (onStatus && (Math.round(now / 250) !== Math.round((now - dt * 1000) / 250) || was !== overTw)) {
+      onStatus({ ...toLatLon(g), over: overTw });
+    }
+
+    if (dive) {
+      const p = Math.min(1, (now - dive.t0) / dive.ms), e = p < 0.5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2;
+      camera.position.lerpVectors(dive.from, dive.to, e);
+      camera.lookAt(0, 0, 0);
+      if (p >= 1) { const cb = dive.done; dive = null; cb?.(); }
+    } else {
+      // After a few idle seconds, drift back to Taiwan.
+      if (now - lastTouch > 6000 && !idleBack) idleBack = { from: camera.position.clone(), t0: now };
+      if (idleBack) {
+        const p = Math.min(1, (now - idleBack.t0) / 2500), e = 1 - (1 - p) ** 3;
+        tmp.copy(idleBack.from).lerp(home, e);
+        camera.position.copy(tmp.normalize().multiplyScalar(idleBack.from.length() + (home.length() - idleBack.from.length()) * e));
+        if (p >= 1) { idleBack = null; lastTouch = Infinity; }
+      }
+      controls.update();
+    }
+    renderer.render(scene, camera);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  return {
+    // Fly down to Taiwan, then call done.
+    dive(done) {
+      controls.enabled = false;
+      dive = { from: camera.position.clone(), to: vec(TW.lat, TW.lon, 1.22), t0: performance.now(), ms: reduced ? 1 : 1300, done };
+    },
+    dispose() {
+      running = false; ro.disconnect(); controls.dispose();
+      renderer.dispose(); renderer.domElement.remove();
+    },
+  };
+}

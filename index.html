@@ -23,6 +23,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body>
 <header class="bar">
@@ -244,6 +245,11 @@
       <button type="button" class="splash-go" id="enterBtn" data-en="Open the map">進入地圖</button>
       <button type="button" class="link splash-link" id="enterTour" data-en="Or start with a tour of the biggest changes">或先看變化最大的六個地方</button>
     </div>
+  </div>
+  <div class="globe-wrap" id="globeWrap" hidden>
+    <div class="globe" id="globe" aria-label="可以拖曳旋轉的地球，Sentinel-2 衛星正在繞行" data-en-aria="A draggable globe with Sentinel-2 orbiting"></div>
+    <p class="globe-status" id="globeStatus" aria-live="off"></p>
+    <p class="globe-note" data-en="Sentinel-2 orbits 786 km up, photographing a 290 km wide strip on each pass; together the satellites revisit Taiwan every 5 days. Altitude and speed are exaggerated here. Drag to turn the Earth.">Sentinel-2 在 786 公里高空繞行，每次拍下 290 公里寬的一條；幾顆衛星合起來每 5 天經過台灣一次。這裡的高度和速度有放大。可以拖曳轉動地球。</p>
   </div>
   <figure class="splash-fig">
     <div class="splash-cmp" id="splashCmp">
