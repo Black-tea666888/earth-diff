@@ -385,3 +385,10 @@ fieldset.group { min-width: 0; } /* fieldsets default to min-content width, whic
 }
 .wb-knob::before { content: "⟷"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 16px; color: var(--ink); }
 .map-pane.hires .map-hint { display: none; }
+.px-tip {
+  position: absolute; z-index: 3; pointer-events: none; max-width: 180px;
+  padding: 5px 9px; border-radius: 6px; background: rgba(24, 40, 44, 0.9); color: #fff; font-size: 12.5px; line-height: 1.4;
+}
+.px-tip[hidden] { display: none; }
+.px-tip i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.px-tip small { display: block; opacity: 0.75; font-variant-numeric: tabular-nums; }

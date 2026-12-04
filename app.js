@@ -750,6 +750,24 @@ $('swipe').addEventListener('input', (e) => setSwipe(+e.target.value));
     if (mode === 'swipe') setSwipe((100 * p.x) / p.w);
     last = p;
   });
+  // Hover (mouse): what is at this spot?
+  box.addEventListener('pointermove', (e) => {
+    const tip = $('pxTip');
+    if (pts.size || e.pointerType !== 'mouse' || !state.last || e.target.closest('.zoom-btns')) { tip.hidden = true; return; }
+    const p = local(e), { grid, change } = state.last;
+    const gx = Math.floor(((p.x - view.x) / (box.clientWidth * view.s)) * grid.w);
+    const gy = Math.floor(((p.y - view.y) / (box.clientHeight * view.s)) * grid.h);
+    if (gx < 0 || gy < 0 || gx >= grid.w || gy >= grid.h) { tip.hidden = true; return; }
+    const k = change.cls[gy * grid.w + gx], c = core.CLASSES[k];
+    const lat = grid.north - (gy + 0.5) * (grid.north - grid.south) / grid.h;
+    const lon = grid.west + (gx + 0.5) * (grid.east - grid.west) / grid.w;
+    tip.innerHTML = (c ? `<i style="background:rgb(${c.color.join(',')})"></i>${esc(t(c.label, c.en))}` : t('沒有明顯變化', 'No clear change'))
+      + `<small>${lat.toFixed(5)}, ${lon.toFixed(5)}</small>`;
+    tip.style.left = `${Math.min(p.x + 14, box.clientWidth - 190)}px`;
+    tip.style.top = `${Math.min(p.y + 14, box.clientHeight - 54)}px`;
+    tip.hidden = false;
+  });
+  box.addEventListener('pointerleave', () => { $('pxTip').hidden = true; });
   box.addEventListener('pointermove', (e) => {
     if (!pts.has(e.pointerId)) return;
     const p = local(e);
