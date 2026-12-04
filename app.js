@@ -246,8 +246,8 @@ async function showCached(i) {
       cache: { base, frames: meta.frames } };
     state.hidden.clear();
     render();
-    const cachedMsg = () => t(`這是預先算好的結果（${meta.computed} 計算）。按「開始比對」會重新下載衛星影像計算。`,
-      `Precomputed result (computed ${meta.computed}). “Run comparison” will download the imagery again and recompute.`);
+    const cachedMsg = () => t(`這是預先算好的結果（影像 ${imageSpan(meta)}，${meta.computed} 計算）。按「開始比對」會重新下載衛星影像計算。`,
+      `Precomputed result (imagery ${imageSpan(meta)}, computed ${meta.computed}). “Run comparison” will download the imagery again and recompute.`);
     status(cachedMsg(), false, cachedMsg);
   } catch (e) {
     console.warn('cache miss', e);
@@ -259,6 +259,11 @@ async function showCached(i) {
 // Each township has a precomputed 5 km comparison (2018 → 2025) at its centre
 // in cache/towns/<code>/ once the "Precompute townships" workflow has run.
 const TOWN_SIZE = 5, TOWN_A = 2018, TOWN_B = 2025;
+// First and last acquisition date in each period, e.g. "2018-01-01 → 2018-12-02 · 2025-02-18 → 2025-12-30".
+function imageSpan(meta) {
+  const ends = (d) => (d?.length ? `${d[0].slice(0, 10)} → ${d[d.length - 1].slice(0, 10)}` : '—');
+  return `${ends(meta.datesA)} · ${ends(meta.datesB)}`;
+}
 let TOWNS = [], TOWN_STATS = {};
 const townsReady = Promise.all([
   fetch('data/towns-index.json').then((r) => r.json()).then((d) => { TOWNS = d; }),
@@ -603,8 +608,8 @@ async function showTown(tw) {
     state.hidden.clear();
     render();
     updateMosaic();
-    const msg = () => t(`${townName(tw)}中心 5 × 5 公里，預先算好的結果（${meta.computed}）。框可以拖到別處：點地圖移動，再按「開始比對」。`,
-      `${townName(tw)}: the 5 × 5 km box at its centre, precomputed (${meta.computed}). Click the map to move the box, then “Run comparison”.`);
+    const msg = () => t(`${townName(tw)}中心 5 × 5 公里，預先算好的結果（影像 ${imageSpan(meta)}，${meta.computed} 計算）。框可以拖到別處：點地圖移動，再按「開始比對」。`,
+      `${townName(tw)}: the 5 × 5 km box at its centre, precomputed (imagery ${imageSpan(meta)}, computed ${meta.computed}). Click the map to move the box, then “Run comparison”.`);
     const full = () => msg() + (meta.reliable === false ? ' ' + weakNote() : '');
     status(full(), meta.reliable === false, full);
   } catch (e) {
