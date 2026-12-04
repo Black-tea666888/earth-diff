@@ -679,7 +679,9 @@ function updateMosaic() {
   const off = !mosaic.on || map.getZoom() < 11 || !TOWNS.length;
   const view = map.getBounds().pad(0.25);
   const cur = state.last?.town?.c; // the open result already draws its own layer
-  const want = off ? [] : TOWNS.filter((tw) => tw.c !== cur && TOWN_STATS[tw.c] && view.intersects(gridBounds(townGridOf(tw)))).slice(0, 40);
+  const mid = map.getCenter();
+  const want = off ? [] : TOWNS.filter((tw) => tw.c !== cur && TOWN_STATS[tw.c] && view.intersects(gridBounds(townGridOf(tw))))
+    .sort((a, b) => mid.distanceTo([a.lat, a.lon]) - mid.distanceTo([b.lat, b.lon])).slice(0, 40); // nearest first
   const keep = new Set(want.map((tw) => tw.c));
   for (const [c, layers] of mosaic.shown) {
     if (!keep.has(c)) { layers.forEach((l) => mosaic.layer.removeLayer(l)); mosaic.shown.delete(c); }
@@ -1746,6 +1748,7 @@ async function startGlobe() {
     globe = await createGlobe($('globe'), {
       outline, reduced: reducedMotion(), hiRes: matchMedia('(min-width: 1100px)').matches,
       onStatus: ({ lat, lon, over }) => {
+        if ($('splash').hidden) return;
         const el = $('globeStatus');
         el.classList.toggle('over', over);
         const ns = lat >= 0 ? t('北緯', 'N') : t('南緯', 'S'), ew = lon >= 0 ? t('東經', 'E') : t('西經', 'W');
@@ -1754,6 +1757,8 @@ async function startGlobe() {
           : t(`Sentinel-2 目前在 ${pos} 上空`, `Sentinel-2 is now over ${pos}`);
       },
     });
+    // Closed before it finished loading: stop it so it doesn't keep drawing unseen.
+    if ($('splash').hidden) { globe.dispose(); globe = null; }
   } catch (e) {
     console.warn('globe', e);
     $('globeWrap').hidden = true;
@@ -1771,6 +1776,7 @@ function closeSplash(then) {
   }
   try { sessionStorage.setItem('earth-diff-splash', '1'); } catch { /* ignore */ }
   sp.classList.add('leaving');
+  if (globe) { const g = globe; globe = null; setTimeout(() => g.dispose(), 350); } // no dive (reduced motion): still stop it
   setTimeout(() => { sp.hidden = true; sp.classList.remove('leaving'); map.invalidateSize(); then?.(); }, reducedMotion() ? 0 : 300);
 }
 {

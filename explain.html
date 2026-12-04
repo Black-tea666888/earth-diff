@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>原理說明｜Earth Diff</title>
-<meta name="description" content="Earth Diff 如何用 Sentinel-2 衛星影像找出地表變化：雲的處理、NDVI／NDWI／NDBI 指數、最綠像素合成與變化分類。">
+<meta name="description" content="Earth Diff 如何用 Sentinel-2 和 Landsat 衛星影像找出地表變化：雲的處理、NDVI／NDWI／NDBI 指數、最綠像素合成與變化分類。">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -12,7 +12,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Earth Diff">
 <meta property="og:title" content="原理說明｜Earth Diff">
-<meta property="og:description" content="Earth Diff 如何用 Sentinel-2 衛星影像找出地表變化：雲的處理、NDVI／NDWI／NDBI 指數、最綠像素合成與變化分類。">
+<meta property="og:description" content="Earth Diff 如何用 Sentinel-2 和 Landsat 衛星影像找出地表變化：雲的處理、NDVI／NDWI／NDBI 指數、最綠像素合成與變化分類。">
 <meta property="og:url" content="https://black-tea666888.github.io/earth-diff/explain.html">
 <meta property="og:image" content="https://black-tea666888.github.io/earth-diff/og.jpg">
 <meta property="og:image:width" content="1200">
@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=20261204b">
 <style>
   .explain-wrap { max-width: 880px; margin: 0 auto; padding: 32px 24px 56px; }
   .explain-wrap h2 { font-size: 22px; margin: 40px 0 12px; padding-top: 8px; border-top: 1px solid var(--rule); }
@@ -53,8 +53,8 @@
 
   .bars { margin: 16px 0 6px; background: var(--paper); border: 1px solid var(--rule); border-radius: var(--r-lg); padding: 16px 18px; }
   .bars .row { display: grid; grid-template-columns: 120px 1fr 88px; align-items: center; gap: 12px; margin: 8px 0; font-size: 14px; white-space: nowrap; }
-  .bars .track { background: #e4ebe7; border-radius: 4px; height: 14px; overflow: hidden; }
-  .bars .fill { height: 100%; background: #9bb3a8; border-radius: 4px; }
+  .bars .track { background: var(--track); border-radius: 4px; height: 14px; overflow: hidden; }
+  .bars .fill { height: 100%; background: var(--ink-2); border-radius: 4px; }
   .bars .row.pick .fill { background: #22c55e; }
   .bars .row.pick { font-weight: 700; }
   .bars .cap { font-size: 13px; color: var(--ink-2); margin: 10px 0 0; }
@@ -91,7 +91,7 @@
   <p class="lede">一張衛星照片看起來只是顏色，但植物、水、混凝土在特定波段下的反射差異很大。Earth Diff 利用這個差異，把同一塊地兩個時間點的影像拿來比較，標出最可能改變的地方。整個流程都在瀏覽器裡完成。</p>
 
   <h2>1. 衛星看到的是什麼</h2>
-  <p>我們使用歐洲太空總署 Sentinel-2 衛星的 L2A 產品。它同時拍下多個波段（光譜區間），網頁用到其中五個，解析度 10 公尺：</p>
+  <p>我們主要使用歐洲太空總署 Sentinel-2 衛星的 L2A 產品。它同時拍下多個波段（光譜區間），網頁用到其中五個，解析度 10 公尺：</p>
   <table class="plain">
     <thead><tr><th>代號</th><th>波段</th><th>用途</th></tr></thead>
     <tbody>
@@ -104,6 +104,8 @@
     </tbody>
   </table>
   <p>人眼看到的是紅、綠、藍三色，但植物在近紅外的反射比可見光高很多。這就是為什麼只看照片不容易分辨植被，而指數能把它量化出來。</p>
+  <h3>第二個來源：Landsat 8／9</h3>
+  <p>台灣多雲，有些年份 Sentinel-2 拍不到足夠的晴天，而且它 2017 年才開始拍台灣。所以網頁也加入美國 NASA／USGS 的 Landsat 8 和 9（Collection 2 Level-2）：解析度 30 公尺，2013 年起就有資料。對應的波段是 blue、green、red、nir08、swir16，雲遮罩用 QA_PIXEL。挑影像時兩者一起排序，但同樣清楚時優先用解析度較高的 Sentinel-2，Landsat 只用來補缺。2017 年以前只有 Landsat，影像會比較粗。</p>
 
   <h2>2. 三個指數</h2>
   <p>每個指數都是兩個波段的正規化差值，範圍大約在 −1 到 +1。</p>
@@ -142,6 +144,7 @@
     <li>雲影</li>
     <li>中高機率雲、薄卷雲</li>
   </ul>
+  <p>Landsat 用 QA_PIXEL 的前五個位元判斷：無資料、擴張後的雲、卷雲、雲、雲影，任一個成立就不用。</p>
   <p>挑影像時，先下載每張候選影像在範圍內的 64×64 縮圖，算出這個範圍的雲量。然後從雲量最少的影像開始，挑出最多 8 張、盡量平均分散在各季的影像。這樣即使整年只有幾次晴天，也能拼出完整的一年。</p>
 
   <h2>4. 最綠像素合成</h2>
@@ -156,6 +159,11 @@
     <div class="row"><span>12 月（休耕）</span><div class="track"><div class="fill" style="width:18%"></div></div><span>0.18</span></div>
     <p class="cap">綠色橫條是被保留的一次：6 月的 0.72。合成後，這個像素在這一年視為「植被」。</p>
   </div>
+
+  <h3>水面另外處理</h3>
+  <p>在海、湖、淺礁上，「最綠」的那一次往往是反光、海藻或雲的邊緣，會被誤認為長出植被。所以一年中大部分觀測都是水的像素，改成保留「最像水」的那一次。這類全年是水的地方，之後只判斷水體有沒有變化，不會被歸成植被或新開發。</p>
+  <h3>影像太少時會提醒</h3>
+  <p>如果某一年能用的無雲影像少於 4 張，或只涵蓋不到 3 個季節，農作物的季節變化就可能被誤判。這時結果會顯示警告，全台排行也不會列入這一區。</p>
 
   <h2>5. 變化分類</h2>
   <p>把「之前」和「之後」兩張合成影像逐像素比較，依照下表分類。陰影像素（又暗又低近紅外）會直接跳過，避免建物陰影產生假變化。</p>
@@ -179,19 +187,20 @@
     <ul style="margin:0;padding-left:20px">
       <li>大型溫室、太陽能板、屋頂色彩可能被歸為裸地或水體。</li>
       <li>薄雲、霧或陰影殘留可能造成誤判，雲量高的地區結果較少。</li>
-      <li>10 公尺的解析度無法分辨小型建物，面積統計應視為估計值。</li>
+      <li>10 公尺（Landsat 為 30 公尺）的解析度無法分辨小型建物，面積統計應視為估計值。Sentinel-2 和 Landsat 的感測器略有差異，混用時邊緣可能多一些雜訊。</li>
+      <li>全台鄉鎮的預先計算只涵蓋每個鄉鎮公所周邊 5 × 5 公里，不是整個鄉鎮。</li>
       <li>地表的季節與水位變化可能影響結果。挑選比對年份時，儘量選同一季節或整年比整年。</li>
     </ul>
   </div>
 
   <h2>資料來源</h2>
-  <p>Sentinel-2 影像 © Copernicus／ESA，經 Microsoft Planetary Computer 提供；底圖 © Esri World Imagery；地名搜尋 © OpenStreetMap Nominatim。</p>
+  <p>Sentinel-2 影像 © Copernicus／ESA、Landsat 8／9 © USGS／NASA，經 Microsoft Planetary Computer 提供；高解析影像與底圖 © Esri（World Imagery、Wayback）；鄉鎮界線：內政部國土測繪中心；公所位置與地名搜尋 © OpenStreetMap Nominatim；開場地球：NASA Blue Marble／Black Marble；地方簡介：維基百科（CC BY-SA 4.0）；雨量氣溫：Open-Meteo（ERA5，CC BY 4.0）。</p>
 
   <p class="foot-link"><a href="index.html">← 回到比對頁開始比較</a></p>
 </main>
 
 <footer class="foot">
-  <p><span>Sentinel-2 影像 © Copernicus／ESA，經 Microsoft Planetary Computer 提供</span><span>底圖 © Esri</span><span>地名搜尋 © OpenStreetMap</span></p>
+  <p><span>Sentinel-2 © Copernicus／ESA、Landsat © USGS／NASA，經 Microsoft Planetary Computer 提供</span><span>底圖 © Esri</span><span>地名搜尋 © OpenStreetMap</span></p>
 </footer>
 </body>
 </html>
