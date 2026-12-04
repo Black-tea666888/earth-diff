@@ -117,17 +117,29 @@
     <section class="result" id="result" hidden aria-label="比對結果" data-en-aria="Comparison result">
       <h2 class="r-title" id="rTitle"></h2>
       <div class="compare" id="compare">
-        <canvas id="cA" aria-label="之前的衛星影像" data-en-aria="Satellite image, before"></canvas>
-        <div class="after" id="afterWrap">
-          <canvas id="cB" aria-label="之後的衛星影像" data-en-aria="Satellite image, after"></canvas>
-          <canvas id="cC" aria-label="變化圖層" data-en-aria="Change layer"></canvas>
+        <div class="stage" id="stage">
+          <canvas id="cA" aria-label="之前的衛星影像" data-en-aria="Satellite image, before"></canvas>
+          <div class="after" id="afterWrap">
+            <canvas id="cB" aria-label="之後的衛星影像" data-en-aria="Satellite image, after"></canvas>
+            <canvas id="cC" aria-label="變化圖層" data-en-aria="Change layer"></canvas>
+          </div>
         </div>
         <div class="handle" id="handle" aria-hidden="true"></div>
         <span class="lab l" id="labA"></span>
         <span class="lab r" id="labB"></span>
         <input type="range" id="swipe" min="0" max="100" value="50" aria-label="拖曳比較之前與之後" data-en-aria="Drag to compare before and after">
+        <div class="zoom-btns">
+          <button type="button" id="zIn" aria-label="放大" data-en-aria="Zoom in">+</button>
+          <button type="button" id="zOut" aria-label="縮小" data-en-aria="Zoom out">−</button>
+          <button type="button" id="zFit" aria-label="還原" data-en-aria="Reset zoom">⤢</button>
+          <button type="button" id="zFull" aria-label="全螢幕" data-en-aria="Full screen">⛶</button>
+        </div>
       </div>
-      <label class="toggle"><input type="checkbox" id="showChg" checked> <span data-en="Mark changes on the “after” image">在「之後」影像上標出變化</span></label>
+      <p class="note zoom-hint" data-en="Scroll or pinch to zoom, drag to pan; drag the white line to compare.">滾輪或兩指縮放、拖曳移動；拖白線比較前後。</p>
+      <div class="toggles">
+        <label class="toggle"><input type="checkbox" id="showChg" checked> <span data-en="Mark changes on the “after” image">在「之後」影像上標出變化</span></label>
+        <label class="toggle"><input type="checkbox" id="sharpen" checked> <span data-en="Sharpen">銳利化</span></label>
+      </div>
 
       <ul class="legend" id="legend"></ul>
       <p class="summary" id="summary"></p>
@@ -135,6 +147,7 @@
       <section class="town-info" id="townInfo" hidden aria-label="這一區的數據" data-en-aria="Township figures"></section>
       <div class="r-actions">
         <button type="button" class="btn ghost save-btn" id="saveBtn" aria-pressed="false"></button>
+        <button type="button" class="btn ghost" id="hiresBtn" data-en="Hi-res imagery here">看這裡的高解析影像</button>
         <button type="button" class="btn ghost" id="share" data-en="Copy share link">複製分享連結</button>
         <button type="button" class="btn ghost" id="dl" data-en="Download image">下載圖片</button>
         <button type="button" class="btn ghost" id="lapseBtn" data-en="Year by year">看逐年變化</button>

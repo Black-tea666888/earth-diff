@@ -4,6 +4,7 @@ import { buildPalette, indexFrame, encodeGif } from './gif.js';
 import { t, lang, setLang, applyStatic } from './i18n.js';
 import { loadTowns, labelPixels, districtStats } from './districts.js';
 import { account, standalone } from './account.js';
+import { createWayback } from './wayback.js';
 
 const $ = (id) => document.getElementById(id);
 const THIS_YEAR = new Date().getFullYear();
@@ -19,6 +20,15 @@ L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/
 L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18, opacity: 0.85 }).addTo(map);
 const box = L.rectangle([[0, 0], [0, 0]], { color: '#ffffff', weight: 2, fill: false, dashArray: '6 4' }).addTo(map);
 let overlay = null;
+const wayback = createWayback(map, {
+  t,
+  onToggle: (on) => {
+    if (on && map.getZoom() < 15) map.setView(state.last ? box.getBounds().getCenter() : map.getCenter(), 16);
+    // Let the sharp imagery show through the change colours.
+    overlay?.setOpacity(on ? 0.3 : 0.85);
+    document.querySelector('.map-pane').classList.toggle('hires', on);
+  },
+});
 
 function drawBox(fit) {
   const g = core.makeGrid(state.lat, state.lon, state.size);
@@ -577,6 +587,25 @@ function paint(canvas, rgba, grid) {
   canvas.width = grid.w; canvas.height = grid.h;
   canvas.getContext('2d').putImageData(new ImageData(rgba, grid.w, grid.h), 0, 0);
 }
+// Unsharp mask for display: c + k·(c − 3×3 blur). Makes 10 m edges (roads,
+// buildings, field borders) easier to read without changing the analysis.
+function sharpened(rgba, w, h, k = 0.7) {
+  if (!$('sharpen').checked) return rgba;
+  const out = new Uint8ClampedArray(rgba.length);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4;
+      if (!rgba[i + 3] || x === 0 || y === 0 || x === w - 1 || y === h - 1) { out.set(rgba.subarray(i, i + 4), i); continue; }
+      for (let c = 0; c < 3; c++) {
+        let s = 0;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) s += rgba[i + (dy * w + dx) * 4 + c];
+        out[i + c] = rgba[i + c] + k * (rgba[i + c] - s / 9);
+      }
+      out[i + 3] = rgba[i + 3];
+    }
+  }
+  return out;
+}
 
 function changeRgba() {
   const { change, grid } = state.last;
@@ -591,8 +620,9 @@ function render() {
   const { rgbaA, rgbaB, datesA, datesB, change, grid, P } = state.last;
   $('result').hidden = false;
   $('districts').hidden = true; state.distRows = null;
-  paint($('cA'), rgbaA, grid);
-  paint($('cB'), rgbaB, grid);
+  paint($('cA'), sharpened(rgbaA, grid.w, grid.h), grid);
+  paint($('cB'), sharpened(rgbaB, grid.w, grid.h), grid);
+  resetView();
   repaintChange();
   $('labA').textContent = `${t('之前', 'Before')} ${P.labA}`;
   $('labB').textContent = `${t('之後', 'After')} ${P.labB}`;
@@ -646,9 +676,22 @@ function repaintChange() {
   $('cC').hidden = !$('showChg').checked;
   clearOverlay();
   if ($('showChg').checked) {
-    overlay = L.imageOverlay($('cC').toDataURL(), [[grid.south, grid.west], [grid.north, grid.east]], { opacity: 0.85 }).addTo(map);
+    overlay = L.imageOverlay($('cC').toDataURL(), [[grid.south, grid.west], [grid.north, grid.east]], { opacity: wayback.on ? 0.3 : 0.85 }).addTo(map);
   }
 }
+$('sharpen').addEventListener('change', () => {
+  if (!state.last) return;
+  const { rgbaA, rgbaB, grid } = state.last;
+  paint($('cA'), sharpened(rgbaA, grid.w, grid.h), grid);
+  paint($('cB'), sharpened(rgbaB, grid.w, grid.h), grid);
+  if (!$('lapse').hidden && lapse.frames[lapse.idx]) showFrame(lapse.idx);
+});
+$('hiresBtn').addEventListener('click', () => {
+  if (!state.last) return;
+  map.setView(box.getBounds().getCenter(), 16);
+  if (!wayback.on) wayback.enable();
+  $('map').scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
 $('showChg').addEventListener('change', () => state.last && repaintChange());
 
 const fmtHa = (ha) => {
@@ -656,12 +699,87 @@ const fmtHa = (ha) => {
   return ha >= 100 ? `${Math.round(ha).toLocaleString()}${unit}` : `${ha.toFixed(1)}${unit}`;
 };
 
-// ---------- swipe ----------
-function setSwipe(pct) {
-  $('afterWrap').style.clipPath = `inset(0 0 0 ${pct}%)`;
-  $('handle').style.left = `${pct}%`;
+// ---------- swipe, zoom and pan of the before/after view ----------
+const view = { s: 1, x: 0, y: 0, pct: 50 }; // scale, translate (px), divider (% of the frame)
+function applyView() {
+  const box = $('compare'), W = box.clientWidth, H = box.clientHeight;
+  view.s = Math.min(12, Math.max(1, view.s));
+  view.x = Math.min(0, Math.max(W - W * view.s, view.x));
+  view.y = Math.min(0, Math.max(H - H * view.s, view.y));
+  $('stage').style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.s})`;
+  // The divider stays where it is on screen; convert to the zoomed image's coordinates.
+  const inner = ((view.pct / 100) * W - view.x) / (W * view.s) * 100;
+  $('afterWrap').style.clipPath = `inset(0 0 0 ${Math.min(100, Math.max(0, inner))}%)`;
+  $('handle').style.left = `${view.pct}%`;
+  // Past 3× show real 10 m pixels instead of a blur.
+  $('compare').classList.toggle('pixels', view.s >= 3);
+  $('zFit').hidden = view.s === 1;
 }
+function setSwipe(pct) { view.pct = pct; applyView(); }
+function zoomAt(f, cx, cy) {
+  const s0 = view.s, s1 = Math.min(12, Math.max(1, s0 * f));
+  view.x = cx - ((cx - view.x) * s1) / s0;
+  view.y = cy - ((cy - view.y) * s1) / s0;
+  view.s = s1; applyView();
+}
+function resetView() { view.s = 1; view.x = 0; view.y = 0; applyView(); }
 $('swipe').addEventListener('input', (e) => setSwipe(+e.target.value));
+{
+  const box = $('compare');
+  const pts = new Map();
+  let mode = null, last = null, pinch0 = null;
+  const local = (e) => { const r = box.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, w: r.width }; };
+  box.addEventListener('wheel', (e) => {
+    if (!state.last) return;
+    e.preventDefault();
+    const p = local(e);
+    zoomAt(e.deltaY < 0 ? 1.25 : 0.8, p.x, p.y);
+  }, { passive: false });
+  box.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('.zoom-btns')) return;
+    box.setPointerCapture(e.pointerId);
+    pts.set(e.pointerId, local(e));
+    const p = local(e);
+    if (pts.size === 2) {
+      const [a, b] = [...pts.values()];
+      pinch0 = { d: Math.hypot(a.x - b.x, a.y - b.y), s: view.s, cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 };
+      mode = 'pinch'; return;
+    }
+    const nearLine = Math.abs(p.x - (view.pct / 100) * p.w) < 28;
+    mode = nearLine || view.s === 1 ? 'swipe' : 'pan';
+    if (mode === 'swipe') setSwipe((100 * p.x) / p.w);
+    last = p;
+  });
+  box.addEventListener('pointermove', (e) => {
+    if (!pts.has(e.pointerId)) return;
+    const p = local(e);
+    pts.set(e.pointerId, p);
+    if (mode === 'pinch' && pts.size === 2) {
+      const [a, b] = [...pts.values()];
+      const f = (pinch0.s * Math.hypot(a.x - b.x, a.y - b.y)) / pinch0.d / view.s;
+      zoomAt(f, pinch0.cx, pinch0.cy);
+    } else if (mode === 'swipe') {
+      setSwipe(Math.min(100, Math.max(0, (100 * p.x) / p.w)));
+    } else if (mode === 'pan') {
+      view.x += p.x - last.x; view.y += p.y - last.y; applyView();
+    }
+    last = p;
+  });
+  const up = (e) => { pts.delete(e.pointerId); if (pts.size < 2 && mode === 'pinch') mode = null; if (!pts.size) mode = null; };
+  box.addEventListener('pointerup', up);
+  box.addEventListener('pointercancel', up);
+  box.addEventListener('dblclick', (e) => { const p = local(e); view.s > 1 ? resetView() : zoomAt(3, p.x, p.y); });
+  const mid = () => [box.clientWidth / 2, box.clientHeight / 2];
+  $('zIn').addEventListener('click', () => zoomAt(1.6, ...mid()));
+  $('zOut').addEventListener('click', () => zoomAt(1 / 1.6, ...mid()));
+  $('zFit').addEventListener('click', resetView);
+  $('zFull').addEventListener('click', () => {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else (box.requestFullscreen || box.webkitRequestFullscreen)?.call(box);
+  });
+  document.addEventListener('fullscreenchange', () => setTimeout(applyView, 50));
+  window.addEventListener('resize', applyView);
+}
 
 // ---------- share / download ----------
 function writeHash(P) {
@@ -792,7 +910,7 @@ function showFrame(i) {
   const f = lapse.frames[i];
   if (!f) return;
   lapse.idx = i;
-  paint($('cL'), f.rgba, lapse.grid);
+  paint($('cL'), sharpened(f.rgba, lapse.grid.w, lapse.grid.h), lapse.grid);
   $('labL').textContent = f.year;
   $('yr').value = String(i);
   $('yr').setAttribute('aria-valuetext', t(`${f.year} 年`, `${f.year}`));
@@ -958,6 +1076,7 @@ function refreshLabels() {
   drawBox(false);
   if (state.last) render();
   renderAccount();
+  wayback.labels();
   fillCounties();
   restyle();
   if (state.statusRedo) $('status').textContent = state.statusRedo();

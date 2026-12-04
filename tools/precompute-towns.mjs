@@ -37,7 +37,7 @@ const rgb = (rgba, n) => {
   return out;
 };
 const jpg = (rgba, n, file, size = n) =>
-  sharp(rgb(rgba, n), { raw: { width: n, height: n, channels: 3 } }).resize(size, size).jpeg({ quality: 78, mozjpeg: true }).toFile(file);
+  sharp(rgb(rgba, n), { raw: { width: n, height: n, channels: 3 } }).resize(size, size).jpeg({ quality: 92, mozjpeg: true, chromaSubsampling: "4:4:4" }).toFile(file);
 
 async function composite(grid, y) {
   const items = await core.searchScenes(grid, `${y}-01-01`, `${y}-12-31`);

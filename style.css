@@ -340,3 +340,48 @@ fieldset.group { min-width: 0; } /* fieldsets default to min-content width, whic
 }
 .info-tbl td, .info-tbl th { white-space: nowrap; }
 .info-tbl td small { color: var(--ink-2); font-size: 11px; }
+
+/* ---------- zoomable before/after ---------- */
+.stage { position: absolute; inset: 0; transform-origin: 0 0; will-change: transform; }
+.compare.pixels canvas { image-rendering: pixelated; }
+#swipe { pointer-events: none; }
+.compare { cursor: ew-resize; }
+.compare.pixels { cursor: grab; }
+.zoom-btns { position: absolute; right: 8px; bottom: 8px; display: grid; gap: 4px; z-index: 2; }
+.zoom-btns button {
+  width: 34px; height: 34px; border: 0; border-radius: 6px; cursor: pointer; font-size: 18px; line-height: 1;
+  background: rgba(251, 252, 250, 0.92); color: var(--ink); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+.zoom-btns button[hidden] { display: none; }
+.zoom-hint { margin-top: 6px; }
+.compare:fullscreen { border-radius: 0; aspect-ratio: auto; width: 100vw; height: 100vh; background: #111; }
+.compare:fullscreen .stage { inset: 0; margin: auto; width: min(100vw, 100vh); height: min(100vw, 100vh); left: calc((100vw - min(100vw, 100vh)) / 2); }
+.toggles { display: flex; flex-wrap: wrap; gap: 0 18px; }
+
+/* ---------- high-resolution time machine (Esri Wayback) ---------- */
+.wb-ctrl button {
+  display: block; padding: 6px 10px; border: 0; background: #fff; cursor: pointer;
+  font: 600 13px/1.2 var(--sans); color: var(--ink); white-space: nowrap;
+}
+.wb-ctrl button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.wb-bar {
+  position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 1000;
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 14px;
+  width: min(560px, calc(100% - 24px)); padding: 8px 12px; border-radius: var(--r-sm);
+  background: rgba(251, 252, 250, 0.95); box-shadow: 0 4px 16px rgba(24, 40, 44, 0.25);
+  font: 13px/1.4 var(--sans); color: var(--ink);
+}
+.wb-bar[hidden] { display: none; }
+.wb-bar select { padding: 4px 6px; border: 1px solid var(--rule); border-radius: 4px; font: inherit; background: #fff; }
+.wb-bar small { flex-basis: 100%; text-align: center; color: var(--ink-2); font-size: 11.5px; }
+.wb-divider {
+  position: absolute; top: 0; bottom: 0; width: 0; z-index: 900; pointer-events: none;
+  border-left: 3px solid #fff; margin-left: -1.5px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2);
+}
+.wb-divider[hidden] { display: none; }
+.wb-knob {
+  position: absolute; top: 45%; left: -19px; width: 36px; height: 36px; border-radius: 50%;
+  background: #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); cursor: ew-resize; pointer-events: auto; touch-action: none;
+}
+.wb-knob::before { content: "⟷"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 16px; color: var(--ink); }
+.map-pane.hires .map-hint { display: none; }
