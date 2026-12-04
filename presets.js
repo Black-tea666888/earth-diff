@@ -8,6 +8,7 @@ export const CATS = [
   { id: 'energy', name: '能源', en: 'Energy' },
   { id: 'disaster', name: '災害', en: 'Disasters' },
   { id: 'water', name: '水資源', en: 'Water' },
+  { id: 'islands', name: '離島', en: 'Islands' },
 ];
 
 export const PRESETS = [
@@ -26,6 +27,9 @@ export const PRESETS = [
     mode: 'range', a: ['2020-10-01', '2020-12-31'], b: ['2021-04-01', '2021-05-25'] },
   { id: 'zengwen', cat: 'water', name: '曾文水庫 2021 大旱', en: 'Zengwen Reservoir, 2021 drought', sub: '2020 秋 → 2021 春 水位下降', enSub: 'autumn 2020 → spring 2021 water drops', lat: 23.24, lon: 120.55, size: 5,
     mode: 'range', a: ['2020-10-01', '2020-12-31'], b: ['2021-04-01', '2021-05-25'] },
+  { id: 'guishan', cat: 'islands', name: '龜山島', en: 'Guishan Island', sub: '2018 → 2025 外海火山島', enSub: '2018 → 2025 offshore volcanic island', lat: 24.842, lon: 121.951, size: 3, mode: 'year', a: 2018, b: 2025 },
+  { id: 'dongsha', cat: 'islands', name: '東沙島', en: 'Dongsha Island', sub: '2018 → 2025 南海環礁', enSub: '2018 → 2025 South China Sea atoll', lat: 20.705, lon: 116.72, size: 5, mode: 'year', a: 2018, b: 2025 },
+  { id: 'taiping', cat: 'islands', name: '太平島', en: 'Taiping Island', sub: '2018 → 2025 南沙群島', enSub: '2018 → 2025 Spratly Islands', lat: 10.377, lon: 114.365, size: 3, mode: 'year', a: 2018, b: 2025 },
 ];
 
 // Date ranges a preset compares.

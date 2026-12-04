@@ -17,8 +17,28 @@ const state = { lat: 24.177, lon: 120.648, size: 3, mode: 'year', hidden: new Se
 // ---------- map ----------
 const map = L.map('map', { zoomControl: false, attributionControl: false }).setView([23.7, 120.95], 8);
 L.control.zoom({ position: 'bottomleft' }).addTo(map);
-L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18 }).addTo(map);
-L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18, opacity: 0.85 }).addTo(map);
+// Zoomed out: a dark canvas so the township colours read like an instrument
+// display. Zoomed in: satellite imagery with place names.
+const darkBase = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png', { maxZoom: 19, subdomains: 'abcd' });
+const satBase = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18 });
+const placeNames = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18, opacity: 0.85 });
+function syncBase() {
+  const sat = map.getZoom() >= 11;
+  for (const [layer, want] of [[satBase, sat], [placeNames, sat], [darkBase, !sat]]) {
+    if (want && !map.hasLayer(layer)) layer.addTo(map);
+    if (!want && map.hasLayer(layer)) map.removeLayer(layer);
+  }
+}
+map.on('zoomend', syncBase);
+syncBase();
+
+// Faint latitude/longitude grid every half degree, shown zoomed out.
+const graticule = L.layerGroup();
+for (let lat = 21.5; lat <= 26.5; lat += 0.5) graticule.addLayer(L.polyline([[lat, 118], [lat, 122.5]], { color: '#7cc4ff', weight: 1, opacity: 0.12, interactive: false }));
+for (let lon = 118; lon <= 122.5; lon += 0.5) graticule.addLayer(L.polyline([[21.5, lon], [26.5, lon]], { color: '#7cc4ff', weight: 1, opacity: 0.12, interactive: false }));
+const syncGrid = () => { const z = map.getZoom() <= 10; if (z && !map.hasLayer(graticule)) graticule.addTo(map); if (!z && map.hasLayer(graticule)) map.removeLayer(graticule); };
+map.on('zoomend', syncGrid);
+syncGrid();
 const box = L.rectangle([[0, 0], [0, 0]], { color: '#ffffff', weight: 2, fill: false, dashArray: '6 4' }).addTo(map);
 let overlay = null;
 const wayback = createWayback(map, {
@@ -46,6 +66,14 @@ function moveBoxTo(latlng) {
   status(t('框已移動，按「開始比對」計算這裡的變化（約 20–60 秒）。', 'Box moved. Press “Run comparison” to compute this spot (about 20–60 s).'));
 }
 map.on('click', (e) => moveBoxTo(e.latlng));
+// Cursor position readout (mouse only).
+const readout = L.DomUtil.create('div', 'readout', map.getContainer());
+readout.hidden = true;
+map.on('mousemove', (e) => {
+  readout.hidden = false;
+  readout.textContent = `${e.latlng.lat.toFixed(4)}°N  ${e.latlng.lng.toFixed(4)}°E  z${map.getZoom()}`;
+});
+map.on('mouseout', () => { readout.hidden = true; });
 
 function clearOverlay() { if (overlay) { map.removeLayer(overlay); overlay = null; } }
 
@@ -109,7 +137,7 @@ function renderPresets() {
     b.addEventListener('click', () => applyPreset(i, true));
     wrap.append(b);
     // Every place is also a dot on the map.
-    const m = L.circleMarker([p.lat, p.lon], { radius: 7, color: '#fff', weight: 2, fillColor: '#18282c', fillOpacity: 0.9 })
+    const m = L.circleMarker([p.lat, p.lon], { radius: 6, color: '#0c1923', weight: 2, fillColor: '#7cc4ff', fillOpacity: 0.95 })
       .on('click', (e) => { L.DomEvent.stopPropagation(e); applyPreset(i, true); })
       .addTo(map);
     markers.push(m);
@@ -256,6 +284,7 @@ function fillCounties() {
   for (const m of METRICS) ms.add(new Option(t(m.zh, m.en), m.id));
   ms.value = mk;
   fillTowns();
+  renderIslands();
   renderArea();
 }
 function fillTowns() {
@@ -271,13 +300,51 @@ function countyBounds(k) {
   return L.latLngBounds([[Math.min(...b.map((x) => x[1])), Math.min(...b.map((x) => x[0]))],
     [Math.max(...b.map((x) => x[3])), Math.max(...b.map((x) => x[2]))]]);
 }
-const TAIWAN = L.latLngBounds([[21.85, 119.95], [25.35, 122.05]]);
+// Keep fitted areas clear of the headline card on wide screens.
+function fitPad() {
+  const hero = $('hero');
+  const wide = getComputedStyle(hero).position === 'absolute';
+  return wide ? { paddingTopLeft: [hero.offsetWidth + 28, 20], paddingBottomRight: [20, 20] } : { padding: [16, 16] };
+}
+// Whole of Taiwan including Kinmen and Matsu.
+const TAIWAN = L.latLngBounds([[21.85, 118.15], [26.4, 122.05]]);
+// Outlying islands, for quick jumps. Dongsha and Taiping are not in the
+// township boundary data, so they open as featured places instead.
+const ISLANDS = [
+  { zh: '金門', en: 'Kinmen', b: [[24.15, 118.13], [24.54, 118.52]], county: '金門縣' },
+  { zh: '馬祖', en: 'Matsu', b: [[25.93, 119.9], [26.4, 120.52]], county: '連江縣' },
+  { zh: '澎湖', en: 'Penghu', b: [[23.18, 119.3], [23.82, 119.74]], county: '澎湖縣' },
+  { zh: '綠島', en: 'Green Island', town: '綠島鄉' },
+  { zh: '蘭嶼', en: 'Orchid Island', town: '蘭嶼鄉' },
+  { zh: '小琉球', en: 'Xiaoliuqiu', town: '琉球鄉' },
+  { zh: '烏坵', en: 'Wuqiu', town: '烏坵鄉' },
+  { zh: '龜山島', en: 'Guishan Island', preset: 'guishan' },
+  { zh: '東沙島', en: 'Dongsha Island', preset: 'dongsha' },
+  { zh: '太平島', en: 'Taiping Island', preset: 'taiping' },
+];
+function renderIslands() {
+  const wrap = $('islands');
+  wrap.innerHTML = '';
+  for (const isl of ISLANDS) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'isle'; b.textContent = t(isl.zh, isl.en);
+    b.addEventListener('click', () => {
+      stopTour();
+      if (isl.preset) { const i = PRESETS.findIndex((p) => p.id === isl.preset); if (i >= 0) applyPreset(i, true); return; }
+      if (isl.town) { const tw = TOWNS.find((x) => x.n === isl.town); if (tw) openTown(tw, true); return; }
+      $('county').value = isl.county; $('town').value = ''; fillTowns(); renderArea(); restyle(); unhoverTown();
+      const bb = L.latLngBounds(isl.b);
+      reducedMotion() ? map.fitBounds(bb) : map.flyToBounds(bb, { duration: 1.2 });
+    });
+    wrap.append(b);
+  }
+}
 $('county').addEventListener('change', () => {
   stopTour();
   $('town').value = ''; fillTowns(); renderArea(); restyle(); unhoverTown();
   const k = $('county').value;
   const b = k ? countyBounds(k) : TAIWAN;
-  reducedMotion() ? map.fitBounds(b, { padding: [20, 20] }) : map.flyToBounds(b, { padding: [20, 20], duration: 1.1 });
+  reducedMotion() ? map.fitBounds(b, fitPad()) : map.flyToBounds(b, { ...fitPad(), duration: 1.1 });
 });
 $('town').addEventListener('change', () => {
   stopTour();
@@ -354,21 +421,22 @@ function computeBreaks() {
 }
 function fillColor(v) {
   const m = metricNow();
-  if (v == null) return '#9aa5a1';
+  if (v == null) return '#2a3b46';
   const step = breaks.filter((b) => Math.abs(v) >= b).length; // 0..5
   const base = m.id === 'green' ? (v >= 0 ? [22, 163, 74] : [180, 83, 9]) : m.color;
-  const f = 0.12 + step * 0.176;
-  const mix = (c) => Math.round(250 + (c - 250) * f);
-  return `rgb(${mix(base[0])},${mix(base[1])},${mix(base[2])})`;
+  // From the dark ground (low) to the full data colour (high).
+  const f = step === 0 ? 0.1 : 0.22 + step * 0.156, bg = [30, 52, 66];
+  const mix = (c, b) => Math.round(b + (c - b) * f);
+  return `rgb(${mix(base[0], bg[0])},${mix(base[1], bg[1])},${mix(base[2], bg[2])})`;
 }
 function zoomOpacity() {
   const z = map.getZoom();
-  return z <= 9 ? 0.72 : z === 10 ? 0.5 : z === 11 ? 0.28 : 0;
+  return z <= 9 ? 0.9 : z === 10 ? 0.72 : z === 11 ? 0.3 : 0;
 }
 function styleFor(f) {
   const tw = townByCode(f.properties.c), k = $('county').value;
   const other = k && tw && tw.k !== k;
-  return { color: '#ffffff', weight: 0.6, opacity: other ? 0.25 : 0.8,
+  return { color: '#4f7286', weight: 0.7, opacity: other ? 0.3 : 0.9,
     fillColor: fillColor(tw && reliable(tw) ? value(tw) : null),
     fillOpacity: zoomOpacity() * (other ? 0.35 : 1), bubblingMouseEvents: false };
 }
@@ -396,7 +464,7 @@ function hoverTown(c, fromList = false) {
   const tw = townByCode(c), layer = layerByCode.get(String(c));
   if (!tw) return;
   unhoverTown();
-  if (layer) { hovered = layer; layer.setStyle({ weight: 2.5, color: '#18282c', opacity: 1 }); layer.bringToFront(); }
+  if (layer) { hovered = layer; layer.setStyle({ weight: 2.5, color: '#7cc4ff', opacity: 1 }); layer.bringToFront(); }
   const st = stat(tw), card = hoverCard.getContainer(), m = metricNow();
   const ok = reliable(tw);
   const rank = ok ? TOWNS.filter(reliable).sort((a, b) => value(b, m) - value(a, m)).indexOf(tw) + 1 : 0;
@@ -452,6 +520,16 @@ async function drawTownLine(tw) {
 }
 
 let flying = false;
+// A scan line sweeps across the comparison box, like a satellite pass.
+function scanBox() {
+  if (reducedMotion()) return;
+  const b = box.getBounds(), nw = map.latLngToContainerPoint(b.getNorthWest()), se = map.latLngToContainerPoint(b.getSouthEast());
+  const el = document.createElement('div');
+  el.className = 'scan';
+  Object.assign(el.style, { left: `${nw.x}px`, top: `${nw.y}px`, width: `${se.x - nw.x}px`, height: `${se.y - nw.y}px` });
+  map.getContainer().append(el);
+  setTimeout(() => el.remove(), 1500);
+}
 function openTown(tw, fromUser = false) {
   state.lat = tw.lat; state.lon = tw.lon; state.place = townName(tw);
   clearPreset(); setSize(TOWN_SIZE); setMode('year');
@@ -465,6 +543,7 @@ function openTown(tw, fromUser = false) {
   else { flying = true; map.flyToBounds(target, { padding: [24, 24], maxZoom: 14, duration: 1.3 }); map.once('moveend', () => { flying = false; }); }
   drawTownLine(tw);
   renderArea(); restyle();
+  map.once('moveend', () => scanBox());
   showTown(tw).then(() => {
     if (fromUser && !tour.on) $('result').scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
   });
@@ -1441,7 +1520,7 @@ townsReady.then(() => {
   initChoro();
   if (!route()) {
     // Open on the whole of Taiwan, coloured by township.
-    map.fitBounds(TAIWAN, { padding: [10, 10] });
+    map.fitBounds(TAIWAN, fitPad());
     const mouse = matchMedia('(hover: hover)').matches;
     const hint = () => (mouse
       ? t('地圖上每個鄉鎮市區依 2018 → 2025 的變化上色。滑鼠移到地圖上看數據，點一下看衛星影像；也可以從右邊選縣市。',
