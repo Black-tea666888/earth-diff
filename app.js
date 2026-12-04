@@ -1,5 +1,5 @@
 import * as core from './core.js';
-import { PRESETS, lapseYearsFor, presetHash } from './presets.js';
+import { PRESETS, CATS, lapseYearsFor, presetHash } from './presets.js';
 import { buildPalette, indexFrame, encodeGif } from './gif.js';
 import { t, lang, setLang, applyStatic } from './i18n.js';
 import { loadTowns, labelPixels, districtStats } from './districts.js';
@@ -85,6 +85,8 @@ function periods() {
 }
 
 // ---------- presets ----------
+let catNow = 'all';
+const markers = [];
 function renderPresets() {
   const wrap = $('presets');
   PRESETS.forEach((p, i) => {
@@ -92,20 +94,52 @@ function renderPresets() {
     b.type = 'button'; b.className = 'preset'; b.setAttribute('aria-pressed', 'false');
     b.addEventListener('click', () => applyPreset(i, true));
     wrap.append(b);
+    // Every place is also a dot on the map.
+    const m = L.circleMarker([p.lat, p.lon], { radius: 7, color: '#fff', weight: 2, fillColor: '#18282c', fillOpacity: 0.9 })
+      .on('click', (e) => { L.DomEvent.stopPropagation(e); applyPreset(i, true); })
+      .addTo(map);
+    markers.push(m);
+  });
+  const cats = $('cats');
+  CATS.forEach((c) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'cat'; b.dataset.cat = c.id;
+    b.addEventListener('click', () => setCat(c.id));
+    cats.append(b);
   });
   refreshPresets();
+  setCat('all');
+}
+function setCat(id) {
+  catNow = id;
+  document.querySelectorAll('.cat').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cat === id)));
+  document.querySelectorAll('.preset').forEach((b, i) => { b.hidden = id !== 'all' && PRESETS[i].cat !== id; });
+  $('presets').scrollLeft = 0;
 }
 function refreshPresets() {
   document.querySelectorAll('.preset').forEach((b, i) => {
     const p = PRESETS[i];
-    b.innerHTML = `<b>${t(p.name, p.en)}</b><small>${t(p.sub, p.enSub)}</small>`;
+    b.innerHTML = `<img src="cache/${p.id}/thumb.png" alt="" loading="lazy" width="160" height="160" onerror="this.style.visibility='hidden'">`
+      + `<b>${t(p.name, p.en)}</b><small>${t(p.sub, p.enSub)}</small>`;
   });
+  document.querySelectorAll('.cat').forEach((b) => {
+    const c = CATS.find((x) => x.id === b.dataset.cat);
+    const n = c.id === 'all' ? PRESETS.length : PRESETS.filter((p) => p.cat === c.id).length;
+    b.textContent = `${t(c.name, c.en)} ${n}`;
+  });
+  markers.forEach((m, i) => m.unbindTooltip().bindTooltip(t(PRESETS[i].name, PRESETS[i].en), { direction: 'top', offset: [0, -6] }));
 }
 function clearPreset() { document.querySelectorAll('.preset').forEach((b) => b.setAttribute('aria-pressed', 'false')); }
 function applyPreset(i, run) {
   const p = PRESETS[i];
   clearPreset();
-  document.querySelectorAll('.preset')[i].setAttribute('aria-pressed', 'true');
+  const card = document.querySelectorAll('.preset')[i];
+  if (card.hidden) setCat('all');
+  card.setAttribute('aria-pressed', 'true');
+  const wrap = $('presets'); // horizontal scroll only: never jump the page
+  if (card.offsetLeft < wrap.scrollLeft || card.offsetLeft + card.offsetWidth > wrap.scrollLeft + wrap.clientWidth) {
+    wrap.scrollLeft = card.offsetLeft - 4;
+  }
   state.lat = p.lat; state.lon = p.lon; state.place = t(p.name, p.en); setSize(p.size); setMode(p.mode);
   if (p.mode === 'year') { $('yA').value = p.a; $('yB').value = p.b; }
   else { [$('aS').value, $('aE').value] = p.a; [$('bS').value, $('bE').value] = p.b; }
