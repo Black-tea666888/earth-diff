@@ -1762,7 +1762,21 @@ function splashSplit(pct) {
   $('spLine').style.left = `${pct}%`;
 }
 let globe = null;
+// A ticking clock in Taipei time. It shows the current time, not when new imagery arrives
+// (that depends on each satellite's revisit cycle and on processing delay).
+function startClock() {
+  const el = $('globeClock');
+  const tick = () => {
+    if ($('splash').hidden) { clearInterval(timer); return; }
+    const fmt = new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'zh-TW', {
+      timeZone: 'Asia/Taipei', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+    el.textContent = t(`台北時間 ${fmt.format(new Date())}`, `Taipei time ${fmt.format(new Date())}`);
+  };
+  const timer = setInterval(tick, 1000);
+  tick();
+}
 async function startGlobe() {
+  startClock();
   try {
     const gl = document.createElement('canvas').getContext('webgl2') || document.createElement('canvas').getContext('webgl');
     if (!gl) return; // no WebGL: the before/after picture stays

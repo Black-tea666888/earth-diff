@@ -647,6 +647,7 @@ input, select, textarea { color-scheme: inherit; }
 .globe canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .globe-status { min-height: 1.6em; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--ink); }
 .globe-status.over { color: var(--scan); font-weight: 700; }
+.globe-clock { min-height: 1.4em; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--ink-2); }
 .globe-note { margin-top: 4px; font-size: 13px; line-height: 1.6; color: var(--ink-2); max-width: 46em; }
 .splash.has-globe { grid-template-columns: minmax(280px, 26rem) minmax(320px, 1fr); }
 .splash.has-globe .splash-fig { display: none; }
