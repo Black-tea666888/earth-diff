@@ -8,7 +8,7 @@ import { createWayback } from './wayback.js';
 
 const $ = (id) => document.getElementById(id);
 const THIS_YEAR = new Date().getFullYear();
-const FIRST_YEAR = 2017; // Sentinel-2 L2A coverage of Taiwan starts here
+const FIRST_YEAR = 2013; // Landsat 8 from 2013; Sentinel-2 L2A over Taiwan from 2017
 
 
 // ---------- state ----------
@@ -930,6 +930,7 @@ function sourcesHtml() {
   const li = (name, what, url) => `<li><a href="${url}" target="_blank" rel="noopener">${name}</a><span>${what}</span></li>`;
   return `<ul class="sources">
     ${li('Sentinel-2 L2A（Copernicus／ESA）', t('10 公尺衛星影像，經 Microsoft Planetary Computer 取得', '10 m satellite imagery, via Microsoft Planetary Computer'), 'https://planetarycomputer.microsoft.com/dataset/sentinel-2-l2a')}
+    ${li('Landsat 8／9（USGS／NASA）', t('30 公尺衛星影像，2013 年起，補足多雲的年份', '30 m satellite imagery since 2013, filling cloudy years'), 'https://planetarycomputer.microsoft.com/dataset/landsat-c2-l2')}
     ${li('Esri World Imagery Wayback', t('2014 年起的歷史高解析影像（高解析時光機）', 'Archived high-resolution imagery since 2014 (hi-res time machine)'), 'https://livingatlas.arcgis.com/wayback/')}
     ${li(t('鄉鎮市區界線（內政部國土測繪中心）', 'Township boundaries (NLSC, Ministry of the Interior)'), t('368 個鄉鎮市區的範圍', 'Boundaries of the 368 townships'), 'https://data.gov.tw/dataset/7441')}
     ${li('OpenStreetMap Nominatim', t('鄉鎮公所位置與地名搜尋', 'Township office locations and place search'), 'https://nominatim.openstreetmap.org/')}
@@ -1107,9 +1108,13 @@ function render() {
       `有 ${uncompared}% 的面積因雲或陰影無法比較。`,
       ` ${uncompared}% of the area could not be compared because of cloud or shadow.`) : '')
     + t('1 公頃 ＝ 100 × 100 公尺。', ' 1 hectare = 100 × 100 m.');
+  const mix = (arr) => {
+    const s2 = arr.filter((d) => / S2/.test(d)).length, ls = arr.filter((d) => / L\d/.test(d)).length;
+    return ls ? t(`（Sentinel-2 ${s2} 張、Landsat ${ls} 張）`, ` (Sentinel-2: ${s2}, Landsat: ${ls})`) : '';
+  };
   $('datesUsed').textContent = t(
-    `之前：${list(datesA)}。之後：${list(datesB)}。`,
-    `Before: ${list(datesA)}. After: ${list(datesB)}.`);
+    `之前${mix(datesA)}：${list(datesA)}。之後${mix(datesB)}：${list(datesB)}。S2 是 Sentinel-2（10 公尺），L8／L9 是 Landsat 8／9（30 公尺）。`,
+    `Before${mix(datesA)}: ${list(datesA)}. After${mix(datesB)}: ${list(datesB)}. S2 is Sentinel-2 (10 m); L8/L9 is Landsat 8/9 (30 m).`);
   updateSaveBtn();
   renderTownInfo();
 }

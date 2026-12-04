@@ -9,11 +9,23 @@ const tx = (zh, en) => (coreLang.lang === 'en' ? en : zh);
 
 const PC = 'https://planetarycomputer.microsoft.com/api';
 export const STAC_URL = `${PC}/stac/v1/search`;
-const COLLECTION = 'sentinel-2-l2a';
+const S2 = 'sentinel-2-l2a';
+const LANDSAT = 'landsat-c2-l2'; // Landsat 8 and 9, 30 m, since 2013
 const MAX_PX = 500; // cap output size so a crop stays ~1–3 MB
 
-// Bands fetched per scene, in this order.
-const BANDS = ['B02', 'B03', 'B04', 'B08', 'B11', 'SCL'];
+// Bands fetched per scene, in this order: blue, green, red, NIR, SWIR, quality.
+const BANDS = {
+  [S2]: ['B02', 'B03', 'B04', 'B08', 'B11', 'SCL'],
+  [LANDSAT]: ['blue', 'green', 'red', 'nir08', 'swir16', 'qa_pixel'],
+};
+const isLandsat = (item) => item.collection === LANDSAT;
+// Short sensor label for display: S2A / S2B / S2C / L8 / L9.
+export function sensorOf(item) {
+  const p = String(item.properties.platform || '').toLowerCase();
+  if (p.startsWith('landsat-')) return `L${p.slice(8)}`;
+  const m = /sentinel-2([abc])/.exec(p);
+  return m ? `S2${m[1].toUpperCase()}` : (isLandsat(item) ? 'L' : 'S2');
+}
 
 // ---------- grid ----------
 export function makeGrid(lat, lon, sizeKm) {
@@ -30,14 +42,19 @@ export function makeGrid(lat, lon, sizeKm) {
 export const gridBbox = (g) => [g.west, g.south, g.east, g.north];
 
 // ---------- STAC search ----------
-export async function searchScenes(grid, start, end, { maxCloud = 60, limit = 60, signal } = {}) {
+// Sentinel-2 (10 m, since 2017) and Landsat 8/9 (30 m, since 2013) are both
+// searched; Landsat fills cloudy years and reaches further back. A failed
+// Landsat search never blocks Sentinel-2.
+async function searchOne(collection, grid, start, end, { maxCloud, limit, signal }) {
   const [w, s, e, n] = gridBbox(grid);
+  const query = { 'eo:cloud_cover': { lt: maxCloud } };
+  if (collection === LANDSAT) query.platform = { in: ['landsat-8', 'landsat-9'] };
   const body = {
-    collections: [COLLECTION],
+    collections: [collection],
     // the whole box must lie inside the scene's footprint
     intersects: { type: 'Polygon', coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] },
     datetime: `${start}T00:00:00Z/${end}T23:59:59Z`,
-    query: { 'eo:cloud_cover': { lt: maxCloud } },
+    query,
     sortby: [{ field: 'eo:cloud_cover', direction: 'asc' }],
     limit,
   };
@@ -46,20 +63,31 @@ export async function searchScenes(grid, start, end, { maxCloud = 60, limit = 60
   });
   if (!r.ok) throw new Error(tx(`衛星目錄搜尋失敗（${r.status}）`, `Satellite catalogue search failed (${r.status})`));
   const { features } = await r.json();
-  // Overlapping MGRS tiles give the same acquisition twice: keep one per date.
+  for (const f of features) f.collection ??= collection;
+  return features;
+}
+export async function searchScenes(grid, start, end, { maxCloud = 60, limit = 60, signal, landsat = true } = {}) {
+  const opts = { maxCloud, limit, signal };
+  const [s2, ls] = await Promise.all([
+    searchOne(S2, grid, start, end, opts),
+    landsat ? searchOne(LANDSAT, grid, start, end, opts).catch((e) => { if (signal?.aborted) throw e; return []; }) : [],
+  ]);
+  // Overlapping tiles give the same acquisition twice: keep one per sensor and date.
   const seen = new Set();
-  return features.filter((f) => {
-    const d = f.properties.datetime.slice(0, 10);
-    if (seen.has(d)) return false;
-    seen.add(d);
-    return true;
-  });
+  return [...s2, ...ls]
+    .sort((a, b) => a.properties['eo:cloud_cover'] - b.properties['eo:cloud_cover'])
+    .filter((f) => {
+      const key = `${f.collection}:${f.properties.datetime.slice(0, 10)}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
 }
 
 // ---------- crop fetching ----------
 function cropUrl(item, grid, assets, size = grid.w) {
   const bbox = gridBbox(grid).map((v) => v.toFixed(6)).join(',');
-  const q = new URLSearchParams({ collection: COLLECTION, item: item.id });
+  const q = new URLSearchParams({ collection: item.collection || S2, item: item.id });
   for (const a of assets) q.append('assets', a);
   return `${PC}/data/v1/item/bbox/${bbox}/${size}x${size}.npy?${q}`;
 }
@@ -94,37 +122,45 @@ async function fetchCrop(item, grid, assets, size, signal) {
 // SCL classes treated as unusable: no data, saturated, cloud shadow,
 // cloud medium/high probability, thin cirrus.
 const BAD_SCL = new Set([0, 1, 3, 8, 9, 10]);
+// Landsat QA_PIXEL bits 0–4: fill, dilated cloud, cirrus, cloud, cloud shadow.
+const BAD_QA = 0b11111;
+const badPixel = (item, q) => (isLandsat(item) ? (q & BAD_QA) !== 0 : BAD_SCL.has(q));
 
-// Cheap check on a 64×64 SCL thumbnail: fraction of cloud / shadow / no data.
+// Cheap check on a 64×64 quality thumbnail: fraction of cloud / shadow / no data.
 export async function localCloud(item, grid, signal) {
-  const [scl] = await fetchCrop(item, grid, ['SCL'], 64, signal);
+  const [qa] = await fetchCrop(item, grid, [BANDS[item.collection || S2][5]], 64, signal);
   let bad = 0;
-  for (let i = 0; i < scl.length; i++) if (BAD_SCL.has(scl[i])) bad++;
-  return bad / scl.length;
+  for (let i = 0; i < qa.length; i++) if (badPixel(item, qa[i])) bad++;
+  return bad / qa.length;
 }
 
-// Since processing baseline 04.00 (Jan 2022) L2A DNs carry a +1000 offset.
-function toReflectance(dn, baseline) {
-  const off = parseFloat(baseline) >= 4 ? 1000 : 0;
+// Sentinel-2: since processing baseline 04.00 (Jan 2022) L2A DNs carry a
+// +1000 offset. Landsat Collection 2 L2: reflectance = DN × 0.0000275 − 0.2.
+function toReflectance(dn, item) {
   const out = new Float32Array(dn.length);
+  if (isLandsat(item)) {
+    for (let i = 0; i < dn.length; i++) out[i] = dn[i] === 0 ? NaN : dn[i] * 0.0000275 - 0.2;
+    return out;
+  }
+  const off = parseFloat(item.properties['s2:processing_baseline']) >= 4 ? 1000 : 0;
   for (let i = 0; i < dn.length; i++) out[i] = dn[i] === 0 ? NaN : (dn[i] - off) / 10000;
   return out;
 }
 
 export async function loadScene(item, grid, signal) {
-  const bands = await fetchCrop(item, grid, BANDS, grid.w, signal);
-  const bl = item.properties['s2:processing_baseline'];
-  const [blue, green, red, nir, swir] = bands.slice(0, 5).map((b) => toReflectance(b, bl));
-  const scl = bands[5];
+  const bands = await fetchCrop(item, grid, BANDS[item.collection || S2], grid.w, signal);
+  const [blue, green, red, nir, swir] = bands.slice(0, 5).map((b) => toReflectance(b, item));
+  const qa = bands[5];
   const n = grid.w * grid.h;
   const clear = new Uint8Array(n);
   let nClear = 0;
   for (let i = 0; i < n; i++) {
-    if (!BAD_SCL.has(scl[i]) && red[i] === red[i]) { clear[i] = 1; nClear++; }
+    if (!badPixel(item, qa[i]) && red[i] === red[i]) { clear[i] = 1; nClear++; }
   }
   return {
     id: item.id,
     date: item.properties.datetime.slice(0, 10),
+    sensor: sensorOf(item),
     tileCloud: item.properties['eo:cloud_cover'],
     clearFrac: nClear / n,
     blue, green, red, nir, swir, clear,
@@ -133,7 +169,7 @@ export async function loadScene(item, grid, signal) {
 
 // Pick up to `want` scenes that are clear over *this* box (tile-level cloud %
 // can be misleading), load them, and merge them into one composite.
-export async function buildComposite(items, grid, { tries = 24, want = 8, perQuarter = 2, onProgress, signal } = {}) {
+export async function buildComposite(items, grid, { tries = 30, want = 8, perQuarter = 2, onProgress, signal } = {}) {
   const cands = items.slice(0, tries);
   onProgress?.(tx(`檢查 ${cands.length} 張影像在這個範圍的雲量…`, `Checking cloud cover of ${cands.length} scenes over this area…`));
   const bads = await Promise.all(cands.map((it) =>
@@ -145,7 +181,8 @@ export async function buildComposite(items, grid, { tries = 24, want = 8, perQua
   cands
     .map((item, i) => ({ item, bad: bads[i] }))
     .filter((c) => c.bad < 0.5)
-    .sort((a, b) => a.bad - b.bad)
+    // Prefer Sentinel-2's sharper 10 m pixels; Landsat fills the gaps.
+    .sort((a, b) => (a.bad + (isLandsat(a.item) ? 0.12 : 0)) - (b.bad + (isLandsat(b.item) ? 0.12 : 0)))
     .forEach(({ item }) => {
       const d = item.properties.datetime;
       const q = `${d.slice(0, 4)}Q${Math.floor((+d.slice(5, 7) - 1) / 3)}`;
@@ -155,7 +192,11 @@ export async function buildComposite(items, grid, { tries = 24, want = 8, perQua
     });
   if (!chosen.length) return null;
   onProgress?.(tx(`下載 ${chosen.length} 張影像…`, `Downloading ${chosen.length} scenes…`));
-  const scenes = await Promise.all(chosen.map((it) => loadScene(it, grid, signal)));
+  // One failed download shouldn't sink the whole composite.
+  const got = await Promise.allSettled(chosen.map((it) => loadScene(it, grid, signal)));
+  if (signal?.aborted) throw new DOMException('aborted', 'AbortError');
+  const scenes = got.filter((g) => g.status === 'fulfilled').map((g) => g.value);
+  if (!scenes.length) throw got.find((g) => g.status === 'rejected').reason;
   return composite(scenes, grid);
 }
 
@@ -193,7 +234,8 @@ export function composite(scenes, grid) {
       }
     }
   }
-  const dates = scenes.map((s) => s.date).sort();
+  // "2025-03-25 S2B": date plus the satellite that took it.
+  const dates = scenes.map((s) => (s.sensor ? `${s.date} ${s.sensor}` : s.date)).sort();
   const quarters = new Set(dates.map((d) => Math.floor((+d.slice(5, 7) - 1) / 3))).size;
   // Fewer than 4 looks or fewer than 3 seasons: crop cycles may read as change.
   return { ...out, dates, quarters, reliable: dates.length >= 4 && quarters >= 3, clearFrac: nClear / n };

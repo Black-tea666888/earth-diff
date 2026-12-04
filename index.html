@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Earth Diff｜台灣地表變化偵測</title>
-<meta name="description" content="選一個地方、兩個年份，用 Sentinel-2 衛星影像找出這塊土地改變了什麼：新開發、植被消失、崩塌、水體變化。">
+<meta name="description" content="選一個地方、兩個年份，用 Sentinel-2 和 Landsat 衛星影像找出這塊土地改變了什麼：新開發、植被消失、崩塌、水體變化。">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -12,7 +12,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Earth Diff">
 <meta property="og:title" content="Earth Diff｜台灣地表變化偵測">
-<meta property="og:description" content="選一個地方、兩個年份，用 Sentinel-2 衛星影像找出這塊土地改變了什麼：新開發、植被消失、崩塌、水體變化。">
+<meta property="og:description" content="選一個地方、兩個年份，用 Sentinel-2 和 Landsat 衛星影像找出這塊土地改變了什麼：新開發、植被消失、崩塌、水體變化。">
 <meta property="og:url" content="https://black-tea666888.github.io/earth-diff/">
 <meta property="og:image" content="https://black-tea666888.github.io/earth-diff/og.jpg">
 <meta property="og:image:width" content="1200">
@@ -223,7 +223,7 @@
 
     <details class="how">
       <summary data-en="How it works">怎麼運作的</summary>
-      <p data-en="The imagery comes from the European Space Agency’s Sentinel-2 satellites, which photograph Taiwan about every 5 days at 10 m per pixel. Data is fetched through Microsoft Planetary Computer, and only the area you choose is downloaded.">影像來自歐洲太空總署的 Sentinel-2 衛星，每 5 天拍一次台灣，每個像素 10 公尺。資料透過 Microsoft Planetary Computer 取得，只下載你選的範圍。</p>
+      <p data-en="The imagery comes from the European Space Agency’s Sentinel-2 satellites (10 m per pixel, about every 5 days, since 2017) and NASA/USGS Landsat 8 and 9 (30 m, since 2013), which fill cloudy years and reach further back. Sentinel-2 is preferred when both have a clear view. Data is fetched through Microsoft Planetary Computer, and only the area you choose is downloaded.">影像來自歐洲太空總署的 Sentinel-2（每像素 10 公尺、約 5 天一次、2017 年起）和美國 NASA／USGS 的 Landsat 8／9（30 公尺、2013 年起）。Landsat 補足多雲的年份，也能看得更早；兩者都看得清楚時優先用 Sentinel-2。影像經 Microsoft Planetary Computer 取得，只下載你選的範圍。</p>
       <p data-en="For each period, up to 8 of the least cloudy scenes are chosen. For every pixel, the observation with the greenest vegetation is kept, producing one cloud-free image. Crops that were green at some point in the year are not mistaken for development.">每個時段挑最多 8 張雲最少的影像，對每個像素保留「植被最茂盛」的那一次觀測，合成一張無雲影像。作物只要一年內綠過，就不會被誤判成開發。</p>
       <p data-en="The two composites are then compared with three spectral indices: NDVI for vegetation (near-infrared and red), NDWI for water (green and near-infrared), and NDBI for built-up areas (shortwave infrared and near-infrared). Isolated pixels with no similar neighbours are filtered out.">接著比較兩張合成影像的三個光譜指數：植生指數 NDVI（近紅外與紅光）、水體指數 NDWI（綠光與近紅外）、建物指數 NDBI（短波紅外與近紅外）。單獨出現、周圍沒有同類的像素會被濾掉。</p>
       <p data-en="This is automatic interpretation, not official data. Shadows, thin cloud and large greenhouses can cause errors.">這是自動判讀，不是官方資料。陰影、薄雲和大型溫室可能造成誤判。</p>
@@ -234,12 +234,12 @@
 </main>
 
 <footer class="foot">
-  <p><span data-en="Sentinel-2 imagery © Copernicus/ESA, via Microsoft Planetary Computer">Sentinel-2 影像 © Copernicus／ESA，經 Microsoft Planetary Computer 提供</span><span data-en="Basemap © Esri">底圖 © Esri</span><span data-en="Place search © OpenStreetMap">地名搜尋 © OpenStreetMap</span><span><a href="explain.html" data-en="Explainer">原理說明</a></span></p>
+  <p><span data-en="Sentinel-2 © Copernicus/ESA and Landsat © USGS/NASA, via Microsoft Planetary Computer">Sentinel-2 © Copernicus／ESA、Landsat © USGS／NASA，經 Microsoft Planetary Computer 提供</span><span data-en="Basemap © Esri">底圖 © Esri</span><span data-en="Place search © OpenStreetMap">地名搜尋 © OpenStreetMap</span><span><a href="explain.html" data-en="Explainer">原理說明</a></span></p>
 </footer>
 <section class="splash" id="splash" aria-label="Earth Diff 介紹" data-en-aria="About Earth Diff" hidden>
   <div class="splash-copy">
     <h2 class="splash-title"><span data-en="Since 2018,">2018 年以來，</span><span data-en="where has Taiwan changed?">台灣哪裡變了？</span></h2>
-    <p class="splash-sub" data-en="Earth Diff compares Sentinel-2 satellite images of every township in Taiwan, outlying islands included, and marks what was built, cleared, regrown or flooded.">Earth Diff 比對台灣每個鄉鎮市區（含離島）的 Sentinel-2 衛星影像，標出哪裡蓋了房子、整了地、長回植被或多了水面。</p>
+    <p class="splash-sub" data-en="Earth Diff compares Sentinel-2 and Landsat satellite images of every township in Taiwan, outlying islands included, and marks what was built, cleared, regrown or flooded.">Earth Diff 比對台灣每個鄉鎮市區（含離島）的 Sentinel-2 和 Landsat 衛星影像，標出哪裡蓋了房子、整了地、長回植被或多了水面。</p>
     <p class="splash-fact" id="splashFact"></p>
     <div class="splash-cta">
       <button type="button" class="splash-go" id="enterBtn" data-en="Open the map">進入地圖</button>
@@ -247,9 +247,9 @@
     </div>
   </div>
   <div class="globe-wrap" id="globeWrap" hidden>
-    <div class="globe" id="globe" aria-label="可以拖曳旋轉的地球，Sentinel-2 衛星正在繞行" data-en-aria="A draggable globe with Sentinel-2 orbiting"></div>
+    <div class="globe" id="globe" aria-label="可以拖曳旋轉的地球，Sentinel-2 和 Landsat 衛星正在繞行" data-en-aria="A draggable globe with Sentinel-2 and Landsat orbiting"></div>
     <p class="globe-status" id="globeStatus" aria-live="off"></p>
-    <p class="globe-note" data-en="Sentinel-2 orbits 786 km up, photographing a 290 km wide strip on each pass; together the satellites revisit Taiwan every 5 days. Altitude and speed are exaggerated here. Drag to turn the Earth.">Sentinel-2 在 786 公里高空繞行，每次拍下 290 公里寬的一條；幾顆衛星合起來每 5 天經過台灣一次。這裡的高度和速度有放大。可以拖曳轉動地球。</p>
+    <p class="globe-note" data-en="Blue: the Sentinel-2 pair, 786 km up, imaging a 290 km strip every pass (10 m). Gold: Landsat 8 and 9, 705 km up, a 185 km strip (30 m, since 2013). Altitude and speed are exaggerated. Drag to turn the Earth.">藍色是 Sentinel-2 雙星：786 公里高、每次拍 290 公里寬（10 公尺）。金色是 Landsat 8／9：705 公里高、185 公里寬（30 公尺，2013 年起）。高度和速度有放大。可以拖曳轉動地球。</p>
   </div>
   <figure class="splash-fig">
     <div class="splash-cmp" id="splashCmp">

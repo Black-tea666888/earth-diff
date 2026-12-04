@@ -135,6 +135,21 @@ export async function createGlobe(host, { outline, hiRes = false, onStatus, redu
   const beam = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: 0x9fd2ff, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false }));
   scene.add(beam);
 
+  // Landsat 8/9: a lower orbit (705 km) on a slightly different plane, 185 km swath.
+  const R_LS = 1 + 705 / 6371 * 2.2;
+  const alongLS = north.clone().sub(P.clone().multiplyScalar(north.dot(P))).normalize().applyAxisAngle(P, THREE.MathUtils.degToRad(-4));
+  const atLS = (th, r = 1) => P.clone().multiplyScalar(Math.cos(th)).add(alongLS.clone().multiplyScalar(Math.sin(th))).multiplyScalar(r);
+  const lsRingPts = [];
+  for (let i = 0; i <= 256; i++) lsRingPts.push(atLS((i / 256) * Math.PI * 2, R_LS));
+  const lsRing = new THREE.Line(new THREE.BufferGeometry().setFromPoints(lsRingPts),
+    new THREE.LineDashedMaterial({ color: 0xf2c46b, dashSize: 0.015, gapSize: 0.02, transparent: true, opacity: 0.45 }));
+  lsRing.computeLineDistances();
+  scene.add(lsRing);
+  const lsSat = sat.clone();
+  lsSat.children.slice(1).forEach((p) => { p.material = new THREE.MeshBasicMaterial({ color: 0xc8962f, side: THREE.DoubleSide }); });
+  const lsTwin = lsSat.clone();
+  scene.add(lsSat, lsTwin);
+
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enablePan = false;
   controls.enableDamping = true;
@@ -171,6 +186,10 @@ export async function createGlobe(host, { outline, hiRes = false, onStatus, redu
     sat.lookAt(0, 0, 0);
     twin.position.copy(at(th + Math.PI, R_ORBIT));
     twin.lookAt(0, 0, 0);
+    // Landsat circles a little faster (lower orbit), offset in phase.
+    const thL = th * 1.03 + 2.1;
+    lsSat.position.copy(atLS(thL, R_LS)); lsSat.lookAt(0, 0, 0);
+    lsTwin.position.copy(atLS(thL + Math.PI, R_LS)); lsTwin.lookAt(0, 0, 0);
     swathMat.uniforms.now.value = (th + Math.PI * 2) % (Math.PI * 2);
     // Beam: from the satellite to the two edges of the swath below it.
     const g = at(th, 1), l = g.clone().multiplyScalar(Math.cos(HALF_SWATH)), sd = side.clone().multiplyScalar(Math.sin(HALF_SWATH));
