@@ -266,3 +266,28 @@ button, input, select { font: inherit; color: inherit; }
 @media (max-width: 860px) {
   .bar-actions { margin-left: 0; width: 100%; justify-content: flex-end; }
 }
+
+/* ---------- townships & ranking ---------- */
+.towns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.towns select, .rank-ctrl select {
+  min-width: 0; padding: 8px 10px; border: 1px solid var(--rule); border-radius: var(--r-sm);
+  background: #fff; font: inherit; color: inherit;
+}
+.towns select:disabled { color: var(--ink-2); background: var(--ground); }
+.rank-link { margin-top: 8px; padding: 0; color: var(--ink); font-weight: 500; }
+.rank { width: min(480px, calc(100vw - 24px)); }
+.rank-ctrl { display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; margin: 4px 0 8px; }
+.rank-list { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 6px; counter-reset: r; }
+.rank-list li { counter-increment: r; }
+.rank-list button {
+  width: 100%; display: flex; align-items: center; gap: 10px; text-align: left; cursor: pointer;
+  border: 1px solid var(--rule); background: #fff; border-radius: var(--r-sm); padding: 6px 10px 6px 6px;
+  font: inherit; color: inherit;
+}
+.rank-list button::before { content: counter(r); width: 22px; text-align: right; color: var(--ink-2); font-size: 13px; font-variant-numeric: tabular-nums; }
+.rank-list button:hover { border-color: var(--ink); }
+.rank-list img { width: 48px; height: 48px; border-radius: 4px; object-fit: cover; background: var(--rule); flex: none; }
+.rank-list span { display: grid; min-width: 0; }
+.rank-list small { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+fieldset.group { min-width: 0; } /* fieldsets default to min-content width, which the card row would blow up */
+.app > *, .panel, .controls { min-width: 0; }

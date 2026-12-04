@@ -29,7 +29,7 @@ function drawBox(fit) {
   if (fit) map.fitBounds(box.getBounds(), { padding: [40, 40], maxZoom: 15 });
 }
 map.on('click', (e) => {
-  state.lat = e.latlng.lat; state.lon = e.latlng.lng; state.place = null;
+  state.lat = e.latlng.lat; state.lon = e.latlng.lng; state.place = null; $('town').value = '';
   clearPreset(); drawBox(false); clearOverlay();
 });
 
@@ -191,6 +191,123 @@ async function showCached(i) {
     start();
   }
 }
+
+// ---------- townships (every 鄉鎮市區 in Taiwan) ----------
+// Each township has a precomputed 5 km comparison (2018 → 2025) at its centre
+// in cache/towns/<code>/ once the "Precompute townships" workflow has run.
+const TOWN_SIZE = 5, TOWN_A = 2018, TOWN_B = 2025;
+let TOWNS = [], TOWN_STATS = {};
+const townsReady = Promise.all([
+  fetch('data/towns-index.json').then((r) => r.json()).then((d) => { TOWNS = d; }),
+  fetch('data/town-stats.json').then((r) => (r.ok ? r.json() : {})).then((d) => { TOWN_STATS = d; }).catch(() => {}),
+]).then(fillCounties).catch((e) => console.warn('towns', e));
+const townHash = (tw) => [tw.lat.toFixed(4), tw.lon.toFixed(4), TOWN_SIZE, 'year', TOWN_A, TOWN_B].join(',');
+const townName = (tw) => `${tw.k}${tw.n}`;
+const counties = () => [...new Set(TOWNS.map((x) => x.k))];
+
+function fillCounties() {
+  for (const id of ['county', 'rankCounty']) {
+    const sel = $(id), keep = sel.value;
+    sel.innerHTML = '';
+    sel.add(new Option(id === 'county' ? t('選擇縣市', 'Choose a county') : t('全台', 'All of Taiwan'), ''));
+    for (const k of counties()) sel.add(new Option(k, k));
+    sel.value = keep;
+  }
+  fillTowns();
+}
+function fillTowns() {
+  const k = $('county').value, sel = $('town'), keep = sel.value;
+  sel.innerHTML = '';
+  sel.add(new Option(k ? t('選擇鄉鎮市區', 'Choose a township') : t('先選縣市', 'Pick a county first'), ''));
+  for (const tw of TOWNS.filter((x) => x.k === k)) sel.add(new Option(tw.n, tw.c));
+  sel.disabled = !k;
+  sel.value = keep;
+}
+$('county').addEventListener('change', () => { $('town').value = ''; fillTowns(); });
+$('town').addEventListener('change', () => {
+  const tw = TOWNS.find((x) => String(x.c) === $('town').value);
+  if (tw) openTown(tw);
+});
+
+function openTown(tw) {
+  state.lat = tw.lat; state.lon = tw.lon; state.place = townName(tw);
+  clearPreset(); setSize(TOWN_SIZE); setMode('year');
+  $('yA').value = TOWN_A; $('yB').value = TOWN_B;
+  $('county').value = tw.k; fillTowns(); $('town').value = String(tw.c);
+  drawBox(true); clearOverlay();
+  showTown(tw);
+}
+
+async function showTown(tw) {
+  const base = `cache/towns/${tw.c}/`;
+  state.ctrl?.abort();
+  lapse.ctrl?.abort(); stopLapse(); $('lapse').hidden = true;
+  try {
+    const r = await fetch(`${base}meta.json`);
+    if (!r.ok) throw new Error('no cache');
+    const meta = await r.json();
+    const grid = core.makeGrid(tw.lat, tw.lon, TOWN_SIZE);
+    const [rgbaA, rgbaB, clsPx] = await Promise.all([
+      loadRgba(`${base}a.jpg`, grid), loadRgba(`${base}b.jpg`, grid), loadRgba(`${base}cls.png`, grid)]);
+    const cls = new Uint8Array(grid.w * grid.h);
+    for (let i = 0; i < cls.length; i++) cls[i] = Math.min(5, Math.round(clsPx[i * 4] / 40));
+    const P = periods();
+    writeHash(P);
+    state.last = { rgbaA, rgbaB, datesA: meta.datesA, datesB: meta.datesB, grid, P,
+      change: { cls, areaHa: meta.areaHa, comparedFrac: meta.comparedFrac } };
+    state.hidden.clear();
+    render();
+    const msg = () => t(`${townName(tw)}中心 5 × 5 公里，預先算好的結果（${meta.computed}）。框可以拖到別處：點地圖移動，再按「開始比對」。`,
+      `${townName(tw)}: the 5 × 5 km box at its centre, precomputed (${meta.computed}). Click the map to move the box, then “Run comparison”.`);
+    status(msg(), false, msg);
+  } catch (e) {
+    console.warn('town cache miss', e);
+    start();
+  }
+}
+
+// ---------- nationwide ranking ----------
+const RANK_KINDS = [
+  { i: 0, zh: '新開發／裸露地', en: 'New construction' },
+  { i: 2, zh: '植被增加', en: 'Vegetation gain' },
+  { i: 1, zh: '植被減少', en: 'Vegetation loss' },
+  { i: 4, zh: '水體消失（含光電板）', en: 'Water loss (incl. solar panels)' },
+  { i: 3, zh: '新增水體', en: 'New water' },
+];
+function fillRankKinds() {
+  const sel = $('rankKind'), keep = sel.value || '0';
+  sel.innerHTML = '';
+  for (const k of RANK_KINDS) sel.add(new Option(t(k.zh, k.en), k.i));
+  sel.value = keep;
+}
+function renderRank() {
+  const kind = +$('rankKind').value || 0, k = $('rankCounty').value;
+  const rows = TOWNS.filter((tw) => TOWN_STATS[tw.c] && (!k || tw.k === k))
+    .map((tw) => ({ tw, v: TOWN_STATS[tw.c].h[kind] }))
+    .sort((a, b) => b.v - a.v).slice(0, 30);
+  const n = Object.keys(TOWN_STATS).length;
+  $('rankNote').textContent = n
+    ? t(`以每個鄉鎮市區中心 5 × 5 公里的範圍比較 2018 和 2025 年（已完成 ${n} ／ ${TOWNS.length} 區）。點一下看衛星影像。`,
+      `Compares 2018 and 2025 inside a 5 × 5 km box at each township's centre (${n} of ${TOWNS.length} done). Tap to see the imagery.`)
+    : t('全台資料還在計算中，稍後再來看。', 'Nationwide results are still being computed. Check back soon.');
+  const unit = t(' 公頃', ' ha');
+  $('rankList').innerHTML = '';
+  rows.forEach(({ tw, v }) => {
+    const li = document.createElement('li');
+    li.innerHTML = `<button type="button"><img src="cache/towns/${tw.c}/thumb.jpg" alt="" loading="lazy" width="48" height="48">`
+      + `<span><b>${esc(townName(tw))}</b><small>${v.toLocaleString()}${unit}</small></span></button>`;
+    li.querySelector('button').addEventListener('click', () => { $('rank').close(); openTown(tw); });
+    $('rankList').append(li);
+  });
+}
+$('rankBtn').addEventListener('click', async () => {
+  await townsReady;
+  fillRankKinds(); renderRank(); $('rank').showModal();
+});
+$('rankKind').addEventListener('change', renderRank);
+$('rankCounty').addEventListener('change', renderRank);
+$('rankClose').addEventListener('click', () => $('rank').close());
+$('rank').addEventListener('click', (e) => { if (e.target === $('rank')) $('rank').close(); });
 
 // ---------- search ----------
 async function search() {
@@ -651,6 +768,8 @@ function refreshLabels() {
   drawBox(false);
   if (state.last) render();
   renderAccount();
+  fillCounties();
+  if ($('rank').open) { fillRankKinds(); renderRank(); }
   if (state.statusRedo) $('status').textContent = state.statusRedo();
   if (!$('districts').hidden) renderDistricts();
   if (!$('lapse').hidden && state.last) {
@@ -699,6 +818,8 @@ $('saveBtn').addEventListener('click', () => {
 function route() {
   const i = PRESETS.findIndex((p) => `#${presetHash(p)}` === location.hash);
   if (i >= 0) { applyPreset(i, true); return true; }
+  const tw = TOWNS.find((x) => `#${townHash(x)}` === location.hash);
+  if (tw) { openTown(tw); return true; }
   if (readHash()) { clearPreset(); drawBox(true); start(); return true; }
   return false;
 }
@@ -799,4 +920,4 @@ fillYears();
 renderPresets();
 account.init();
 renderAccount();
-if (!route()) applyPreset(0, true); // open on a ready-made example
+townsReady.then(() => { if (!route()) applyPreset(0, true); }); // open on a ready-made example

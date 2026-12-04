@@ -61,6 +61,28 @@
       </fieldset>
 
       <fieldset class="group">
+        <legend data-en="Any township in Taiwan">全台鄉鎮市區</legend>
+        <div class="towns">
+          <select id="county" aria-label="縣市" data-en-aria="County or city"></select>
+          <select id="town" aria-label="鄉鎮市區" data-en-aria="Township or district" disabled></select>
+        </div>
+        <button type="button" class="link rank-link" id="rankBtn" data-en="Nationwide ranking: where changed most →">全台排行：哪裡變最多 →</button>
+      </fieldset>
+
+      <dialog class="acct rank" id="rank" aria-labelledby="rankTitle">
+        <div class="acct-head">
+          <h2 id="rankTitle" data-en="Where Taiwan changed most, 2018 → 2025">全台變化排行 2018 → 2025</h2>
+          <button type="button" class="x" id="rankClose" aria-label="關閉" data-en-aria="Close">×</button>
+        </div>
+        <div class="rank-ctrl">
+          <select id="rankKind" aria-label="變化類型" data-en-aria="Change type"></select>
+          <select id="rankCounty" aria-label="縣市" data-en-aria="County or city"></select>
+        </div>
+        <p class="note" id="rankNote"></p>
+        <ol class="rank-list" id="rankList"></ol>
+      </dialog>
+
+      <fieldset class="group">
         <legend data-en="Or search for a place">或搜尋地點</legend>
         <div class="search">
           <input id="q" type="search" placeholder="例如：台中歌劇院、彰濱工業區" data-en-placeholder="e.g. Taichung Opera House, Changbin Industrial Park" aria-label="搜尋地點" data-en-aria="Search for a place">
