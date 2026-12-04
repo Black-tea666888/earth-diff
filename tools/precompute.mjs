@@ -36,6 +36,21 @@ async function run(p) {
   savePng(path.join(dir, 'a.png'), core.rgbaTrueColor(A, grid), grid);
   savePng(path.join(dir, 'b.png'), core.rgbaTrueColor(B, grid), grid);
   fs.writeFileSync(path.join(dir, 'cls.bin'), ch.cls);
+  // Gallery thumbnail: the "after" image with change colours, box-downsampled.
+  {
+    const T = 160, base = core.rgbaTrueColor(B, grid), ov = core.rgbaChange(ch, grid, 255);
+    for (let i = 0; i < base.length; i += 4) if (ov[i + 3]) base.set(ov.subarray(i, i + 4), i);
+    const th = new Uint8ClampedArray(T * T * 4), k = grid.w / T;
+    for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
+      const acc = [0, 0, 0, 0]; let n = 0;
+      for (let yy = Math.floor(y * k); yy < Math.floor((y + 1) * k); yy++)
+        for (let xx = Math.floor(x * k); xx < Math.floor((x + 1) * k); xx++) {
+          const j = (yy * grid.w + xx) * 4; for (let c = 0; c < 4; c++) acc[c] += base[j + c]; n++;
+        }
+      for (let c = 0; c < 4; c++) th[(y * T + x) * 4 + c] = acc[c] / n;
+    }
+    savePng(path.join(dir, 'thumb.png'), th, { w: T, h: T });
+  }
 
   // Time-lapse: same settings as the app (4 scenes a year, 1 per quarter).
   const years = lapseYearsFor(+P.A[0].slice(0, 4), +P.B[0].slice(0, 4));
@@ -64,9 +79,13 @@ async function run(p) {
   console.log(`${p.id}: done in ${Math.round((Date.now() - t0) / 1000)} s`, meta.areaHa);
 }
 
+const force = want.includes('--force');
+const ids = want.filter((w) => w !== '--force');
 let failed = 0;
 for (const p of PRESETS) {
-  if (want.length && !want.includes(p.id)) continue;
+  if (ids.length && !ids.includes(p.id)) continue;
+  // New presets only, unless --force or named explicitly (algorithm changes need --force).
+  if (!force && !ids.length && fs.existsSync(path.join(root, p.id, 'thumb.png'))) continue;
   try { await run(p); } catch (e) { failed++; console.error(e); }
 }
 process.exit(failed ? 1 : 0);
