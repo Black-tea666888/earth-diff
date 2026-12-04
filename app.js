@@ -47,6 +47,7 @@ const wayback = createWayback(map, {
     if (on && map.getZoom() < 15) map.setView(state.last ? box.getBounds().getCenter() : map.getCenter(), 16);
     // Let the sharp imagery show through the change colours.
     overlay?.setOpacity(on ? 0.3 : 0.85);
+    mosaic.layer.eachLayer((l) => l.setOpacity && l.setOpacity(on ? 0.3 : 0.8));
     document.querySelector('.map-pane').classList.toggle('hires', on);
   },
 });
@@ -65,13 +66,14 @@ function moveBoxTo(latlng) {
   clearPreset(); drawBox(false); clearOverlay();
   status(t('框已移動，按「開始比對」計算這裡的變化（約 20–60 秒）。', 'Box moved. Press “Run comparison” to compute this spot (about 20–60 s).'));
 }
-map.on('click', (e) => moveBoxTo(e.latlng));
+map.on('click', (e) => (map.getZoom() >= 12 ? deepClick(e.latlng) : moveBoxTo(e.latlng)));
 // Cursor position readout (mouse only).
 const readout = L.DomUtil.create('div', 'readout', map.getContainer());
 readout.hidden = true;
 map.on('mousemove', (e) => {
   readout.hidden = false;
-  readout.textContent = `${e.latlng.lat.toFixed(4)}°N  ${e.latlng.lng.toFixed(4)}°E  z${map.getZoom()}`;
+  const here = typeof whatIsHere === 'function' ? whatIsHere(e.latlng) : '';
+  readout.textContent = `${here ? `${here}    ` : ''}${e.latlng.lat.toFixed(4)}°N  ${e.latlng.lng.toFixed(4)}°E  z${map.getZoom()}`;
 });
 map.on('mouseout', () => { readout.hidden = true; });
 
@@ -493,8 +495,8 @@ async function initChoro() {
         layer.on('mouseover', () => { if (map.getZoom() < 12) hoverTown(f.properties.c); });
         layer.on('mouseout', unhoverTown);
         layer.on('click', (e) => {
-          // Zoomed in close, a click moves the box instead of opening the township.
-          if (map.getZoom() >= 12) { moveBoxTo(e.latlng); return; }
+          // Zoomed in close, a click opens the township box under it, or moves the box.
+          if (map.getZoom() >= 12) { deepClick(e.latlng); return; }
           const tw = townByCode(f.properties.c);
           if (tw) { unhoverTown(); openTown(tw, true); }
         });
@@ -530,7 +532,7 @@ function scanBox() {
   map.getContainer().append(el);
   setTimeout(() => el.remove(), 1500);
 }
-function openTown(tw, fromUser = false) {
+function openTown(tw, fromUser = false, { fly = true } = {}) {
   state.lat = tw.lat; state.lon = tw.lon; state.place = townName(tw);
   clearPreset(); setSize(TOWN_SIZE); setMode('year');
   $('yA').value = TOWN_A; $('yB').value = TOWN_B;
@@ -539,13 +541,13 @@ function openTown(tw, fromUser = false) {
   // Fly there: the simplified outline is already on the map, so no waiting.
   const lite = layerByCode.get(String(tw.c));
   const target = lite ? lite.getBounds().extend(box.getBounds()) : box.getBounds();
-  if (reducedMotion()) map.fitBounds(target, { padding: [24, 24], maxZoom: 14 });
+  if (!fly) scanBox();
+  else if (reducedMotion()) map.fitBounds(target, { padding: [24, 24], maxZoom: 14 });
   else { flying = true; map.flyToBounds(target, { padding: [24, 24], maxZoom: 14, duration: 1.3 }); map.once('moveend', () => { flying = false; }); }
-  drawTownLine(tw);
+  if (fly) { drawTownLine(tw); map.once('moveend', () => scanBox()); } else clearTownLine();
   renderArea(); restyle();
-  map.once('moveend', () => scanBox());
   showTown(tw).then(() => {
-    if (fromUser && !tour.on) $('result').scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
+    if (fromUser && fly && !tour.on) $('result').scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
   });
 }
 
@@ -617,6 +619,147 @@ function renderTownInfo() {
   el.querySelectorAll('[role=tab]').forEach((b) => b.addEventListener('click', () => show(b.dataset.tab)));
   show(state.tab);
 }
+
+
+// ---------- change mosaic: every precomputed township box in view ----------
+// Zoomed in, the change layer follows the map: wherever you pan, the boxes
+// in view load and can be hovered and clicked. No area is singled out.
+const mosaic = { layer: L.layerGroup().addTo(map), shown: new Map(), data: new Map(), on: true };
+const townGridOf = (tw) => core.makeGrid(tw.lat, tw.lon, TOWN_SIZE);
+const gridBounds = (g) => L.latLngBounds([[g.south, g.west], [g.north, g.east]]);
+const settled = new Map(); // code -> resolved data, for synchronous hover lookups
+function townCls(tw) {
+  if (mosaic.data.has(tw.c)) return mosaic.data.get(tw.c);
+  const job = (async () => {
+    const grid = townGridOf(tw);
+    const px = await loadRgba(`cache/towns/${tw.c}/cls.png`, grid);
+    const cls = new Uint8Array(grid.w * grid.h);
+    for (let i = 0; i < cls.length; i++) cls[i] = Math.min(5, Math.round(px[i * 4] / 40));
+    const c = document.createElement('canvas');
+    c.width = grid.w; c.height = grid.h;
+    c.getContext('2d').putImageData(new ImageData(core.rgbaChange({ cls }, grid, 215), grid.w, grid.h), 0, 0);
+    const d = { grid, cls, url: c.toDataURL() };
+    settled.set(tw.c, d);
+    return d;
+  })();
+  mosaic.data.set(tw.c, job);
+  job.catch(() => mosaic.data.delete(tw.c));
+  return job;
+}
+function updateMosaic() {
+  const off = !mosaic.on || map.getZoom() < 11 || !TOWNS.length;
+  const view = map.getBounds().pad(0.25);
+  const want = off ? [] : TOWNS.filter((tw) => TOWN_STATS[tw.c] && view.intersects(gridBounds(townGridOf(tw)))).slice(0, 40);
+  const keep = new Set(want.map((tw) => tw.c));
+  for (const [c, layers] of mosaic.shown) {
+    if (!keep.has(c)) { layers.forEach((l) => mosaic.layer.removeLayer(l)); mosaic.shown.delete(c); }
+  }
+  for (const tw of want) {
+    if (mosaic.shown.has(tw.c)) continue;
+    mosaic.shown.set(tw.c, []);
+    townCls(tw).then((d) => {
+      const slot = mosaic.shown.get(tw.c);
+      if (!slot || slot.length) return;
+      const b = gridBounds(d.grid);
+      slot.push(
+        L.imageOverlay(d.url, b, { opacity: wayback.on ? 0.3 : 0.8, interactive: false }),
+        L.rectangle(b, { color: '#7cc4ff', weight: 1, opacity: 0.45, dashArray: '4 4', fill: false, interactive: false }),
+      );
+      slot.forEach((l) => mosaic.layer.addLayer(l));
+    }).catch(() => {});
+  }
+}
+map.on('moveend zoomend', updateMosaic);
+
+// Which precomputed box (or the current result) is under a point.
+function boxAt(latlng) {
+  if (state.last && gridBounds(state.last.grid).contains(latlng)) {
+    return { grid: state.last.grid, cls: state.last.change.cls, tw: state.last.town || null, current: true };
+  }
+  for (const c of mosaic.shown.keys()) {
+    const tw = townByCode(c);
+    if (!tw) continue;
+    const g = townGridOf(tw);
+    if (gridBounds(g).contains(latlng)) return { grid: g, tw, cls: settled.get(c)?.cls };
+  }
+  return null;
+}
+function classAt(grid, cls, latlng) {
+  const gx = Math.floor(((latlng.lng - grid.west) / (grid.east - grid.west)) * grid.w);
+  const gy = Math.floor(((grid.north - latlng.lat) / (grid.north - grid.south)) * grid.h);
+  return gx >= 0 && gy >= 0 && gx < grid.w && gy < grid.h ? cls[gy * grid.w + gx] : 0;
+}
+function whatIsHere(latlng) {
+  if (map.getZoom() < 11) return '';
+  const hit = boxAt(latlng);
+  if (!hit) return t('這裡還沒算過：點一下，再按「開始比對」', 'Not computed here: click, then “Run comparison”');
+  if (!hit.cls) return hit.tw ? townName(hit.tw) : '';
+  const c = core.CLASSES[classAt(hit.grid, hit.cls, latlng)];
+  const what = c ? t(c.label, c.en) : t('沒有明顯變化', 'No clear change');
+  return hit.tw ? `${what}  ${townName(hit.tw)}` : what;
+}
+function deepClick(latlng) {
+  stopTour();
+  const hit = boxAt(latlng);
+  if (hit?.current) return;
+  if (hit?.tw) { openTown(hit.tw, true, { fly: false }); return; }
+  moveBoxTo(latlng);
+}
+
+// Change-layer on/off switch.
+const mosaicCtrl = L.control({ position: 'bottomleft' });
+mosaicCtrl.onAdd = () => {
+  const d = L.DomUtil.create('div', 'wb-ctrl leaflet-bar');
+  d.innerHTML = '<button type="button" aria-pressed="true"></button>';
+  L.DomEvent.disableClickPropagation(d);
+  d.querySelector('button').addEventListener('click', (e) => {
+    mosaic.on = !mosaic.on;
+    e.currentTarget.setAttribute('aria-pressed', String(mosaic.on));
+    labelMosaic(); updateMosaic();
+  });
+  return d;
+};
+mosaicCtrl.addTo(map);
+function labelMosaic() {
+  const b = mosaicCtrl.getContainer().querySelector('button');
+  b.textContent = mosaic.on ? t('變化圖層：開', 'Change layer: on') : t('變化圖層：關', 'Change layer: off');
+  b.title = t('拉近地圖時，顯示畫面內所有鄉鎮已算好的變化', 'When zoomed in, show the computed change of every township box in view');
+}
+labelMosaic();
+
+// The township under the map centre, shown in the headline as you pan.
+function pip(latlng, rings) {
+  let inside = false;
+  for (const ring of rings) {
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const a = ring[i], b = ring[j];
+      if ((a.lat > latlng.lat) !== (b.lat > latlng.lat)
+        && latlng.lng < ((b.lng - a.lng) * (latlng.lat - a.lat)) / (b.lat - a.lat) + a.lng) inside = !inside;
+    }
+  }
+  return inside;
+}
+function townAt(latlng) {
+  for (const [c, layer] of layerByCode) {
+    if (!layer.getBounds().contains(latlng)) continue;
+    const ll = layer.getLatLngs();
+    const polys = Array.isArray(ll[0][0]) ? ll : [ll]; // MultiPolygon vs Polygon
+    if (polys.some((rings) => pip(latlng, rings))) return townByCode(c);
+  }
+  return null;
+}
+function renderHere() {
+  const el = $('heroHere');
+  if (flying || tour.on || map.getZoom() < 10) { el.hidden = true; return; }
+  const tw = townAt(map.getCenter());
+  if (!tw) { el.hidden = true; return; }
+  const m = metricNow();
+  el.hidden = false;
+  el.innerHTML = `${t('地圖中心', 'Map centre')}：<b>${esc(townName(tw))}</b>，${t(m.zh, m.en)} ${reliable(tw) ? fmtVal(value(tw, m), m) : t('影像不足', 'too few images')}
+    <button type="button" class="hero-link">${t('打開這一區', 'Open it')}</button>`;
+  el.querySelector('button').addEventListener('click', () => openTown(tw, true, { fly: map.getZoom() < 12 }));
+}
+map.on('moveend', renderHere);
 
 // ---------- headline over the map, guided tour, random pick ----------
 const HERO_SAY = {
@@ -1364,6 +1507,7 @@ function refreshLabels() {
   if (state.last) render();
   renderAccount();
   wayback.labels();
+  labelMosaic(); renderHere();
   fillCounties();
   restyle();
   if (state.statusRedo) $('status').textContent = state.statusRedo();
