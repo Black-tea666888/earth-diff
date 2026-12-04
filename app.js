@@ -3,6 +3,7 @@ import { PRESETS, lapseYearsFor, presetHash } from './presets.js';
 import { buildPalette, indexFrame, encodeGif } from './gif.js';
 import { t, lang, setLang, applyStatic } from './i18n.js';
 import { loadTowns, labelPixels, districtStats } from './districts.js';
+import { account, standalone } from './account.js';
 
 const $ = (id) => document.getElementById(id);
 const THIS_YEAR = new Date().getFullYear();
@@ -10,7 +11,7 @@ const FIRST_YEAR = 2017; // Sentinel-2 L2A coverage of Taiwan starts here
 
 
 // ---------- state ----------
-const state = { lat: 24.177, lon: 120.648, size: 3, mode: 'year', hidden: new Set(), last: null, ctrl: null };
+const state = { lat: 24.177, lon: 120.648, size: 3, mode: 'year', hidden: new Set(), last: null, ctrl: null, place: null };
 
 // ---------- map ----------
 const map = L.map('map', { zoomControl: true, attributionControl: false }).setView([23.7, 120.95], 8);
@@ -28,7 +29,7 @@ function drawBox(fit) {
   if (fit) map.fitBounds(box.getBounds(), { padding: [40, 40], maxZoom: 15 });
 }
 map.on('click', (e) => {
-  state.lat = e.latlng.lat; state.lon = e.latlng.lng;
+  state.lat = e.latlng.lat; state.lon = e.latlng.lng; state.place = null;
   clearPreset(); drawBox(false); clearOverlay();
 });
 
@@ -105,7 +106,7 @@ function applyPreset(i, run) {
   const p = PRESETS[i];
   clearPreset();
   document.querySelectorAll('.preset')[i].setAttribute('aria-pressed', 'true');
-  state.lat = p.lat; state.lon = p.lon; setSize(p.size); setMode(p.mode);
+  state.lat = p.lat; state.lon = p.lon; state.place = t(p.name, p.en); setSize(p.size); setMode(p.mode);
   if (p.mode === 'year') { $('yA').value = p.a; $('yB').value = p.b; }
   else { [$('aS').value, $('aE').value] = p.a; [$('bS').value, $('bE').value] = p.b; }
   drawBox(true); clearOverlay();
@@ -169,6 +170,7 @@ async function search() {
     state.lat = +hit.lat; state.lon = +hit.lon;
     clearPreset(); drawBox(true); clearOverlay();
     const short = hit.display_name.split(',').slice(0, 3).join(t('、', ', '));
+    state.place = q;
     status(t(`已移到 ${short}。`, `Moved to ${short}.`));
   } catch {
     status(t('地點搜尋暫時無法使用，請直接在地圖上點選。', 'Place search is unavailable right now. Click the map instead.'), true);
@@ -219,6 +221,7 @@ async function start() {
       datesA: A.dates, datesB: B.dates, change, grid, P };
     state.hidden.clear();
     render();
+    account.addHistory(currentEntry());
     const secs = Math.round((performance.now() - t0) / 1000);
     status(t(`完成，花了 ${secs} 秒。`, `Done in ${secs} s.`));
   } catch (err) {
@@ -292,6 +295,7 @@ function render() {
   $('datesUsed').textContent = t(
     `之前：${list(datesA)}。之後：${list(datesB)}。`,
     `Before: ${list(datesA)}. After: ${list(datesB)}.`);
+  updateSaveBtn();
 }
 
 function repaintChange() {
@@ -612,6 +616,7 @@ function refreshLabels() {
   setMode(state.mode);
   drawBox(false);
   if (state.last) render();
+  renderAccount();
   if (state.statusRedo) $('status').textContent = state.statusRedo();
   if (!$('districts').hidden) renderDistricts();
   if (!$('lapse').hidden && state.last) {
@@ -626,12 +631,138 @@ $('langBtn').addEventListener('click', () => {
   refreshLabels();
 });
 
+// ---------- saved places & account ----------
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const curHash = () => location.hash.slice(1);
+
+function currentEntry() {
+  const P = state.last?.P || periods();
+  return {
+    hash: curHash(),
+    title: state.place || `${state.lat.toFixed(3)}°N, ${state.lon.toFixed(3)}°E`,
+    sub: `${P.labA} → ${P.labB} · ${state.size} km`,
+  };
+}
+
+function updateSaveBtn() {
+  const on = !!state.last && account.isSaved(curHash());
+  $('saveBtn').textContent = on ? t('★ 已收藏', '★ Saved') : t('☆ 收藏這個地點', '☆ Save this place');
+  $('saveBtn').setAttribute('aria-pressed', String(on));
+}
+$('saveBtn').addEventListener('click', () => {
+  if (!state.last) return;
+  const h = curHash();
+  if (account.isSaved(h)) { account.unsave(h); status(t('已取消收藏。', 'Removed from saved places.')); }
+  else {
+    account.save(currentEntry());
+    status(account.user
+      ? t('已收藏，所有登入的裝置都看得到。', 'Saved. It syncs to every device you sign in on.')
+      : t('已收藏在這台裝置。登入 Google 就能在手機和電腦同步。', 'Saved on this device. Sign in with Google to sync across devices.'));
+  }
+});
+
+// Open a saved or recent comparison: presets load their precomputed result.
+function route() {
+  const i = PRESETS.findIndex((p) => `#${presetHash(p)}` === location.hash);
+  if (i >= 0) { applyPreset(i, true); return true; }
+  if (readHash()) { clearPreset(); drawBox(true); start(); return true; }
+  return false;
+}
+function openEntry(e) {
+  history.replaceState(null, '', `#${e.hash}`);
+  state.place = e.title;
+  $('acct').close();
+  route();
+}
+
+const ago = (ms) => {
+  const m = Math.round((Date.now() - ms) / 60000);
+  if (m < 1) return t('剛剛', 'just now');
+  if (m < 60) return t(`${m} 分鐘前`, `${m} min ago`);
+  const h = Math.round(m / 60);
+  if (h < 24) return t(`${h} 小時前`, `${h} h ago`);
+  const d = Math.round(h / 24);
+  return d < 30 ? t(`${d} 天前`, `${d} d ago`) : new Date(ms).toLocaleDateString(lang === 'en' ? 'en' : 'zh-TW');
+};
+
+function renderPlaces(ul, list, kind) {
+  ul.innerHTML = '';
+  if (!list.length) {
+    ul.innerHTML = `<li class="empty">${kind === 'saved'
+      ? t('還沒有收藏。比對完按「☆ 收藏這個地點」。', 'Nothing saved yet. After a comparison, tap “☆ Save this place”.')
+      : t('還沒有紀錄。', 'No comparisons yet.')}</li>`;
+    return;
+  }
+  for (const e of list) {
+    const li = document.createElement('li');
+    li.innerHTML = `<button type="button" class="place-open"><b>${esc(e.title)}</b><small>${esc(e.sub || '')} · ${ago(e.t)}</small></button>`
+      + (kind === 'saved'
+        ? `<button type="button" class="place-x" aria-label="${t('改名', 'Rename')}" title="${t('改名', 'Rename')}">✎</button>
+           <button type="button" class="place-x" aria-label="${t('刪除', 'Delete')}" title="${t('刪除', 'Delete')}">×</button>`
+        : `<button type="button" class="place-x" aria-label="${t('收藏', 'Save')}" title="${t('收藏', 'Save')}">${account.isSaved(e.hash) ? '★' : '☆'}</button>`);
+    const [open, b1, b2] = li.querySelectorAll('button');
+    open.addEventListener('click', () => openEntry(e));
+    if (kind === 'saved') {
+      b1.addEventListener('click', () => {
+        const name = prompt(t('新名稱', 'New name'), e.title);
+        if (name && name.trim()) account.rename(e.hash, name.trim());
+      });
+      b2.addEventListener('click', () => account.unsave(e.hash));
+    } else {
+      b1.addEventListener('click', () => (account.isSaved(e.hash) ? account.unsave(e.hash) : account.save(e)));
+    }
+    ul.append(li);
+  }
+}
+
+function renderAccount() {
+  const u = account.user;
+  $('acctLabel').textContent = u ? t('我的地點', 'My places') : t('登入', 'Sign in');
+  const av = $('acctAvatar');
+  av.hidden = !u;
+  if (u) {
+    av.textContent = u.photo ? '' : (u.name[0] || '?').toUpperCase();
+    av.style.backgroundImage = u.photo ? `url("${u.photo}")` : '';
+  }
+  const box = $('acctUser');
+  if (u) {
+    box.innerHTML = `<p><b>${esc(u.name)}</b>${u.email ? `<br><small>${esc(u.email)}</small>` : ''}</p>
+      <p class="note">${account.syncing ? t('同步中…', 'Syncing…') : t('收藏和紀錄會同步到你登入的每台裝置。', 'Saved places and history sync to every device you sign in on.')}</p>
+      <button type="button" class="btn ghost" id="signOut">${t('登出', 'Sign out')}</button>`;
+    $('signOut').addEventListener('click', async () => { await account.signOut(); status(t('已登出。', 'Signed out.')); });
+  } else {
+    box.innerHTML = `<p class="note">${t('沒登入也能收藏，但只存在這台裝置。登入 Google 後，手機和電腦會同步同一份清單。',
+      'You can save places without signing in, but they stay on this device. Sign in with Google to sync one list across your phone and computer.')}</p>
+      <div id="gBtn"><button type="button" class="btn primary" id="signIn">${t('用 Google 登入', 'Sign in with Google')}</button></div>
+      <p class="note err" id="acctErr" hidden></p>`;
+    const err = (e) => {
+      console.warn(e);
+      const code = e?.code || '';
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return;
+      $('acctErr').hidden = false;
+      $('acctErr').textContent = code === 'auth/popup-blocked'
+        ? t('瀏覽器擋住了登入視窗，請再按一次。', 'The browser blocked the sign-in window. Please tap again.')
+        : t(`登入失敗（${code || e?.message || '未知錯誤'}），請稍後再試。`, `Sign-in failed (${code || e?.message || 'unknown error'}). Please try again later.`);
+    };
+    if (standalone()) account.googleButton($('gBtn'), err);
+    else $('signIn').addEventListener('click', () => account.signIn().catch(err));
+  }
+  renderPlaces($('savedList'), account.saved, 'saved');
+  renderPlaces($('histList'), account.history, 'history');
+  $('histClear').hidden = !account.history.length;
+  updateSaveBtn();
+}
+account.onChange(renderAccount);
+$('acctBtn').addEventListener('click', () => { renderAccount(); $('acct').showModal(); });
+$('acctClose').addEventListener('click', () => $('acct').close());
+$('acct').addEventListener('click', (e) => { if (e.target === $('acct')) $('acct').close(); });
+$('histClear').addEventListener('click', () => account.clearHistory());
+
 // ---------- boot ----------
 core.coreLang.lang = lang;
 applyStatic();
 fillYears();
 renderPresets();
-const hashPreset = PRESETS.findIndex((p) => `#${presetHash(p)}` === location.hash);
-if (hashPreset >= 0) applyPreset(hashPreset, true);
-else if (readHash()) { drawBox(true); start(); }
-else applyPreset(0, true); // open on a ready-made example
+account.init();
+renderAccount();
+if (!route()) applyPreset(0, true); // open on a ready-made example

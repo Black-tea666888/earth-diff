@@ -28,8 +28,23 @@
 <header class="bar">
   <h1 class="brand"><span class="brand-en">Earth Diff</span><span class="brand-zh" data-en="Taiwan land-change detection">台灣地表變化偵測</span></h1>
   <p class="tag" data-en="Compare two dates of the same land in satellite imagery to see what changed.">用衛星影像比對同一塊土地的兩個時間點，找出它改變了什麼。</p>
-  <button type="button" class="btn ghost lang-btn" id="langBtn">English</button>
+  <div class="bar-actions">
+    <button type="button" class="btn ghost acct-btn" id="acctBtn"><span class="avatar" id="acctAvatar" hidden></span><span id="acctLabel" data-en="My places">我的地點</span></button>
+    <button type="button" class="btn ghost lang-btn" id="langBtn">English</button>
+  </div>
 </header>
+
+<dialog class="acct" id="acct" aria-labelledby="acctTitle">
+  <div class="acct-head">
+    <h2 id="acctTitle" data-en="My places">我的地點</h2>
+    <button type="button" class="x" id="acctClose" aria-label="關閉" data-en-aria="Close">×</button>
+  </div>
+  <div class="acct-user" id="acctUser"></div>
+  <h3 class="acct-h" data-en="Saved places">收藏的地點</h3>
+  <ul class="places" id="savedList"></ul>
+  <h3 class="acct-h"><span data-en="Recent comparisons">最近比對</span><button type="button" class="link" id="histClear" data-en="Clear">清除</button></h3>
+  <ul class="places" id="histList"></ul>
+</dialog>
 
 <main class="app">
   <section class="map-pane" aria-label="地圖" data-en-aria="Map">
@@ -106,6 +121,7 @@
       <p class="summary" id="summary"></p>
 
       <div class="r-actions">
+        <button type="button" class="btn ghost save-btn" id="saveBtn" aria-pressed="false"></button>
         <button type="button" class="btn ghost" id="share" data-en="Copy share link">複製分享連結</button>
         <button type="button" class="btn ghost" id="dl" data-en="Download image">下載圖片</button>
         <button type="button" class="btn ghost" id="lapseBtn" data-en="Year by year">看逐年變化</button>

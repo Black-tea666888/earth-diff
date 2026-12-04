@@ -44,10 +44,18 @@ node test/run.mjs 25.075 121.24 5 2018-01-01 2018-12-31 2025-01-01 2025-12-31 ou
 - GitHub Actions「Precompute presets」會在 `core.js`、`presets.js` 或 `tools/precompute.mjs` 改動時自動重算並 commit，也可以在 Actions 頁面手動執行。
 - 本機重算：`npm install && node tools/precompute.mjs`（可加地點 id，例如 `shuinan`）。
 
+## 收藏與登入
+
+- 「☆ 收藏這個地點」和「最近比對」不登入也能用，資料存在瀏覽器（localStorage）。
+- 用 Google 登入後，清單會透過 Firestore 同步到每台裝置。沿用廢墟回收隊的 Firebase 專案（`ruins-recovery-team`），資料放在 `users/{uid}/save/earth-diff`，現有的安全規則已經限定只有本人能讀寫，所以不用改規則。
+- Firebase SDK 只在按登入、或以前登入過的人再次造訪時才下載，第一次打開的訪客不用多下載。
+- 加到主畫面（iPhone 獨立視窗）時，Firebase 的彈窗會被擋，改用 Google 官方登入按鈕。
+
 ## 檔案
 
 - `core.js`：搜尋、下載、合成、變化偵測、上色（無相依套件，瀏覽器與 Node 共用）
 - `app.js`：地圖、表單、前後對比滑桿、分享連結
+- `account.js`：收藏、比對紀錄、Google 登入與同步
 - `presets.js`：預設地點（網頁和預先計算共用）
 - `tools/precompute.mjs`：產生 `cache/` 的預先計算結果
 - `districts.js`：行政區統計（把每個像素歸到鄉鎮市區，再統計各類變化面積）
