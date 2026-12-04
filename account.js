@@ -149,6 +149,18 @@ export const account = {
     } catch (e) { onError(e); }
   },
 
+  // Remove this account's saved places and history from the cloud and this browser.
+  async deleteCloud() {
+    if (user && fb) {
+      const { doc, deleteDoc } = fb.fs;
+      await deleteDoc(doc(fb.db, 'users', user.uid, 'save', 'earth-diff'));
+    }
+    clearTimeout(pushTimer);
+    data = { saved: [], history: [] };
+    store.set(LS_DATA, null);
+    emit();
+  },
+
   async signOut() {
     if (fb) await fb.auth.signOut(fb.a);
     store.set(LS_SIGNED, null);

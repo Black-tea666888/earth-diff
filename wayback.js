@@ -77,7 +77,7 @@ export function createWayback(map, { t, onToggle }) {
 
   function tile(id, pane) {
     const r = releases.find((x) => x.id === id);
-    return L.tileLayer(r.url, { pane, maxZoom: 19, maxNativeZoom: 19, attribution: 'Esri World Imagery Wayback' });
+    return L.tileLayer(r.url, { pane, maxZoom: 19, maxNativeZoom: 19, attribution: `Esri World Imagery Wayback ${r.date}: Esri, Maxar, Earthstar Geographics, and the GIS User Community` });
   }
   function setLayers() {
     if (left) map.removeLayer(left);

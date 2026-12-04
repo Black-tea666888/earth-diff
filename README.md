@@ -93,6 +93,9 @@ GitHub Pages 會把檔案快取 10 分鐘。改了 JS 或 CSS 後，把 `index.h
 
 ## 資料來源
 
+完整的授權標示、免責聲明與隱私說明在 `legal.html`（網站頁尾「版權、授權與隱私」）。
+
+
 - Sentinel-2 影像 © Copernicus／ESA，經 Microsoft Planetary Computer 提供
 - 底圖 © Esri World Imagery
 - 地名搜尋 © OpenStreetMap Nominatim

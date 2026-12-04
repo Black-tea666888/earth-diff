@@ -15,7 +15,10 @@ const FIRST_YEAR = 2013; // Landsat 8 from 2013; Sentinel-2 L2A over Taiwan from
 const state = { lat: 24.177, lon: 120.648, size: 3, mode: 'year', hidden: new Set(), last: null, ctrl: null, place: null };
 
 // ---------- map ----------
-const map = L.map('map', { zoomControl: false, attributionControl: false }).setView([23.7, 120.95], 8);
+const map = L.map('map', { zoomControl: false, attributionControl: true }).setView([23.7, 120.95], 8);
+map.attributionControl.setPrefix('<a href="https://leafletjs.com/">Leaflet</a>');
+// Required notices for the satellite-derived layers, shown with the map.
+map.attributionControl.addAttribution('Contains modified Copernicus Sentinel data 2017–2025, Landsat: USGS');
 L.control.zoom({ position: 'bottomleft' }).addTo(map);
 // Zoomed out: a dark canvas so the township colours read like an instrument
 // display. Zoomed in: satellite imagery with place names.
@@ -23,9 +26,10 @@ L.control.zoom({ position: 'bottomleft' }).addTo(map);
 const darkScheme = matchMedia('(prefers-color-scheme: dark)');
 const cssVar = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 // Esri gray canvases: keyless, served by the same host as the satellite imagery.
-const darkBase = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 16 });
-const lightBase = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 16 });
-const satBase = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18 });
+const GRAY_ATTR = 'Esri, HERE, Garmin, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+const darkBase = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 16, attribution: GRAY_ATTR });
+const lightBase = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 16, attribution: GRAY_ATTR });
+const satBase = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18, attribution: 'Esri, Maxar, Earthstar Geographics, and the GIS User Community' });
 const placeNames = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18, opacity: 0.85 });
 function syncBase() {
   const sat = map.getZoom() >= 11;
@@ -907,10 +911,10 @@ function fillWiki(tw, el) {
   wikiFor(tw).then((d) => {
     if (state.last?.town !== tw) return;
     el.innerHTML = d
-      ? `<div class="wiki">${d.thumbnail ? `<img src="${esc(d.thumbnail.source)}" alt="" loading="lazy">` : ''}
+      ? `<div class="wiki">
           <div><h4>${esc(d.title)}</h4><p>${esc(d.extract)}</p>
           <a href="${esc(d.content_urls?.desktop?.page || '#')}" target="_blank" rel="noopener">${t('在維基百科閱讀全文', 'Read on Wikipedia')}</a></div></div>
-          <p class="note">${t('內容來自維基百科（CC BY-SA 4.0）。', 'Text from Wikipedia (CC BY-SA 4.0).')}</p>`
+          <p class="note">${t('文字來自維基百科，依 <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.zh-hant" target="_blank" rel="noopener">CC BY-SA 4.0</a> 授權。', 'Text from Wikipedia under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.')}</p>`
       : `<p class="note">${t('維基百科沒有找到這一區的條目。', 'No Wikipedia article found for this township.')}</p>`;
   }).catch(() => { el.innerHTML = `<p class="note err">${t('維基百科暫時無法連線，稍後再試。', 'Wikipedia is unreachable right now. Try again later.')}</p>`; });
 }
@@ -925,7 +929,7 @@ function fillClimate(tw, el) {
       <ul class="clim">${rows.map((r) => `<li class="${r.y === TOWN_A || r.y === TOWN_B ? 'cmp' : ''}"><span>${r.y}</span>
         <span class="tbar"><i style="width:${(100 * r.rain) / max}%"></i></span>
         <span class="val">${Math.round(r.rain).toLocaleString()}${t(' 毫米', ' mm')}</span><span class="val">${r.temp.toFixed(1)}°C</span></li>`).join('')}</ul>
-      <p class="note">${t(`粗體是比對的兩年。資料：Open-Meteo 歷史天氣（ERA5 再分析，CC BY 4.0）。`, 'Bold rows are the two compared years. Data: Open-Meteo historical weather (ERA5 reanalysis, CC BY 4.0).')}</p>`;
+      <p class="note">${t('粗體是比對的兩年。', 'Bold rows are the two compared years.')} <a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a>${t('（CC BY 4.0，源自 Copernicus ERA5）', ' (CC BY 4.0, from Copernicus ERA5)')}</p>`;
   }).catch(() => { el.innerHTML = `<p class="note err">${t('氣候資料暫時無法連線，稍後再試。', 'Climate data is unreachable right now. Try again later.')}</p>`; });
 }
 function sourcesHtml() {
@@ -1274,7 +1278,7 @@ $('share').addEventListener('click', async () => {
 });
 $('dl').addEventListener('click', () => {
   const { grid, P } = state.last;
-  const pad = 16, head = 34, W = grid.w * 2 + pad * 3, H = grid.h + head + pad;
+  const pad = 16, head = 34, foot = 26, W = grid.w * 2 + pad * 3, H = grid.h + head + pad + foot;
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
   const x = c.getContext('2d');
@@ -1285,6 +1289,9 @@ $('dl').addEventListener('click', () => {
   x.drawImage($('cA'), pad, head);
   x.drawImage($('cB'), grid.w + pad * 2, head);
   if ($('showChg').checked) x.drawImage($('cC'), grid.w + pad * 2, head);
+  // Source notices travel with the image (Copernicus requires it for modified data).
+  x.fillStyle = '#4f6266'; x.font = '12px "Noto Sans TC", sans-serif';
+  x.fillText('Contains modified Copernicus Sentinel data 2017–2025 · Landsat: USGS · Earth Diff (black-tea666888.github.io/earth-diff)', pad, H - 12);
   const a = document.createElement('a');
   a.download = `earth-diff_${state.lat.toFixed(3)}_${state.lon.toFixed(3)}_${P.labA}_${P.labB}.png`.replace(/\s/g, '');
   a.href = c.toDataURL('image/png');
@@ -1446,6 +1453,16 @@ $('distBtn').addEventListener('click', async () => {
 });
 
 // ---------- GIF export of the time-lapse ----------
+function creditOn(ctx, w, h) {
+  const fs = Math.max(9, Math.round(w * 0.022));
+  ctx.font = `${fs}px sans-serif`;
+  ctx.textBaseline = 'bottom';
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+  const text = 'Contains modified Copernicus Sentinel data, Landsat: USGS';
+  ctx.fillRect(0, h - fs - 6, ctx.measureText(text).width + 12, fs + 6);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(text, 6, h - 3);
+}
 function yearLabelOn(ctx, text, w, h) {
   const fs = Math.max(12, Math.round(w * 0.07));
   ctx.font = `700 ${fs}px "Archivo", sans-serif`;
@@ -1474,6 +1491,7 @@ $('gifBtn').addEventListener('click', async () => {
       ctx.clearRect(0, 0, w, h);
       ctx.putImageData(new ImageData(f.rgba, w, h), 0, 0);
       yearLabelOn(ctx, String(f.year), w, h);
+      creditOn(ctx, w, h);
       return ctx.getImageData(0, 0, w, h).data;
     });
     const pal = buildPalette(rgbas);
@@ -1664,8 +1682,15 @@ function renderAccount() {
   if (u) {
     box.innerHTML = `<p><b>${esc(u.name)}</b>${u.email ? `<br><small>${esc(u.email)}</small>` : ''}</p>
       <p class="note">${account.syncing ? t('同步中…', 'Syncing…') : t('收藏和紀錄會同步到你登入的每台裝置。', 'Saved places and history sync to every device you sign in on.')}</p>
-      <button type="button" class="btn ghost" id="signOut">${t('登出', 'Sign out')}</button>`;
+      <div class="acct-btns"><button type="button" class="btn ghost" id="signOut">${t('登出', 'Sign out')}</button>
+      <button type="button" class="link danger" id="delCloud">${t('刪除雲端資料', 'Delete my cloud data')}</button></div>
+      <p class="note"><a href="legal.html#privacy" target="_blank" rel="noopener">${t('隱私說明', 'Privacy')}</a></p>`;
     $('signOut').addEventListener('click', async () => { await account.signOut(); status(t('已登出。', 'Signed out.')); });
+    $('delCloud').addEventListener('click', async () => {
+      if (!confirm(t('要刪除雲端上的收藏和最近比對嗎？這台裝置的也會一起清除，無法復原。', 'Delete your saved places and history from the cloud and this device? This cannot be undone.'))) return;
+      try { await account.deleteCloud(); status(t('雲端資料已刪除。', 'Your cloud data was deleted.')); }
+      catch (e) { console.warn(e); status(t('刪除失敗，請稍後再試。', 'Could not delete. Please try again later.'), true); }
+    });
   } else {
     box.innerHTML = `<p class="note">${t('沒登入也能收藏，但只存在這台裝置。登入 Google 後，手機和電腦會同步同一份清單。',
       'You can save places without signing in, but they stay on this device. Sign in with Google to sync one list across your phone and computer.')}</p>
