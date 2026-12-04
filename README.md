@@ -48,7 +48,7 @@ node test/run.mjs 25.075 121.24 5 2018-01-01 2018-12-31 2025-01-01 2025-12-31 ou
 
 - 「全台鄉鎮市區」選單可以選任何一個縣市和鄉鎮市區（共 368 區，`data/towns-index.json`）。
 - 每區以中心點 5 × 5 公里比較 2018 和 2025 年，結果預先算好放在 `cache/towns/<代碼>/`（JPEG，約 50 MB）。
-- 「全台排行」讀 `data/town-stats.json`，依變化類型排序；無雲影像太少（少於 4 張或不到 3 季）的區不列入。
+- 首頁地圖依 `data/town-stats.json` 把每個鄉鎮上色（`data/towns-lite.geojson` 是簡化過的界線，約 100 KB）。電腦版滑鼠移到鄉鎮上會顯示數據，點一下打開；右邊可選縣市，看縣市摘要和各鄉鎮排序。無雲影像太少（少於 4 張或不到 3 季）的區不列入排名。
 - 重算：GitHub Actions →「Precompute townships」→ Run workflow（每個縣市一個工作，約 10 分鐘）。演算法改了要勾 force。
 
 ## 收藏與登入

@@ -55,32 +55,15 @@
   <aside class="panel">
     <form id="form" class="controls" autocomplete="off">
       <fieldset class="group">
-        <legend data-en="Explore places that changed">探索變化的地方</legend>
-        <div class="cats" id="cats" role="group" aria-label="分類" data-en-aria="Categories"></div>
-        <div class="presets" id="presets"></div>
-      </fieldset>
-
-      <fieldset class="group">
-        <legend data-en="Any township in Taiwan">全台鄉鎮市區</legend>
+        <legend data-en="Taiwan by county and township">全台縣市・鄉鎮市區</legend>
         <div class="towns">
           <select id="county" aria-label="縣市" data-en-aria="County or city"></select>
           <select id="town" aria-label="鄉鎮市區" data-en-aria="Township or district" disabled></select>
         </div>
-        <button type="button" class="link rank-link" id="rankBtn" data-en="Nationwide ranking: where changed most →">全台排行：哪裡變最多 →</button>
+        <label class="metric"><span data-en="Show">顯示</span><select id="metric" aria-label="變化類型" data-en-aria="Change type"></select></label>
+        <div class="area-card" id="areaCard"></div>
+        <ol class="town-list" id="townList"></ol>
       </fieldset>
-
-      <dialog class="acct rank" id="rank" aria-labelledby="rankTitle">
-        <div class="acct-head">
-          <h2 id="rankTitle" data-en="Where Taiwan changed most, 2018 → 2025">全台變化排行 2018 → 2025</h2>
-          <button type="button" class="x" id="rankClose" aria-label="關閉" data-en-aria="Close">×</button>
-        </div>
-        <div class="rank-ctrl">
-          <select id="rankKind" aria-label="變化類型" data-en-aria="Change type"></select>
-          <select id="rankCounty" aria-label="縣市" data-en-aria="County or city"></select>
-        </div>
-        <p class="note" id="rankNote"></p>
-        <ol class="rank-list" id="rankList"></ol>
-      </dialog>
 
       <fieldset class="group">
         <legend data-en="Or search for a place">或搜尋地點</legend>
@@ -89,6 +72,12 @@
           <button type="button" id="qbtn" class="btn ghost" data-en="Search">搜尋</button>
         </div>
         <p class="coords" id="coords"></p>
+      </fieldset>
+
+      <fieldset class="group">
+        <legend data-en="Featured stories">精選案例</legend>
+        <div class="cats" id="cats" role="group" aria-label="分類" data-en-aria="Categories"></div>
+        <div class="presets" id="presets"></div>
       </fieldset>
 
       <fieldset class="group">
@@ -143,6 +132,7 @@
       <ul class="legend" id="legend"></ul>
       <p class="summary" id="summary"></p>
 
+      <section class="town-info" id="townInfo" hidden aria-label="這一區的數據" data-en-aria="Township figures"></section>
       <div class="r-actions">
         <button type="button" class="btn ghost save-btn" id="saveBtn" aria-pressed="false"></button>
         <button type="button" class="btn ghost" id="share" data-en="Copy share link">複製分享連結</button>

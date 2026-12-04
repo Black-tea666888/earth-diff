@@ -291,3 +291,52 @@ button, input, select { font: inherit; color: inherit; }
 .rank-list small { color: var(--ink-2); font-variant-numeric: tabular-nums; }
 fieldset.group { min-width: 0; } /* fieldsets default to min-content width, which the card row would blow up */
 .app > *, .panel, .controls { min-width: 0; }
+
+/* ---------- county panel, township map ---------- */
+.metric { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 13px; color: var(--ink-2); }
+.metric select { flex: 1; min-width: 0; padding: 7px 10px; border: 1px solid var(--rule); border-radius: var(--r-sm); background: #fff; font: inherit; color: var(--ink); }
+.area-card { margin-top: 12px; padding: 12px 14px; border: 1px solid var(--rule); border-radius: var(--r-sm); background: #fff; }
+.area-card h3 { font-size: 17px; }
+.figs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; margin-top: 10px; }
+.figs dt { font-size: 12px; color: var(--ink-2); }
+.figs dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.rank-line { margin-top: 8px; font-size: 13px; font-weight: 500; }
+.town-list { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 2px; max-height: 360px; overflow-y: auto; }
+.town-list .list-h { font-size: 13px; color: var(--ink-2); padding: 4px 2px 6px; }
+.town-list .note { padding: 8px 2px 2px; }
+.town-list button {
+  width: 100%; display: grid; grid-template-columns: minmax(84px, 1.1fr) 1fr auto; align-items: center; gap: 10px;
+  border: 0; background: none; padding: 6px 6px; border-radius: 4px; cursor: pointer; text-align: left; font: inherit; color: inherit;
+}
+.town-list button:hover { background: #fff; }
+.town-list .nm { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.town-list .tbar { height: 8px; background: var(--rule); border-radius: 4px; overflow: hidden; }
+.town-list .tbar i { display: block; height: 100%; border-radius: 4px; }
+.town-list .val { font-size: 13px; font-variant-numeric: tabular-nums; color: var(--ink-2); min-width: 64px; text-align: right; }
+.hover-card {
+  display: flex; gap: 10px; align-items: center; padding: 8px 12px 8px 8px; max-width: 280px;
+  background: rgba(251, 252, 250, 0.96); border: 1px solid var(--rule); border-radius: var(--r-sm);
+  box-shadow: 0 6px 20px rgba(24, 40, 44, 0.18); font: 13px/1.45 var(--sans); color: var(--ink); pointer-events: none;
+}
+.hover-card[hidden] { display: none; }
+.hover-card img { width: 64px; height: 64px; border-radius: 4px; object-fit: cover; background: var(--rule); flex: none; }
+.hover-card b { display: block; font-size: 15px; }
+.hover-card span { display: block; }
+.hover-card small { color: var(--ink-2); }
+.choro-legend {
+  background: rgba(251, 252, 250, 0.94); border: 1px solid var(--rule); border-radius: var(--r-sm);
+  padding: 6px 10px; font: 12px/1.4 var(--sans); color: var(--ink);
+}
+.choro-legend[hidden] { display: none; }
+.choro-legend .ramp { display: flex; margin-top: 4px; }
+.choro-legend .ramp i { width: 22px; height: 10px; }
+.choro-legend .ramp-l { display: flex; justify-content: space-between; color: var(--ink-2); }
+.town-info { margin: 14px 0 4px; }
+.info-tbl th, .info-tbl td { font-size: 13px; }
+.info-tbl tbody th { font-weight: 500; text-align: left; }
+@media (max-width: 860px) {
+  .town-list { max-height: none; }
+  .hover-card { display: none; }
+}
+.info-tbl td, .info-tbl th { white-space: nowrap; }
+.info-tbl td small { color: var(--ink-2); font-size: 11px; }
