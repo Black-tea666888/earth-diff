@@ -15,7 +15,8 @@ const FIRST_YEAR = 2017; // Sentinel-2 L2A coverage of Taiwan starts here
 const state = { lat: 24.177, lon: 120.648, size: 3, mode: 'year', hidden: new Set(), last: null, ctrl: null, place: null };
 
 // ---------- map ----------
-const map = L.map('map', { zoomControl: true, attributionControl: false }).setView([23.7, 120.95], 8);
+const map = L.map('map', { zoomControl: false, attributionControl: false }).setView([23.7, 120.95], 8);
+L.control.zoom({ position: 'bottomleft' }).addTo(map);
 L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18 }).addTo(map);
 L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18, opacity: 0.85 }).addTo(map);
 const box = L.rectangle([[0, 0], [0, 0]], { color: '#ffffff', weight: 2, fill: false, dashArray: '6 4' }).addTo(map);
@@ -39,6 +40,7 @@ function drawBox(fit) {
   if (fit) map.fitBounds(box.getBounds(), { padding: [40, 40], maxZoom: 15 });
 }
 function moveBoxTo(latlng) {
+  stopTour();
   state.lat = latlng.lat; state.lon = latlng.lng; state.place = null; $('town').value = ''; clearTownLine();
   clearPreset(); drawBox(false); clearOverlay();
   status(t('框已移動，按「開始比對」計算這裡的變化（約 20–60 秒）。', 'Box moved. Press “Run comparison” to compute this spot (about 20–60 s).'));
@@ -145,6 +147,7 @@ function clearPreset() { document.querySelectorAll('.preset').forEach((b) => b.s
 function applyPreset(i, run) {
   const p = PRESETS[i];
   clearPreset();
+  stopTour();
   const card = document.querySelectorAll('.preset')[i];
   if (card.hidden) setCat('all');
   card.setAttribute('aria-pressed', 'true');
@@ -218,6 +221,8 @@ const townHash = (tw) => [tw.lat.toFixed(4), tw.lon.toFixed(4), TOWN_SIZE, 'year
 const townName = (tw) => `${tw.k}${tw.n}`;
 const counties = () => [...new Set(TOWNS.map((x) => x.k))];
 
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 // ---------- county / township panel + colour-coded township map ----------
 const METRICS = [
   { id: 'built', i: 0, zh: '新開發／裸露地', en: 'New construction', color: [220, 38, 38] },
@@ -268,15 +273,18 @@ function countyBounds(k) {
 }
 const TAIWAN = L.latLngBounds([[21.85, 119.95], [25.35, 122.05]]);
 $('county').addEventListener('change', () => {
+  stopTour();
   $('town').value = ''; fillTowns(); renderArea(); restyle(); unhoverTown();
   const k = $('county').value;
-  map.fitBounds(k ? countyBounds(k) : TAIWAN, { padding: [20, 20] });
+  const b = k ? countyBounds(k) : TAIWAN;
+  reducedMotion() ? map.fitBounds(b, { padding: [20, 20] }) : map.flyToBounds(b, { padding: [20, 20], duration: 1.1 });
 });
 $('town').addEventListener('change', () => {
+  stopTour();
   const tw = townByCode($('town').value);
   if (tw) openTown(tw, true);
 });
-$('metric').addEventListener('change', () => { renderArea(); restyle(); });
+$('metric').addEventListener('change', () => { stopTour(); heroShown = 0; renderArea(); restyle(); });
 
 // Summary of Taiwan or one county, plus its townships ranked by the chosen metric.
 function renderArea() {
@@ -331,6 +339,7 @@ function renderArea() {
   if (m.id !== 'built') notes.push(t('植被和水體容易受潮汐、海藻、農作物輪作影響，參考就好；「新開發」最可靠。',
     'Vegetation and water are easily skewed by tides, algae and crop rotation; “New construction” is the most reliable.'));
   if (notes.length) ul.insertAdjacentHTML('beforeend', `<li class="note">${notes.join(' ')}</li>`);
+  renderHero();
 }
 
 // Colour-coded map of every township; hover (desktop) shows its figures, click opens it.
@@ -438,20 +447,26 @@ async function drawTownLine(tw) {
     if (!T || state.place !== townName(tw)) return; // user moved on meanwhile
     townLine = L.polygon(T.rings.map((r) => r.map(([x, y]) => [y, x])),
       { color: '#facc15', weight: 2.5, fill: false, dashArray: '3 5', interactive: false }).addTo(map);
-    map.fitBounds(townLine.getBounds().extend(box.getBounds()), { padding: [24, 24], maxZoom: 14 });
+    if (!flying) map.fitBounds(townLine.getBounds().extend(box.getBounds()), { padding: [24, 24], maxZoom: 14 });
   } catch (e) { console.warn('boundary', e); }
 }
 
+let flying = false;
 function openTown(tw, fromUser = false) {
   state.lat = tw.lat; state.lon = tw.lon; state.place = townName(tw);
   clearPreset(); setSize(TOWN_SIZE); setMode('year');
   $('yA').value = TOWN_A; $('yB').value = TOWN_B;
   $('county').value = tw.k; fillTowns(); $('town').value = String(tw.c);
-  drawBox(true); clearOverlay();
+  drawBox(false); clearOverlay();
+  // Fly there: the simplified outline is already on the map, so no waiting.
+  const lite = layerByCode.get(String(tw.c));
+  const target = lite ? lite.getBounds().extend(box.getBounds()) : box.getBounds();
+  if (reducedMotion()) map.fitBounds(target, { padding: [24, 24], maxZoom: 14 });
+  else { flying = true; map.flyToBounds(target, { padding: [24, 24], maxZoom: 14, duration: 1.3 }); map.once('moveend', () => { flying = false; }); }
   drawTownLine(tw);
   renderArea(); restyle();
   showTown(tw).then(() => {
-    if (fromUser) $('result').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    if (fromUser && !tour.on) $('result').scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
   });
 }
 
@@ -499,12 +514,176 @@ function renderTownInfo() {
   const rows = METRICS.map((m) => `<tr><th>${t(m.zh.replace('（含光電板）', ''), m.en.replace(' (incl. solar)', ''))}</th>`
     + `<td>${short(m)}</td><td>${rk(peers, m)}</td><td>${rk(county, m)}</td></tr>`).join('');
   const cAvg = county.reduce((a, x) => a + stat(x).g[1], 0) / (county.length || 1);
-  el.hidden = false;
-  el.innerHTML = `<h3 class="chart-title">${t(`${esc(townName(tw))} 的數據`, `Figures for ${esc(townName(tw))}`)}</h3>
-    <p class="note">${t(`綠覆率 2018 年 ${(st.g[0] * 100).toFixed(1)}% → 2025 年 ${(st.g[1] * 100).toFixed(1)}%，${tw.k}平均 ${(cAvg * 100).toFixed(1)}%。`,
+  const fig = `<p class="note">${t(`綠覆率 2018 年 ${(st.g[0] * 100).toFixed(1)}% → 2025 年 ${(st.g[1] * 100).toFixed(1)}%，${tw.k}平均 ${(cAvg * 100).toFixed(1)}%。`,
       `Green cover ${(st.g[0] * 100).toFixed(1)}% in 2018 → ${(st.g[1] * 100).toFixed(1)}% in 2025; ${tw.k} average ${(cAvg * 100).toFixed(1)}%.`)}
       ${ok ? '' : t('這一區無雲影像太少，不列入排名。', 'Too few clear images here, so it is not ranked.')}</p>
     <table class="tbl info-tbl"><thead><tr><th>${t('變化', 'Change')}</th><th>${t('面積', 'Area')}</th><th>${t('全台排名', 'Rank in Taiwan')}</th><th>${t(`${tw.k}內`, `In ${tw.k}`)}</th></tr></thead><tbody>${rows}</tbody></table>`;
+  const TABS = [['fig', t('數據', 'Figures')], ['wiki', t('地方簡介', 'About')], ['clim', t('雨量氣溫', 'Climate')], ['src', t('資料來源', 'Sources')]];
+  state.tab ??= 'fig';
+  el.hidden = false;
+  el.innerHTML = `<h3 class="ti-title">${esc(townName(tw))}</h3>
+    <div class="tabs" role="tablist">${TABS.map(([id, label]) => `<button type="button" role="tab" data-tab="${id}" aria-selected="${state.tab === id}">${label}</button>`).join('')}</div>
+    <div class="tabpanel" data-panel="fig" role="tabpanel">${fig}</div>
+    <div class="tabpanel" data-panel="wiki" role="tabpanel"></div>
+    <div class="tabpanel" data-panel="clim" role="tabpanel"></div>
+    <div class="tabpanel" data-panel="src" role="tabpanel">${sourcesHtml()}</div>`;
+  const show = (id) => {
+    state.tab = id;
+    el.querySelectorAll('[role=tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === id)));
+    el.querySelectorAll('.tabpanel').forEach((p) => { p.hidden = p.dataset.panel !== id; });
+    const p = el.querySelector(`[data-panel="${id}"]`);
+    if (id === 'wiki' && !p.dataset.done) { p.dataset.done = 1; fillWiki(tw, p); }
+    if (id === 'clim' && !p.dataset.done) { p.dataset.done = 1; fillClimate(tw, p); }
+  };
+  el.querySelectorAll('[role=tab]').forEach((b) => b.addEventListener('click', () => show(b.dataset.tab)));
+  show(state.tab);
+}
+
+// ---------- headline over the map, guided tour, random pick ----------
+const HERO_SAY = {
+  built: ['公頃從植被變成建地或裸露地', 'ha turned from vegetation into buildings or bare ground'],
+  veggain: ['公頃重新長出植被', 'ha grew new vegetation'],
+  vegloss: ['公頃植被消失，但沒有變成建地', 'ha lost vegetation without being built on'],
+  waterloss: ['公頃水面消失：填平、乾涸或蓋上光電板', 'ha of water disappeared: filled, dried up or covered by solar panels'],
+  watergain: ['公頃出現新的水面', 'ha of new water appeared'],
+  green: ['個百分點：平均綠覆率的變化', 'points: change in average green cover'],
+};
+let heroShown = 0, heroAnim = 0;
+function heroColor(m, v) {
+  if (m.id === 'green') return v >= 0 ? '#4ade80' : '#fb923c';
+  const c = { built: '#f87171', veggain: '#4ade80', vegloss: '#facc15', waterloss: '#e879f9', watergain: '#60a5fa' };
+  return c[m.id];
+}
+function renderHero() {
+  if (!TOWNS.length) return;
+  const m = metricNow(), k = $('county').value;
+  const ok = TOWNS.filter((tw) => reliable(tw) && (!k || tw.k === k));
+  const v = m.id === 'green' ? ok.reduce((a, tw) => a + value(tw, m), 0) / (ok.length || 1) : ok.reduce((a, tw) => a + value(tw, m), 0);
+  $('heroScope').textContent = t(`${k || '全台灣'}，2018 → 2025`, `${k || 'Taiwan'}, 2018 → 2025`);
+  const [zh, en] = HERO_SAY[m.id];
+  $('heroUnit').textContent = '';
+  $('heroNum').style.color = heroColor(m, v);
+  const fmt = (x) => (m.id === 'green' ? `${x > 0 ? '+' : ''}${x.toFixed(1)}` : Math.round(x).toLocaleString());
+  // Count up from the previous figure: the one orchestrated motion on the page.
+  cancelAnimationFrame(heroAnim);
+  const from = heroShown, t0 = performance.now(), dur = reducedMotion() ? 0 : 900;
+  const tick = (now) => {
+    const p = dur ? Math.min(1, (now - t0) / dur) : 1, e = 1 - (1 - p) ** 3;
+    $('heroNum').textContent = fmt(from + (v - from) * e);
+    if (p < 1) heroAnim = requestAnimationFrame(tick); else heroShown = v;
+  };
+  heroAnim = requestAnimationFrame(tick);
+  let say = t(zh, en);
+  if (tour.on) {
+    const tw = tour.list[tour.i];
+    say = t(`導覽第 ${tour.i + 1}／${tour.list.length} 站：${townName(tw)}，${fmtVal(value(tw, m), m)}`,
+      `Tour stop ${tour.i + 1} of ${tour.list.length}: ${townName(tw)}, ${fmtVal(value(tw, m), m)}`);
+  } else {
+    say += t(`。統計 ${ok.length} 個鄉鎮市區公所周邊 5 × 5 公里。`, `, across ${ok.length} townships (5 × 5 km around each office).`);
+  }
+  $('heroSay').textContent = say;
+  $('tourBtn').textContent = tour.on ? t('停止導覽', 'Stop tour') : t(`播放${k ? k : '全台'}變化最多的 6 個地方`, `Tour the 6 biggest changes${k ? ` in ${k}` : ''}`);
+  $('randomBtn').textContent = t('隨機看一區', 'Surprise me');
+}
+
+const tour = { on: false, i: 0, list: [], timer: 0 };
+function startTour() {
+  const k = $('county').value, m = metricNow();
+  tour.list = TOWNS.filter((tw) => reliable(tw) && (!k || tw.k === k)).sort((a, b) => value(b, m) - value(a, m)).slice(0, 6);
+  if (!tour.list.length) return;
+  tour.on = true; tour.i = 0; tourStep();
+}
+function tourStep() {
+  if (!tour.on) return;
+  if (tour.i >= tour.list.length) { stopTour(); return; }
+  openTown(tour.list[tour.i], false);
+  renderHero();
+  tour.timer = setTimeout(() => { tour.i++; tourStep(); }, 7000);
+}
+function stopTour() {
+  if (!tour.on) return;
+  tour.on = false; clearTimeout(tour.timer); renderHero();
+}
+$('tourBtn').addEventListener('click', () => (tour.on ? stopTour() : startTour()));
+$('randomBtn').addEventListener('click', () => {
+  stopTour();
+  const k = $('county').value, m = metricNow();
+  const pool = TOWNS.filter((tw) => reliable(tw) && (!k || tw.k === k)).sort((a, b) => value(b, m) - value(a, m));
+  const top = pool.slice(0, Math.max(3, Math.ceil(pool.length * 0.4)));
+  if (top.length) openTown(top[Math.floor(Math.random() * top.length)], true);
+});
+
+// ---------- township info tabs: figures, Wikipedia, climate, sources ----------
+const wikiCache = new Map(), climCache = new Map();
+async function wikiFor(tw) {
+  if (wikiCache.has(tw.c)) return wikiCache.get(tw.c);
+  const job = (async () => {
+    for (const title of [`${tw.k}${tw.n}`, `${tw.n} (${tw.k})`, tw.n]) {
+      const r = await fetch(`https://zh.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`, { headers: { 'Accept-Language': 'zh-TW' } });
+      if (!r.ok) continue;
+      const d = await r.json();
+      if (d.type === 'standard' && d.extract) return d;
+    }
+    return null;
+  })();
+  wikiCache.set(tw.c, job);
+  return job;
+}
+async function climateFor(tw) {
+  if (climCache.has(tw.c)) return climCache.get(tw.c);
+  const job = (async () => {
+    const u = `https://archive-api.open-meteo.com/v1/archive?latitude=${tw.lat}&longitude=${tw.lon}`
+      + '&start_date=2018-01-01&end_date=2025-12-31&daily=precipitation_sum,temperature_2m_mean&timezone=Asia%2FTaipei';
+    const d = await (await fetch(u)).json();
+    const years = {};
+    d.daily.time.forEach((day, i) => {
+      const y = day.slice(0, 4);
+      years[y] ??= { rain: 0, temp: 0, n: 0 };
+      years[y].rain += d.daily.precipitation_sum[i] || 0;
+      if (d.daily.temperature_2m_mean[i] != null) { years[y].temp += d.daily.temperature_2m_mean[i]; years[y].n++; }
+    });
+    return Object.entries(years).map(([y, v]) => ({ y: +y, rain: v.rain, temp: v.n ? v.temp / v.n : NaN }));
+  })();
+  climCache.set(tw.c, job);
+  job.catch(() => climCache.delete(tw.c));
+  return job;
+}
+function fillWiki(tw, el) {
+  el.innerHTML = `<p class="note">${t('載入維基百科…', 'Loading Wikipedia…')}</p>`;
+  wikiFor(tw).then((d) => {
+    if (state.last?.town !== tw) return;
+    el.innerHTML = d
+      ? `<div class="wiki">${d.thumbnail ? `<img src="${esc(d.thumbnail.source)}" alt="" loading="lazy">` : ''}
+          <div><h4>${esc(d.title)}</h4><p>${esc(d.extract)}</p>
+          <a href="${esc(d.content_urls?.desktop?.page || '#')}" target="_blank" rel="noopener">${t('在維基百科閱讀全文', 'Read on Wikipedia')}</a></div></div>
+          <p class="note">${t('內容來自維基百科（CC BY-SA 4.0）。', 'Text from Wikipedia (CC BY-SA 4.0).')}</p>`
+      : `<p class="note">${t('維基百科沒有找到這一區的條目。', 'No Wikipedia article found for this township.')}</p>`;
+  }).catch(() => { el.innerHTML = `<p class="note err">${t('維基百科暫時無法連線，稍後再試。', 'Wikipedia is unreachable right now. Try again later.')}</p>`; });
+}
+function fillClimate(tw, el) {
+  el.innerHTML = `<p class="note">${t('載入氣候資料…', 'Loading climate data…')}</p>`;
+  climateFor(tw).then((rows) => {
+    if (state.last?.town !== tw) return;
+    const max = Math.max(...rows.map((r) => r.rain));
+    const dry = rows.reduce((a, b) => (b.rain < a.rain ? b : a));
+    el.innerHTML = `<p class="note">${t(`公所附近每年的雨量和平均氣溫。最乾的一年是 ${dry.y} 年（${Math.round(dry.rain).toLocaleString()} 毫米）；雨少的年份植被和水體變化通常比較大。`,
+      `Yearly rainfall and mean temperature near the township office. The driest year was ${dry.y} (${Math.round(dry.rain).toLocaleString()} mm); dry years usually show larger vegetation and water changes.`)}</p>
+      <ul class="clim">${rows.map((r) => `<li class="${r.y === TOWN_A || r.y === TOWN_B ? 'cmp' : ''}"><span>${r.y}</span>
+        <span class="tbar"><i style="width:${(100 * r.rain) / max}%"></i></span>
+        <span class="val">${Math.round(r.rain).toLocaleString()}${t(' 毫米', ' mm')}</span><span class="val">${r.temp.toFixed(1)}°C</span></li>`).join('')}</ul>
+      <p class="note">${t(`粗體是比對的兩年。資料：Open-Meteo 歷史天氣（ERA5 再分析，CC BY 4.0）。`, 'Bold rows are the two compared years. Data: Open-Meteo historical weather (ERA5 reanalysis, CC BY 4.0).')}</p>`;
+  }).catch(() => { el.innerHTML = `<p class="note err">${t('氣候資料暫時無法連線，稍後再試。', 'Climate data is unreachable right now. Try again later.')}</p>`; });
+}
+function sourcesHtml() {
+  const li = (name, what, url) => `<li><a href="${url}" target="_blank" rel="noopener">${name}</a><span>${what}</span></li>`;
+  return `<ul class="sources">
+    ${li('Sentinel-2 L2A（Copernicus／ESA）', t('10 公尺衛星影像，經 Microsoft Planetary Computer 取得', '10 m satellite imagery, via Microsoft Planetary Computer'), 'https://planetarycomputer.microsoft.com/dataset/sentinel-2-l2a')}
+    ${li('Esri World Imagery Wayback', t('2014 年起的歷史高解析影像（高解析時光機）', 'Archived high-resolution imagery since 2014 (hi-res time machine)'), 'https://livingatlas.arcgis.com/wayback/')}
+    ${li(t('鄉鎮市區界線（內政部國土測繪中心）', 'Township boundaries (NLSC, Ministry of the Interior)'), t('368 個鄉鎮市區的範圍', 'Boundaries of the 368 townships'), 'https://data.gov.tw/dataset/7441')}
+    ${li('OpenStreetMap Nominatim', t('鄉鎮公所位置與地名搜尋', 'Township office locations and place search'), 'https://nominatim.openstreetmap.org/')}
+    ${li(t('維基百科', 'Wikipedia'), t('地方簡介（CC BY-SA 4.0）', 'Place summaries (CC BY-SA 4.0)'), 'https://zh.wikipedia.org/')}
+    ${li('Open-Meteo', t('歷年雨量與氣溫（ERA5，CC BY 4.0）', 'Yearly rainfall and temperature (ERA5, CC BY 4.0)'), 'https://open-meteo.com/')}
+  </ul><p class="note">${t('變化分類由本站以 NDVI、NDWI、NDBI 自動判讀，不是官方資料。', 'Change classes are derived automatically from NDVI, NDWI and NDBI by this site; they are not official data.')}</p>`;
 }
 
 // ---------- search ----------
@@ -623,6 +802,17 @@ function render() {
   paint($('cA'), sharpened(rgbaA, grid.w, grid.h), grid);
   paint($('cB'), sharpened(rgbaB, grid.w, grid.h), grid);
   resetView();
+  // New result: sweep the divider across once so the change reveals itself.
+  if (state.swept !== state.last && !reducedMotion()) {
+    state.swept = state.last;
+    const t0 = performance.now();
+    const step = (now) => {
+      const p = Math.min(1, (now - t0) / 1100), e = 1 - (1 - p) ** 3;
+      setSwipe(100 - 50 * e);
+      if (p < 1) requestAnimationFrame(step);
+    };
+    setSwipe(100); requestAnimationFrame(step);
+  }
   repaintChange();
   $('labA').textContent = `${t('之前', 'Before')} ${P.labA}`;
   $('labB').textContent = `${t('之後', 'After')} ${P.labB}`;

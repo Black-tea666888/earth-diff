@@ -392,3 +392,66 @@ fieldset.group { min-width: 0; } /* fieldsets default to min-content width, whic
 .px-tip[hidden] { display: none; }
 .px-tip i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
 .px-tip small { display: block; opacity: 0.75; font-variant-numeric: tabular-nums; }
+
+/* ---------- headline over the map ---------- */
+.map-pane { position: relative; }
+.hero {
+  position: absolute; top: 16px; left: 16px; z-index: 800; width: min(380px, calc(100% - 32px));
+  padding: 16px 18px 14px; border-radius: 12px; color: #eef3ef;
+  background: linear-gradient(160deg, rgba(16, 36, 41, 0.92), rgba(24, 40, 44, 0.86));
+  box-shadow: 0 10px 34px rgba(10, 24, 28, 0.35); backdrop-filter: blur(6px);
+}
+.hero-scope { font-size: 13px; color: #b8c7c1; }
+.hero-fig { margin: 2px 0 4px; line-height: 0.95; }
+.hero-num {
+  font-family: var(--wide); font-stretch: 70%; font-weight: 800; font-size: 64px; letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums; transition: color 0.4s;
+}
+.hero-say { font-size: 14px; line-height: 1.5; color: #dfe8e3; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.hero-btn {
+  border: 1px solid #eef3ef; background: #eef3ef; color: var(--ink); border-radius: 999px;
+  padding: 6px 14px; font-size: 13px; font-weight: 700; cursor: pointer;
+}
+.hero-btn.ghost { background: transparent; color: #eef3ef; border-color: rgba(238, 243, 239, 0.5); }
+.hero-btn:hover { filter: brightness(1.08); }
+.map-pane.hires .hero { display: none; }
+@media (max-width: 860px) {
+  .hero { top: 10px; left: 10px; padding: 10px 12px; width: calc(100% - 20px); }
+  .hero-num { font-size: 42px; }
+  .hero-say { font-size: 13px; }
+  .hero-actions { margin-top: 8px; }
+}
+
+/* ---------- township tabs ---------- */
+.town-info { margin: 16px 0 6px; padding: 14px 14px 12px; border-radius: 10px; background: #fff; border: 1px solid var(--rule); }
+.ti-title { font-family: var(--wide); font-stretch: 75%; font-weight: 800; font-size: 24px; letter-spacing: -0.01em; }
+.tabs { display: flex; gap: 2px; margin: 8px 0 12px; border-bottom: 1px solid var(--rule); }
+.tabs button {
+  border: 0; background: none; padding: 7px 10px 8px; font-size: 14px; color: var(--ink-2); cursor: pointer;
+  border-bottom: 2px solid transparent; margin-bottom: -1px;
+}
+.tabs button[aria-selected="true"] { color: var(--ink); font-weight: 700; border-bottom-color: var(--ink); }
+.tabpanel[hidden] { display: none; }
+.wiki { display: grid; grid-template-columns: 96px 1fr; gap: 12px; align-items: start; }
+.wiki:not(:has(img)) { grid-template-columns: 1fr; }
+.wiki img { width: 96px; height: 96px; object-fit: cover; border-radius: 8px; }
+.wiki h4 { font-size: 15px; margin-bottom: 4px; }
+.wiki p { font-size: 14px; line-height: 1.7; max-width: 60ch; }
+.wiki a { display: inline-block; margin-top: 6px; font-size: 13px; color: var(--ink); }
+.clim { list-style: none; padding: 0; margin: 10px 0; display: grid; gap: 4px; }
+.clim li { display: grid; grid-template-columns: 44px 1fr 76px 52px; gap: 8px; align-items: center; font-size: 13px; }
+.clim li.cmp { font-weight: 700; }
+.clim .tbar { height: 9px; background: var(--rule); border-radius: 4px; overflow: hidden; }
+.clim .tbar i { display: block; height: 100%; background: #3b82c4; border-radius: 4px; }
+.clim .val { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.sources { list-style: none; padding: 0; display: grid; gap: 8px; }
+.sources li { display: grid; font-size: 14px; }
+.sources a { color: var(--ink); font-weight: 500; }
+.sources span { font-size: 13px; color: var(--ink-2); }
+.map-hint { display: none; }
+@media (max-width: 860px) {
+  .hero { position: relative; top: auto; left: auto; width: auto; border-radius: 0; box-shadow: none; backdrop-filter: none; padding: 14px 16px; }
+  .map-pane { display: flex; flex-direction: column; }
+  #map { position: relative; inset: auto; min-height: 52vh; flex: none; height: 52vh; }
+}

@@ -49,6 +49,15 @@
 <main class="app">
   <section class="map-pane" aria-label="地圖" data-en-aria="Map">
     <div id="map"></div>
+    <div class="hero" id="hero" aria-live="polite">
+      <p class="hero-scope" id="heroScope"></p>
+      <p class="hero-fig"><span class="hero-num" id="heroNum">0</span><span class="hero-unit" id="heroUnit"></span></p>
+      <p class="hero-say" id="heroSay"></p>
+      <div class="hero-actions">
+        <button type="button" class="hero-btn" id="tourBtn"></button>
+        <button type="button" class="hero-btn ghost" id="randomBtn"></button>
+      </div>
+    </div>
     <p class="map-hint" data-en="Click the map to choose the area to compare">點地圖選擇要比對的範圍</p>
   </section>
 
