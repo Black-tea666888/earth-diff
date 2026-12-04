@@ -264,6 +264,11 @@ function imageSpan(meta) {
   const ends = (d) => (d?.length ? `${d[0].slice(0, 10)} → ${d[d.length - 1].slice(0, 10)}` : '—');
   return `${ends(meta.datesA)} · ${ends(meta.datesB)}`;
 }
+// How many clear images each period was built from: the basis for how far to trust the result.
+function imageCount(meta) {
+  const n = (d) => d?.length ?? 0;
+  return t(`清晰影像 ${n(meta.datesA)} 張 / ${n(meta.datesB)} 張`, `${n(meta.datesA)} / ${n(meta.datesB)} clear images`);
+}
 let TOWNS = [], TOWN_STATS = {};
 const townsReady = Promise.all([
   fetch('data/towns-index.json').then((r) => r.json()).then((d) => { TOWNS = d; }),
@@ -609,7 +614,7 @@ async function showTown(tw) {
     state.hidden.clear();
     render();
     updateMosaic();
-    const msg = () => t(`${townName(tw)}中心 5 × 5 公里，預先算好的結果（影像 ${imageSpan(meta)}，${meta.computed} 計算）。框可以拖到別處：點地圖移動，再按「開始比對」。`,
+    const msg = () => t(`${townName(tw)}中心 5 × 5 公里，預先算好的結果（影像 ${imageSpan(meta)}，${imageCount(meta)}，${meta.computed} 計算）。框可以拖到別處：點地圖移動，再按「開始比對」。`,
       `${townName(tw)}: the 5 × 5 km box at its centre, precomputed (imagery ${imageSpan(meta)}, computed ${meta.computed}). Click the map to move the box, then “Run comparison”.`);
     const full = () => msg() + (meta.reliable === false ? ' ' + weakNote() : '');
     status(full(), meta.reliable === false, full);
