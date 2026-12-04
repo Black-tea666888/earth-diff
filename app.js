@@ -29,7 +29,7 @@ function drawBox(fit) {
   if (fit) map.fitBounds(box.getBounds(), { padding: [40, 40], maxZoom: 15 });
 }
 map.on('click', (e) => {
-  state.lat = e.latlng.lat; state.lon = e.latlng.lng; state.place = null; $('town').value = '';
+  state.lat = e.latlng.lat; state.lon = e.latlng.lng; state.place = null; $('town').value = ''; clearTownLine();
   clearPreset(); drawBox(false); clearOverlay();
 });
 
@@ -141,6 +141,7 @@ function applyPreset(i, run) {
     wrap.scrollLeft = card.offsetLeft - 4;
   }
   state.lat = p.lat; state.lon = p.lon; state.place = t(p.name, p.en); setSize(p.size); setMode(p.mode);
+  clearTownLine(); $('town').value = '';
   if (p.mode === 'year') { $('yA').value = p.a; $('yB').value = p.b; }
   else { [$('aS').value, $('aE').value] = p.a; [$('bS').value, $('bE').value] = p.b; }
   drawBox(true); clearOverlay();
@@ -229,12 +230,28 @@ $('town').addEventListener('change', () => {
   if (tw) openTown(tw);
 });
 
+// Outline of the chosen township, so it's clear which part of it the box covers.
+let townLine = null;
+function clearTownLine() { if (townLine) { map.removeLayer(townLine); townLine = null; } }
+async function drawTownLine(tw) {
+  clearTownLine();
+  try {
+    const all = await loadTowns();
+    const T = all.find((x) => String(x.code) === String(tw.c));
+    if (!T || state.place !== townName(tw)) return; // user moved on meanwhile
+    townLine = L.polygon(T.rings.map((r) => r.map(([x, y]) => [y, x])),
+      { color: '#facc15', weight: 2.5, fill: false, dashArray: '3 5', interactive: false }).addTo(map);
+    map.fitBounds(townLine.getBounds().extend(box.getBounds()), { padding: [24, 24], maxZoom: 14 });
+  } catch (e) { console.warn('boundary', e); }
+}
+
 function openTown(tw) {
   state.lat = tw.lat; state.lon = tw.lon; state.place = townName(tw);
   clearPreset(); setSize(TOWN_SIZE); setMode('year');
   $('yA').value = TOWN_A; $('yB').value = TOWN_B;
   $('county').value = tw.k; fillTowns(); $('town').value = String(tw.c);
   drawBox(true); clearOverlay();
+  drawTownLine(tw);
   showTown(tw);
 }
 
@@ -329,7 +346,7 @@ async function search() {
     state.lat = +hit.lat; state.lon = +hit.lon;
     clearPreset(); drawBox(true); clearOverlay();
     const short = hit.display_name.split(',').slice(0, 3).join(t('、', ', '));
-    state.place = q;
+    state.place = q; $('town').value = ''; clearTownLine();
     status(t(`已移到 ${short}。`, `Moved to ${short}.`));
   } catch {
     status(t('地點搜尋暫時無法使用，請直接在地圖上點選。', 'Place search is unavailable right now. Click the map instead.'), true);
