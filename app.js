@@ -295,6 +295,8 @@ function renderRank() {
     ? t(`以每個鄉鎮市區中心 5 × 5 公里的範圍比較 2018 和 2025 年（已完成 ${n} ／ ${TOWNS.length} 區）。點一下看衛星影像。`,
       `Compares 2018 and 2025 inside a 5 × 5 km box at each township's centre (${n} of ${TOWNS.length} done). Tap to see the imagery.`)
       + (weak ? t(` 有 ${weak} 區因無雲影像太少不列入排行。`, ` ${weak} townships with too few clear images are left out.`) : '')
+      + (kind !== 0 ? t(' 植被和水體的排行容易受潮汐、海藻、農作物輪作影響，參考就好；「新開發」最可靠。',
+        ' Vegetation and water rankings are easily skewed by tides, algae and crop rotation; “New construction” is the most reliable.') : '')
     : t('全台資料還在計算中，稍後再來看。', 'Nationwide results are still being computed. Check back soon.');
   const unit = t(' 公頃', ' ha');
   $('rankList').innerHTML = '';
