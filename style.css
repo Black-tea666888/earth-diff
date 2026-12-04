@@ -474,7 +474,7 @@ fieldset.group { min-width: 0; } /* fieldsets default to min-content width, whic
 @media (max-width: 860px) {
   .hero { position: relative; top: auto; left: auto; width: auto; border-radius: 0; box-shadow: none; backdrop-filter: none; padding: 14px 16px; }
   .map-pane { display: flex; flex-direction: column; }
-  #map { position: relative; inset: auto; min-height: 52vh; flex: none; height: 52vh; }
+  #map { position: relative; inset: auto; min-height: 58vh; flex: none; height: 58vh; }
 }
 
 /* ---------- night-orbit instrument styling ---------- */
