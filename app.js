@@ -19,12 +19,17 @@ const map = L.map('map', { zoomControl: false, attributionControl: false }).setV
 L.control.zoom({ position: 'bottomleft' }).addTo(map);
 // Zoomed out: a dark canvas so the township colours read like an instrument
 // display. Zoomed in: satellite imagery with place names.
+// Day and night follow the system setting; colours come from the CSS tokens.
+const darkScheme = matchMedia('(prefers-color-scheme: dark)');
+const cssVar = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const darkBase = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png', { maxZoom: 19, subdomains: 'abcd' });
+const lightBase = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png', { maxZoom: 19, subdomains: 'abcd' });
 const satBase = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18 });
 const placeNames = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18, opacity: 0.85 });
 function syncBase() {
   const sat = map.getZoom() >= 11;
-  for (const [layer, want] of [[satBase, sat], [placeNames, sat], [darkBase, !sat]]) {
+  const night = darkScheme.matches;
+  for (const [layer, want] of [[satBase, sat], [placeNames, sat], [darkBase, !sat && night], [lightBase, !sat && !night]]) {
     if (want && !map.hasLayer(layer)) layer.addTo(map);
     if (!want && map.hasLayer(layer)) map.removeLayer(layer);
   }
@@ -34,11 +39,17 @@ syncBase();
 
 // Faint latitude/longitude grid every half degree, shown zoomed out.
 const graticule = L.layerGroup();
-for (let lat = 21.5; lat <= 26.5; lat += 0.5) graticule.addLayer(L.polyline([[lat, 118], [lat, 122.5]], { color: '#7cc4ff', weight: 1, opacity: 0.12, interactive: false }));
-for (let lon = 118; lon <= 122.5; lon += 0.5) graticule.addLayer(L.polyline([[21.5, lon], [26.5, lon]], { color: '#7cc4ff', weight: 1, opacity: 0.12, interactive: false }));
+for (let lat = 21.5; lat <= 26.5; lat += 0.5) graticule.addLayer(L.polyline([[lat, 118], [lat, 122.5]], { color: cssVar('--scan'), weight: 1, opacity: 0.12, interactive: false }));
+for (let lon = 118; lon <= 122.5; lon += 0.5) graticule.addLayer(L.polyline([[21.5, lon], [26.5, lon]], { color: cssVar('--scan'), weight: 1, opacity: 0.12, interactive: false }));
 const syncGrid = () => { const z = map.getZoom() <= 10; if (z && !map.hasLayer(graticule)) graticule.addTo(map); if (!z && map.hasLayer(graticule)) map.removeLayer(graticule); };
 map.on('zoomend', syncGrid);
 syncGrid();
+darkScheme.addEventListener('change', () => {
+  syncBase();
+  graticule.eachLayer((l) => l.setStyle({ color: cssVar('--scan') }));
+  if (typeof restyle === 'function') restyle();
+  markers.forEach((m) => m.setStyle({ color: cssVar('--map-dot-line'), fillColor: cssVar('--map-dot') }));
+});
 const box = L.rectangle([[0, 0], [0, 0]], { color: '#ffffff', weight: 2, fill: false, dashArray: '6 4' }).addTo(map);
 let overlay = null;
 const wayback = createWayback(map, {
@@ -65,6 +76,7 @@ function moveBoxTo(latlng) {
   state.lat = latlng.lat; state.lon = latlng.lng; state.place = null; $('town').value = ''; clearTownLine();
   clearPreset(); drawBox(false); clearOverlay();
   status(t('框已移動，按「開始比對」計算這裡的變化（約 20–60 秒）。', 'Box moved. Press “Run comparison” to compute this spot (about 20–60 s).'));
+  showPane('custom');
 }
 map.on('click', (e) => (map.getZoom() >= 12 ? deepClick(e.latlng) : moveBoxTo(e.latlng)));
 // Cursor position readout (mouse only).
@@ -139,7 +151,7 @@ function renderPresets() {
     b.addEventListener('click', () => applyPreset(i, true));
     wrap.append(b);
     // Every place is also a dot on the map.
-    const m = L.circleMarker([p.lat, p.lon], { radius: 6, color: '#0c1923', weight: 2, fillColor: '#7cc4ff', fillOpacity: 0.95 })
+    const m = L.circleMarker([p.lat, p.lon], { radius: 6, color: cssVar('--map-dot-line'), weight: 2, fillColor: cssVar('--map-dot'), fillOpacity: 0.95 })
       .on('click', (e) => { L.DomEvent.stopPropagation(e); applyPreset(i, true); })
       .addTo(map);
     markers.push(m);
@@ -252,6 +264,21 @@ const townName = (tw) => `${tw.k}${tw.n}`;
 const counties = () => [...new Set(TOWNS.map((x) => x.k))];
 
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---------- panel tabs: explore / this place / compare anywhere ----------
+function showPane(id) {
+  document.querySelectorAll('.ptabs [role=tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.pane === id)));
+  document.querySelectorAll('.pane').forEach((p) => { p.hidden = p.dataset.pane !== id; });
+  $('paneEmpty').hidden = !!state.last;
+}
+document.querySelectorAll('.ptabs [role=tab]').forEach((b) => b.addEventListener('click', () => showPane(b.dataset.pane)));
+try {
+  if (!localStorage.getItem('earth-diff-coach')) $('coach').hidden = false;
+} catch { /* storage blocked */ }
+$('coachClose').addEventListener('click', () => {
+  $('coach').hidden = true;
+  try { localStorage.setItem('earth-diff-coach', '1'); } catch { /* ignore */ }
+});
 
 // ---------- county / township panel + colour-coded township map ----------
 const METRICS = [
@@ -427,7 +454,7 @@ function fillColor(v) {
   const step = breaks.filter((b) => Math.abs(v) >= b).length; // 0..5
   const base = m.id === 'green' ? (v >= 0 ? [22, 163, 74] : [180, 83, 9]) : m.color;
   // From the dark ground (low) to the full data colour (high).
-  const f = step === 0 ? 0.1 : 0.22 + step * 0.156, bg = [30, 52, 66];
+  const f = step === 0 ? 0.1 : 0.22 + step * 0.156, bg = cssVar('--map-low').split(',').map(Number);
   const mix = (c, b) => Math.round(b + (c - b) * f);
   return `rgb(${mix(base[0], bg[0])},${mix(base[1], bg[1])},${mix(base[2], bg[2])})`;
 }
@@ -438,7 +465,7 @@ function zoomOpacity() {
 function styleFor(f) {
   const tw = townByCode(f.properties.c), k = $('county').value;
   const other = k && tw && tw.k !== k;
-  return { color: '#4f7286', weight: 0.7, opacity: other ? 0.3 : 0.9,
+  return { color: cssVar('--map-line'), weight: 0.7, opacity: other ? 0.3 : 0.9,
     fillColor: fillColor(tw && reliable(tw) ? value(tw) : null),
     fillOpacity: zoomOpacity() * (other ? 0.35 : 1), bubblingMouseEvents: false };
 }
@@ -466,7 +493,7 @@ function hoverTown(c, fromList = false) {
   const tw = townByCode(c), layer = layerByCode.get(String(c));
   if (!tw) return;
   unhoverTown();
-  if (layer) { hovered = layer; layer.setStyle({ weight: 2.5, color: '#7cc4ff', opacity: 1 }); layer.bringToFront(); }
+  if (layer) { hovered = layer; layer.setStyle({ weight: 2.5, color: cssVar('--scan'), opacity: 1 }); layer.bringToFront(); }
   const st = stat(tw), card = hoverCard.getContainer(), m = metricNow();
   const ok = reliable(tw);
   const rank = ok ? TOWNS.filter(reliable).sort((a, b) => value(b, m) - value(a, m)).indexOf(tw) + 1 : 0;
@@ -570,6 +597,7 @@ async function showTown(tw) {
       change: { cls, areaHa: meta.areaHa, comparedFrac: meta.comparedFrac }, town: tw };
     state.hidden.clear();
     render();
+    updateMosaic();
     const msg = () => t(`${townName(tw)}中心 5 × 5 公里，預先算好的結果（${meta.computed}）。框可以拖到別處：點地圖移動，再按「開始比對」。`,
       `${townName(tw)}: the 5 × 5 km box at its centre, precomputed (${meta.computed}). Click the map to move the box, then “Run comparison”.`);
     const full = () => msg() + (meta.reliable === false ? ' ' + weakNote() : '');
@@ -649,7 +677,8 @@ function townCls(tw) {
 function updateMosaic() {
   const off = !mosaic.on || map.getZoom() < 11 || !TOWNS.length;
   const view = map.getBounds().pad(0.25);
-  const want = off ? [] : TOWNS.filter((tw) => TOWN_STATS[tw.c] && view.intersects(gridBounds(townGridOf(tw)))).slice(0, 40);
+  const cur = state.last?.town?.c; // the open result already draws its own layer
+  const want = off ? [] : TOWNS.filter((tw) => tw.c !== cur && TOWN_STATS[tw.c] && view.intersects(gridBounds(townGridOf(tw)))).slice(0, 40);
   const keep = new Set(want.map((tw) => tw.c));
   for (const [c, layers] of mosaic.shown) {
     if (!keep.has(c)) { layers.forEach((l) => mosaic.layer.removeLayer(l)); mosaic.shown.delete(c); }
@@ -933,7 +962,7 @@ $('q').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDe
 // `redo` (optional) rebuilds the message when the language changes.
 function status(msg, err = false, redo = null) {
   state.statusRedo = redo;
-  $('status').textContent = msg; $('status').classList.toggle('err', err);
+  for (const id of ['status', 'formStatus']) { $(id).textContent = msg; $(id).classList.toggle('err', err); }
 }
 
 $('form').addEventListener('submit', (e) => { e.preventDefault(); start(); });
@@ -943,6 +972,7 @@ async function start() {
   const P = periods();
   if (P.A[0] > P.A[1] || P.B[0] > P.B[1]) { status(t('開始日期要早於結束日期。', 'The start date must be before the end date.'), true); return; }
   if (P.A[1] >= P.B[0]) { status(t('「之前」的時段要早於「之後」。', 'The “before” period must end before the “after” period starts.'), true); return; }
+  showPane('result');
   state.ctrl?.abort();
   lapse.ctrl?.abort(); stopLapse(); $('lapse').hidden = true;
   const ctrl = new AbortController();
@@ -1025,6 +1055,7 @@ function render() {
   paint($('cB'), sharpened(rgbaB, grid.w, grid.h), grid);
   resetView();
   // New result: sweep the divider across once so the change reveals itself.
+  if (state.swept !== state.last) showPane('result');
   if (state.swept !== state.last && !reducedMotion()) {
     state.swept = state.last;
     const t0 = performance.now();
@@ -1510,7 +1541,7 @@ function refreshLabels() {
   labelMosaic(); renderHere();
   fillCounties();
   restyle();
-  if (state.statusRedo) $('status').textContent = state.statusRedo();
+  if (state.statusRedo) { const m = state.statusRedo(); $('status').textContent = m; $('formStatus').textContent = m; }
   if (!$('districts').hidden) renderDistricts();
   if (!$('lapse').hidden && state.last) {
     $('lapseTitle').textContent = lapseTitle(lapseYears());

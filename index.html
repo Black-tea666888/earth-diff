@@ -63,7 +63,22 @@
   </section>
 
   <aside class="panel">
-    <form id="form" class="controls" autocomplete="off">
+    <nav class="ptabs" role="tablist" aria-label="面板" data-en-aria="Panel">
+      <button type="button" role="tab" data-pane="explore" aria-selected="true" data-en="Explore Taiwan">探索全台</button>
+      <button type="button" role="tab" data-pane="result" aria-selected="false" data-en="This place">這裡的變化</button>
+      <button type="button" role="tab" data-pane="custom" aria-selected="false" data-en="Compare anywhere">自己選地點</button>
+    </nav>
+
+    <div class="pane" data-pane="explore" role="tabpanel">
+      <div class="coach" id="coach" hidden>
+        <p><b data-en="New here? Three ways in:">第一次來？三種玩法：</b></p>
+        <ol>
+          <li data-en="Move the mouse over the map, or tap a township, to see how much it changed.">滑鼠移到地圖上（手機點一下）看每一區變了多少</li>
+          <li data-en="Open a place and drag the white line to compare before and after.">打開一個地方，拖白線比較前後</li>
+          <li data-en="Press the tour button on the map to fly through the biggest changes.">按地圖上的導覽按鈕，自動飛過變化最多的地方</li>
+        </ol>
+        <button type="button" class="link" id="coachClose" data-en="Got it">知道了</button>
+      </div>
       <fieldset class="group">
         <legend data-en="Taiwan by county and township">全台縣市・鄉鎮市區</legend>
         <div class="towns">
@@ -77,6 +92,16 @@
       </fieldset>
 
       <fieldset class="group">
+        <legend data-en="Featured stories">精選案例</legend>
+        <div class="cats" id="cats" role="group" aria-label="分類" data-en-aria="Categories"></div>
+        <div class="presets" id="presets"></div>
+      </fieldset>
+    </div>
+
+    <form id="form" class="controls pane" data-pane="custom" role="tabpanel" autocomplete="off" hidden>
+      <p class="pane-intro" data-en="Pick any spot: search for a place or click the map, choose the area and the two times, then run the comparison. It takes about 20–60 seconds.">任何地方都能比：搜尋地名或點地圖，選範圍和兩個時間，再按「開始比對」，大約 20–60 秒。</p>
+
+      <fieldset class="group">
         <legend data-en="Or search for a place">或搜尋地點</legend>
         <div class="search">
           <input id="q" type="search" placeholder="例如：台中歌劇院、彰濱工業區" data-en-placeholder="e.g. Taichung Opera House, Changbin Industrial Park" aria-label="搜尋地點" data-en-aria="Search for a place">
@@ -85,11 +110,6 @@
         <p class="coords" id="coords"></p>
       </fieldset>
 
-      <fieldset class="group">
-        <legend data-en="Featured stories">精選案例</legend>
-        <div class="cats" id="cats" role="group" aria-label="分類" data-en-aria="Categories"></div>
-        <div class="presets" id="presets"></div>
-      </fieldset>
 
       <fieldset class="group">
         <legend data-en="Area">範圍</legend>
@@ -122,8 +142,12 @@
         <button type="submit" id="run" class="btn primary" data-en="Run comparison">開始比對</button>
         <button type="button" id="stop" class="btn ghost" hidden data-en="Stop">停止</button>
       </div>
-      <p class="status" id="status" role="status" aria-live="polite"></p>
+      <p class="status" id="formStatus" aria-live="polite"></p>
     </form>
+
+    <div class="pane" data-pane="result" role="tabpanel" hidden>
+      <p class="pane-empty" id="paneEmpty" data-en="Nothing open yet. Pick a township in “Explore Taiwan”, or click the map.">還沒打開任何地方。到「探索全台」選一區，或直接點地圖。</p>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
 
     <section class="result" id="result" hidden aria-label="比對結果" data-en-aria="Comparison result">
       <h2 class="r-title" id="rTitle"></h2>
@@ -204,6 +228,7 @@
       <p data-en="This is automatic interpretation, not official data. Shadows, thin cloud and large greenhouses can cause errors.">這是自動判讀，不是官方資料。陰影、薄雲和大型溫室可能造成誤判。</p>
       <p><a href="explain.html" data-en="Read the full explanation →">看完整原理說明 →</a></p>
     </details>
+    </div>
   </aside>
 </main>
 
