@@ -485,7 +485,8 @@ map.on('zoomend', () => choro && choro.setStyle(styleFor));
 const hoverCard = L.control({ position: 'topright' });
 hoverCard.onAdd = () => { const d = L.DomUtil.create('div', 'hover-card'); d.hidden = true; return d; };
 hoverCard.addTo(map);
-const legend = L.control({ position: 'bottomright' });
+// On phones the bottom-right corner is where southern Taiwan is, so the key goes top-left (empty sea there).
+const legend = L.control({ position: matchMedia('(max-width: 860px)').matches ? 'topleft' : 'bottomright' });
 legend.onAdd = () => L.DomUtil.create('div', 'choro-legend');
 legend.addTo(map);
 function renderLegend() {
