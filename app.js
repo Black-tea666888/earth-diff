@@ -22,8 +22,9 @@ L.control.zoom({ position: 'bottomleft' }).addTo(map);
 // Day and night follow the system setting; colours come from the CSS tokens.
 const darkScheme = matchMedia('(prefers-color-scheme: dark)');
 const cssVar = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-const darkBase = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png', { maxZoom: 19, subdomains: 'abcd' });
-const lightBase = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png', { maxZoom: 19, subdomains: 'abcd' });
+// Esri gray canvases: keyless, served by the same host as the satellite imagery.
+const darkBase = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 16 });
+const lightBase = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 16 });
 const satBase = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18 });
 const placeNames = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18, opacity: 0.85 });
 function syncBase() {
@@ -1683,6 +1684,45 @@ $('acctBtn').addEventListener('click', () => { renderAccount(); $('acct').showMo
 $('acctClose').addEventListener('click', () => $('acct').close());
 $('acct').addEventListener('click', (e) => { if (e.target === $('acct')) $('acct').close(); });
 $('histClear').addEventListener('click', () => account.clearHistory());
+
+// ---------- splash: the opening scene ----------
+function closeSplash(then) {
+  const sp = $('splash');
+  if (sp.hidden) { then?.(); return; }
+  try { sessionStorage.setItem('earth-diff-splash', '1'); } catch { /* ignore */ }
+  sp.classList.add('leaving');
+  setTimeout(() => { sp.hidden = true; sp.classList.remove('leaving'); map.invalidateSize(); then?.(); }, reducedMotion() ? 0 : 760);
+}
+{
+  const sp = $('splash');
+  let seen = false;
+  try { seen = !!sessionStorage.getItem('earth-diff-splash'); } catch { /* ignore */ }
+  // Deep links (shared results) skip the intro.
+  if (!seen && !location.hash) { sp.hidden = false; $('enterBtn').focus(); }
+  sp.addEventListener('pointermove', (e) => {
+    if (reducedMotion() || e.pointerType !== 'mouse') return;
+    const r = sp.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+    $('splashStage').style.setProperty('--rx', `${x * 16}deg`);
+    $('splashStage').style.setProperty('--ry', `${-y * 10}deg`);
+  });
+  $('enterBtn').addEventListener('click', () => closeSplash());
+  $('splashSkip').addEventListener('click', () => closeSplash());
+  $('enterTour').addEventListener('click', () => closeSplash(() => townsReady.then(startTour)));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !sp.hidden) closeSplash(); });
+  townsReady.then(() => {
+    const built = TOWNS.filter(reliable).reduce((a, tw) => a + stat(tw).h[0], 0);
+    if (built) $('splashBuilt').textContent = Math.round(built).toLocaleString();
+  });
+}
+// The headline card leans toward the cursor a little.
+$('hero').addEventListener('pointermove', (e) => {
+  if (reducedMotion() || e.pointerType !== 'mouse') return;
+  const r = e.currentTarget.getBoundingClientRect();
+  e.currentTarget.style.setProperty('--hy', `${((e.clientX - r.left) / r.width - 0.5) * 6}deg`);
+  e.currentTarget.style.setProperty('--hx', `${-((e.clientY - r.top) / r.height - 0.5) * 6}deg`);
+});
+$('hero').addEventListener('pointerleave', (e) => { e.currentTarget.style.setProperty('--hy', '0deg'); e.currentTarget.style.setProperty('--hx', '0deg'); });
 
 // ---------- boot ----------
 core.coreLang.lang = lang;
