@@ -236,27 +236,27 @@
   <p><span data-en="Sentinel-2 imagery © Copernicus/ESA, via Microsoft Planetary Computer">Sentinel-2 影像 © Copernicus／ESA，經 Microsoft Planetary Computer 提供</span><span data-en="Basemap © Esri">底圖 © Esri</span><span data-en="Place search © OpenStreetMap">地名搜尋 © OpenStreetMap</span><span><a href="explain.html" data-en="Explainer">原理說明</a></span></p>
 </footer>
 <section class="splash" id="splash" aria-label="Earth Diff 介紹" data-en-aria="About Earth Diff" hidden>
-  <div class="splash-sky" aria-hidden="true"></div>
   <div class="splash-copy">
-    <p class="splash-kicker" data-en="Sentinel-2 photographs Taiwan every five days">Sentinel-2 衛星，每 5 天拍一次台灣</p>
-    <h2 class="splash-title"><span data-en="Seven years.">七年，</span><span data-en="How much has Taiwan's ground changed?">台灣的地面改變了多少？</span></h2>
-    <p class="splash-sub" data-en="368 townships and every outlying island, 2018 to 2025: new factories, vanished farmland and drying reservoirs, mapped from orbit.">368 個鄉鎮市區、所有離島，2018 到 2025 年：新蓋的工廠、消失的農田、乾涸的水庫，從太空一眼看出來。</p>
+    <h2 class="splash-title"><span data-en="Since 2018,">2018 年以來，</span><span data-en="where has Taiwan changed?">台灣哪裡變了？</span></h2>
+    <p class="splash-sub" data-en="Earth Diff compares Sentinel-2 satellite images of every township in Taiwan, outlying islands included, and marks what was built, cleared, regrown or flooded.">Earth Diff 比對台灣每個鄉鎮市區（含離島）的 Sentinel-2 衛星影像，標出哪裡蓋了房子、整了地、長回植被或多了水面。</p>
+    <p class="splash-fact" id="splashFact"></p>
     <div class="splash-cta">
-      <button type="button" class="splash-go" id="enterBtn" data-en="Open the interactive map">進入互動地圖</button>
-      <button type="button" class="splash-ghost" id="enterTour" data-en="Watch the tour">直接看導覽</button>
+      <button type="button" class="splash-go" id="enterBtn" data-en="Open the map">進入地圖</button>
+      <button type="button" class="link splash-link" id="enterTour" data-en="Or start with a tour of the biggest changes">或先看變化最大的六個地方</button>
     </div>
-    <dl class="splash-stats">
-      <div><dt data-en="newly built since 2018">2018 年以來新開發</dt><dd><span id="splashBuilt">7,842</span><small data-en=" ha"> 公頃</small></dd></div>
-      <div><dt data-en="townships">鄉鎮市區</dt><dd>368</dd></div>
-      <div><dt data-en="outlying islands">離島</dt><dd>10</dd></div>
-    </dl>
   </div>
-  <div class="splash-stage" id="splashStage" aria-hidden="true">
-    <div class="orbit"><span class="sat"></span></div>
-    <figure class="card3d c1"><div class="card-in"><img src="media/splash-taoyuan.jpg" alt="" width="560" height="420"><figcaption><b data-en="Taoyuan Airport third runway">桃園機場第三跑道</b><span class="tag-red" data-en="+210 ha built">+210 公頃新開發</span></figcaption></div></figure>
-    <figure class="card3d c2"><div class="card-in"><img src="media/splash-tsmc-bs.jpg" alt="" width="560" height="420"><figcaption><b data-en="TSMC Baoshan 2 nm fab">台積電寶山 2 奈米廠</b><span class="tag-red" data-en="+72 ha cleared">+72 公頃整地</span></figcaption></div></figure>
-    <figure class="card3d c3"><div class="card-in"><img src="media/splash-sunmoon.jpg" alt="" width="560" height="420"><figcaption><b data-en="Sun Moon Lake, 2021 drought">日月潭 2021 大旱</b><span class="tag-violet" data-en="133 ha of lakebed exposed">133 公頃湖底露出</span></figcaption></div></figure>
-  </div>
+  <figure class="splash-fig">
+    <div class="splash-cmp" id="splashCmp">
+      <img id="spA" alt="" width="500" height="500">
+      <img id="spB" alt="" width="500" height="500">
+      <span class="sp-line" id="spLine"></span>
+      <span class="sp-tag l" data-en="2018">2018</span><span class="sp-tag r" data-en="2025">2025</span>
+    </div>
+    <figcaption>
+      <span id="spCap"></span>
+      <span class="sp-pick" id="spPick"></span>
+    </figcaption>
+  </figure>
   <button type="button" class="splash-skip" id="splashSkip" aria-label="關閉介紹" data-en-aria="Close intro">×</button>
 </section>
 

@@ -40,8 +40,8 @@ syncBase();
 
 // Faint latitude/longitude grid every half degree, shown zoomed out.
 const graticule = L.layerGroup();
-for (let lat = 21.5; lat <= 26.5; lat += 0.5) graticule.addLayer(L.polyline([[lat, 118], [lat, 122.5]], { color: cssVar('--scan'), weight: 1, opacity: 0.12, interactive: false }));
-for (let lon = 118; lon <= 122.5; lon += 0.5) graticule.addLayer(L.polyline([[21.5, lon], [26.5, lon]], { color: cssVar('--scan'), weight: 1, opacity: 0.12, interactive: false }));
+for (let lat = 21.5; lat <= 26.5; lat += 0.5) graticule.addLayer(L.polyline([[lat, 118], [lat, 122.5]], { color: cssVar('--scan'), weight: 1, opacity: 0.07, interactive: false }));
+for (let lon = 118; lon <= 122.5; lon += 0.5) graticule.addLayer(L.polyline([[21.5, lon], [26.5, lon]], { color: cssVar('--scan'), weight: 1, opacity: 0.07, interactive: false }));
 const syncGrid = () => { const z = map.getZoom() <= 10; if (z && !map.hasLayer(graticule)) graticule.addTo(map); if (!z && map.hasLayer(graticule)) map.removeLayer(graticule); };
 map.on('zoomend', syncGrid);
 syncGrid();
@@ -1540,6 +1540,7 @@ function refreshLabels() {
   renderAccount();
   wayback.labels();
   labelMosaic(); renderHere();
+  if (!$('splash').hidden) { splashShow(splashIdx); window.splashFact?.(); }
   fillCounties();
   restyle();
   if (state.statusRedo) { const m = state.statusRedo(); $('status').textContent = m; $('formStatus').textContent = m; }
@@ -1685,44 +1686,80 @@ $('acctClose').addEventListener('click', () => $('acct').close());
 $('acct').addEventListener('click', (e) => { if (e.target === $('acct')) $('acct').close(); });
 $('histClear').addEventListener('click', () => account.clearHistory());
 
-// ---------- splash: the opening scene ----------
+// ---------- opening: one real before/after the visitor can drag ----------
+const SPLASH = [
+  { id: 'taoyuan', zh: '桃園機場第三跑道', en: 'Taoyuan Airport third runway', capZh: '桃園機場第三跑道工地，2018 年和 2025 年。紅色是新開發。', capEn: 'Taoyuan Airport third runway site, 2018 and 2025. Red marks new construction.' },
+  { id: 'tsmc-bs', zh: '台積電寶山', en: 'TSMC Baoshan', capZh: '新竹寶山的山坡整地蓋晶圓廠，2020 年和 2025 年。', capEn: 'Hillside cleared for a chip fab in Baoshan, Hsinchu, 2020 and 2025.' },
+  { id: 'sunmoon', zh: '日月潭大旱', en: 'Sun Moon Lake drought', capZh: '日月潭 2020 年秋天和 2021 年春天大旱時，紫色是露出的湖底。', capEn: 'Sun Moon Lake in autumn 2020 and during the spring 2021 drought; violet is exposed lakebed.' },
+];
+let splashIdx = 0;
+function splashShow(i) {
+  splashIdx = i;
+  const s = SPLASH[i], p = PRESETS.find((x) => x.id === s.id);
+  $('spA').src = `cache/${s.id}/a.png`;
+  // The "after" image carries the change colours, drawn from the stored classes.
+  $('spB').src = `cache/${s.id}/b.png`;
+  (async () => {
+    try {
+      const grid = core.makeGrid(p.lat, p.lon, p.size);
+      const [b, cls] = await Promise.all([loadRgba(`cache/${s.id}/b.png`, grid),
+        fetch(`cache/${s.id}/cls.bin`).then((r) => r.arrayBuffer()).then((x) => new Uint8Array(x))]);
+      if (splashIdx !== i) return;
+      const ov = core.rgbaChange({ cls }, grid, 255), out = new Uint8ClampedArray(b);
+      for (let k = 0; k < out.length; k += 4) if (ov[k + 3]) out.set(ov.subarray(k, k + 4), k);
+      const c = document.createElement('canvas'); c.width = grid.w; c.height = grid.h;
+      c.getContext('2d').putImageData(new ImageData(out, grid.w, grid.h), 0, 0);
+      $('spB').src = c.toDataURL();
+    } catch { /* plain after image is fine */ }
+  })();
+  const yrs = p.mode === 'year' ? [p.a, p.b] : [p.a[0].slice(0, 4), p.b[0].slice(0, 4)];
+  document.querySelector('.sp-tag.l').textContent = yrs[0];
+  document.querySelector('.sp-tag.r').textContent = yrs[1];
+  $('spCap').textContent = t(s.capZh, s.capEn);
+  $('spPick').innerHTML = '';
+  SPLASH.forEach((x, j) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = t(x.zh, x.en); b.setAttribute('aria-pressed', String(j === i));
+    b.addEventListener('click', () => splashShow(j));
+    $('spPick').append(b);
+  });
+}
+function splashSplit(pct) {
+  $('spB').style.clipPath = `inset(0 0 0 ${pct}%)`;
+  $('spLine').style.left = `${pct}%`;
+}
 function closeSplash(then) {
   const sp = $('splash');
   if (sp.hidden) { then?.(); return; }
   try { sessionStorage.setItem('earth-diff-splash', '1'); } catch { /* ignore */ }
   sp.classList.add('leaving');
-  setTimeout(() => { sp.hidden = true; sp.classList.remove('leaving'); map.invalidateSize(); then?.(); }, reducedMotion() ? 0 : 760);
+  setTimeout(() => { sp.hidden = true; sp.classList.remove('leaving'); map.invalidateSize(); then?.(); }, reducedMotion() ? 0 : 300);
 }
 {
   const sp = $('splash');
   let seen = false;
   try { seen = !!sessionStorage.getItem('earth-diff-splash'); } catch { /* ignore */ }
-  // Deep links (shared results) skip the intro.
-  if (!seen && !location.hash) { sp.hidden = false; $('enterBtn').focus(); }
-  sp.addEventListener('pointermove', (e) => {
-    if (reducedMotion() || e.pointerType !== 'mouse') return;
-    const r = sp.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
-    $('splashStage').style.setProperty('--rx', `${x * 16}deg`);
-    $('splashStage').style.setProperty('--ry', `${-y * 10}deg`);
-  });
+  // Shared links go straight to their result.
+  if (!seen && !location.hash) { sp.hidden = false; splashShow(0); }
+  const cmp = $('splashCmp');
+  let drag = false;
+  const at = (e) => { const r = cmp.getBoundingClientRect(); splashSplit(Math.min(100, Math.max(0, ((e.clientX - r.left) / r.width) * 100))); };
+  cmp.addEventListener('pointerdown', (e) => { drag = true; cmp.setPointerCapture(e.pointerId); at(e); });
+  cmp.addEventListener('pointermove', (e) => { if (drag || e.pointerType === 'mouse') at(e); });
+  cmp.addEventListener('pointerup', () => { drag = false; });
   $('enterBtn').addEventListener('click', () => closeSplash());
   $('splashSkip').addEventListener('click', () => closeSplash());
   $('enterTour').addEventListener('click', () => closeSplash(() => townsReady.then(startTour)));
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !sp.hidden) closeSplash(); });
-  townsReady.then(() => {
-    const built = TOWNS.filter(reliable).reduce((a, tw) => a + stat(tw).h[0], 0);
-    if (built) $('splashBuilt').textContent = Math.round(built).toLocaleString();
-  });
+  window.splashFact = () => {
+    const ok = TOWNS.filter(reliable);
+    const built = ok.reduce((a, tw) => a + stat(tw).h[0], 0);
+    const top = ok.slice().sort((a, b) => stat(b).h[0] - stat(a).h[0])[0];
+    $('splashFact').innerHTML = t(`在 ${TOWNS.length} 個鄉鎮市區公所周邊的範圍裡，2018 到 2025 年間約有 <b>${Math.round(built).toLocaleString()} 公頃</b>從綠地變成建地或裸地，最多的是${esc(townName(top))}。`,
+      `Around the ${TOWNS.length} township offices, about <b>${Math.round(built).toLocaleString()} ha</b> turned from green land into buildings or bare ground between 2018 and 2025, most of all in ${esc(townName(top))}.`);
+  };
+  townsReady.then(() => window.splashFact());
 }
-// The headline card leans toward the cursor a little.
-$('hero').addEventListener('pointermove', (e) => {
-  if (reducedMotion() || e.pointerType !== 'mouse') return;
-  const r = e.currentTarget.getBoundingClientRect();
-  e.currentTarget.style.setProperty('--hy', `${((e.clientX - r.left) / r.width - 0.5) * 6}deg`);
-  e.currentTarget.style.setProperty('--hx', `${-((e.clientY - r.top) / r.height - 0.5) * 6}deg`);
-});
-$('hero').addEventListener('pointerleave', (e) => { e.currentTarget.style.setProperty('--hy', '0deg'); e.currentTarget.style.setProperty('--hx', '0deg'); });
 
 // ---------- boot ----------
 core.coreLang.lang = lang;
