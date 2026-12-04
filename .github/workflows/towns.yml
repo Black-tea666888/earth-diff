@@ -1,0 +1,67 @@
+name: Precompute townships
+
+# Computes the 2018 → 2025 comparison for every township (5 km box at its
+# centre) in parallel, one job per county, then commits cache/towns and
+# data/town-stats.json. Run by hand: Actions → Precompute townships.
+on:
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Recompute towns that already have results
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: towns
+  cancel-in-progress: false
+
+jobs:
+  compute:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        county: ["金門縣", "宜蘭縣", "花蓮縣", "基隆市", "新北市", "臺北市", "臺東縣", "屏東縣", "雲林縣", "苗栗縣", "新竹縣", "臺中市", "嘉義市", "嘉義縣", "高雄市", "連江縣", "南投縣", "澎湖縣", "新竹市", "臺南市", "桃園市", "彰化縣"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: node tools/precompute-towns.mjs "${{ matrix.county }}" ${{ inputs.force && '--force' || '' }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: towns-${{ strategy.job-index }}
+          path: cache/towns
+          if-no-files-found: ignore
+          retention-days: 3
+
+  commit:
+    needs: compute
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: towns-*
+          path: cache/towns
+          merge-multiple: true
+      - run: node tools/town-stats.mjs
+      - name: Commit results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add cache/towns data/town-stats.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Update precomputed township results"
+          git pull --rebase
+          git push
