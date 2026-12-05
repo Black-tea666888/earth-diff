@@ -33,6 +33,7 @@
     <input id="addr" placeholder="例如：花蓮縣秀林鄉…" autocomplete="street-address" required>
     <button id="go">查詢</button>
   </form>
+  <div id="watchBox"></div>
   <div id="out"></div>
   <canvas id="cv" width="1080" height="1080"></canvas>
 </main>
@@ -78,10 +79,12 @@
       <div class="row">
         <a href="${link}"><button>看地圖上的前後變化</button></a>
         <button class="ghost" id="card">存成分享圖片</button>
+        <button class="ghost" id="watch">加入我的地點</button>
       </div>
       <div class="note">分享圖片會存到你的裝置，可以直接貼到社群。</div>
     </div>`;
     $('card').onclick = () => makeCard(tw, built, loss, gain, link);
+    $('watch').onclick = () => { watch(tw); $('watch').textContent = '已加入'; renderWatch(); };
   }
 
   function makeCard(tw, built, loss, gain, link) {
@@ -107,6 +110,28 @@
       a.href = URL.createObjectURL(blob); a.download = `earth-diff-${tw.n}.png`; a.click();
     }, 'image/png');
   }
+
+  const KEY = 'earth-diff-watch';
+  const watched = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } };
+  const watch = (tw) => {
+    const list = watched().filter((x) => x.c !== tw.c);
+    list.unshift({ c: tw.c, k: tw.k, n: tw.n, lat: tw.lat, lon: tw.lon });
+    localStorage.setItem(KEY, JSON.stringify(list.slice(0, 20)));
+  };
+  // Stored only in this browser. Shows what the latest satellite screening found for each place.
+  const renderWatch = () => {
+    const list = watched();
+    if (!list.length) { $('watchBox').innerHTML = ''; return; }
+    const alerts = (window.__alerts && window.__alerts.items) || [];
+    $('watchBox').innerHTML = `<div class="card"><p class="big">我關注的地點</p>` + list.map((w) => {
+      const hit = alerts.find((a) => String(a.c) === String(w.c));
+      const s = stats && stats[String(w.c)];
+      const msg = hit ? `<b>有新變化</b>：新裸露地 ${hit.haBare} 公頃，植被減少 ${hit.haLoss} 公頃` : '最近一次篩選沒有標示';
+      return `<div class="row" style="justify-content:space-between;margin:10px 0"><span><b>${esc(w.k)}${esc(w.n)}</b><br><span class="note">${msg}</span></span><a href="index.html#${[w.lat.toFixed(4), w.lon.toFixed(4), 5, 'year', 2018, 2025].join(',')}">看地圖</a></div>`;
+    }).join('') + `<div class="note">這份清單只存在這台裝置的瀏覽器裡，不會上傳。</div></div>`;
+  };
+  loadData().catch(() => {});
+  fetch('data/alerts.json', { cache: 'no-cache' }).then((r) => r.json()).then((d) => { window.__alerts = d; renderWatch(); }).catch(() => renderWatch());
 
   $('f').addEventListener('submit', async (e) => {
     e.preventDefault();
