@@ -1510,6 +1510,9 @@ $('swipe').addEventListener('input', (e) => setSwipe(+e.target.value));
   window.addEventListener('load', () => map.invalidateSize({ pan: false }));
   // Returning with the back button can restore a stale map; reload for a clean view.
   window.addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
+  // iPhone Safari can still pan the page sideways by a few pixels, which shifts the header and cuts off the edges.
+  // The page has no sideways scroll, so pull any sideways offset back to zero.
+  window.addEventListener('scroll', () => { if (window.scrollX) window.scrollTo(0, window.scrollY); }, { passive: true });
 }
 
 // ---------- share / download ----------
