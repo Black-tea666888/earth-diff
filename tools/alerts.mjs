@@ -47,7 +47,9 @@ for (const t of targets) {
     const ch = core.detectChange(a, b, grid);
     const haBare = ch.areaHa[1] || 0, haLoss = ch.areaHa[2] || 0, total = haBare + haLoss;
     console.log(`${t.k}${t.n} bare ${haBare.toFixed(1)} ha, loss ${haLoss.toFixed(1)} ha`);
-    if (total >= THRESH_HA && a.reliable && b.reliable) {
+    // A 120-day window cannot give three seasons, so require several clear dates on both sides instead.
+    const enough = a.dates.length >= 2 && b.dates.length >= 2;
+    if (total >= THRESH_HA && enough) {
       items.push({
         c: t.c, k: t.k, n: t.n, en: t.en, lat: t.lat, lon: t.lon,
         haBare: +haBare.toFixed(1), haLoss: +haLoss.toFixed(1),
