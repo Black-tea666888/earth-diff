@@ -1,1 +1,20 @@
-{"generated":null,"items":[],"note":"尚未執行第一次篩選。"}
+{
+  "generated": "2026-12-05T08:15:17.702Z",
+  "windowB": {
+    "start": "2026-08-07",
+    "end": "2026-12-05"
+  },
+  "windowA": {
+    "start": "2025-08-07",
+    "end": "2025-12-05"
+  },
+  "thresholdHa": 8,
+  "counties": [
+    "花蓮縣",
+    "南投縣"
+  ],
+  "checked": 26,
+  "failed": 0,
+  "note": "衛星初篩結果，不是確認的災害。請以現場查證及主管機關公告為準。",
+  "items": []
+}
