@@ -219,7 +219,12 @@ export async function createGlobe(host, { outline, hiRes = false, onStatus, redu
       const p = Math.min(1, (now - dive.t0) / dive.ms), e = p < 0.5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2;
       camera.position.lerpVectors(dive.from, dive.to, e);
       camera.lookAt(0, 0, 0);
-      if (p >= 1) { const cb = dive.done; dive = null; cb?.(); }
+      if (dive.veil) {
+        // Clouds roll in around 20% of the way down and are gone by 90%.
+        const c = Math.min(1, Math.max(0, (p - 0.2) / 0.7));
+        dive.veil.style.opacity = String(Math.sin(Math.PI * c) * 0.92);
+      }
+      if (p >= 1) { const cb = dive.done; dive.veil?.remove(); dive = null; cb?.(); }
     } else {
       // After a few idle seconds, drift back to Taiwan.
       if (now - lastTouch > 6000 && !idleBack) idleBack = { from: camera.position.clone(), t0: now };
@@ -240,7 +245,10 @@ export async function createGlobe(host, { outline, hiRes = false, onStatus, redu
     // Fly down to a place (Taiwan by default), then call done.
     dive(done, target = TW) {
       controls.enabled = false;
-      dive = { from: camera.position.clone(), to: vec(target.lat, target.lon, 1.22), t0: performance.now(), ms: reduced ? 1 : 1300, done };
+      // A slower descent with a cloud layer that passes over the view and clears before the map opens.
+      const veil = reduced ? null : document.createElement('div');
+      if (veil) { veil.className = 'dive-veil'; document.body.appendChild(veil); }
+      dive = { from: camera.position.clone(), to: vec(target.lat, target.lon, 1.22), t0: performance.now(), ms: reduced ? 1 : 3400, done, veil };
     },
     dispose() {
       running = false; ro.disconnect(); controls.dispose();
