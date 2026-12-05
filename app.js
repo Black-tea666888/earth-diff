@@ -83,7 +83,16 @@ function moveBoxTo(latlng) {
   status(t('框已移動，按「開始比對」計算這裡的變化（約 20–60 秒）。', 'Box moved. Press “Run comparison” to compute this spot (about 20–60 s).'));
   showPane('custom');
 }
-map.on('click', (e) => (map.getZoom() >= 12 ? deepClick(e.latlng) : moveBoxTo(e.latlng)));
+// A ripple at the tap, so the press is seen even when it lands on the sea or a box.
+function ripple(containerPoint) {
+  const r = L.DomUtil.create('div', 'map-ripple', map.getContainer());
+  r.style.left = `${containerPoint.x}px`; r.style.top = `${containerPoint.y}px`;
+  r.addEventListener('animationend', () => r.remove());
+}
+map.on('click', (e) => {
+  ripple(e.containerPoint);
+  map.getZoom() >= 12 ? deepClick(e.latlng) : moveBoxTo(e.latlng);
+});
 // Cursor position readout (mouse only).
 const readout = L.DomUtil.create('div', 'readout', map.getContainer());
 readout.hidden = true;
