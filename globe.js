@@ -237,10 +237,10 @@ export async function createGlobe(host, { outline, hiRes = false, onStatus, redu
   requestAnimationFrame(frame);
 
   return {
-    // Fly down to Taiwan, then call done.
-    dive(done) {
+    // Fly down to a place (Taiwan by default), then call done.
+    dive(done, target = TW) {
       controls.enabled = false;
-      dive = { from: camera.position.clone(), to: vec(TW.lat, TW.lon, 1.22), t0: performance.now(), ms: reduced ? 1 : 1300, done };
+      dive = { from: camera.position.clone(), to: vec(target.lat, target.lon, 1.22), t0: performance.now(), ms: reduced ? 1 : 1300, done };
     },
     dispose() {
       running = false; ro.disconnect(); controls.dispose();

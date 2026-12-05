@@ -2003,13 +2003,15 @@ function openSplash() {
   brand.addEventListener('click', openSplash);
   brand.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openSplash(); } });
 }
-function closeSplash(then) {
+// Where the opening globe dives to for each region.
+const DIVE_TO = { tw: { lat: 23.7, lon: 121.0 }, hk: { lat: 22.32, lon: 114.17 } };
+function closeSplash(then, region = 'tw') {
   const sp = $('splash');
   if (sp.hidden) { then?.(); return; }
   if (globe && !reducedMotion() && !sp.dataset.diving) {
     // Fly down to Taiwan first, then open the map.
     sp.dataset.diving = '1';
-    globe.dive(() => { delete sp.dataset.diving; const g = globe; globe = null; closeSplash(then); setTimeout(() => g.dispose(), 400); });
+    globe.dive(() => { delete sp.dataset.diving; const g = globe; globe = null; closeSplash(then); setTimeout(() => g.dispose(), 400); }, DIVE_TO[region]);
     return;
   }
   try { sessionStorage.setItem('earth-diff-splash', '1'); } catch { /* ignore */ }
@@ -2034,9 +2036,12 @@ function closeSplash(then) {
   cmp.addEventListener('pointerdown', (e) => { drag = true; cmp.setPointerCapture(e.pointerId); at(e); });
   cmp.addEventListener('pointermove', (e) => { if (drag || e.pointerType === 'mouse') at(e); });
   cmp.addEventListener('pointerup', () => { drag = false; });
-  $('enterBtn').addEventListener('click', () => closeSplash());
+  // Each region button zooms the globe to that place, then opens the map with the region chosen.
+  for (const b of [$('enterBtn'), $('enterHk')]) {
+    b.addEventListener('click', () => { const r = b.dataset.region; closeSplash(() => switchRegion(r), r); });
+  }
   $('splashSkip').addEventListener('click', () => closeSplash());
-  $('enterTour').addEventListener('click', () => closeSplash(() => townsReady.then(startTour)));
+  $('enterTour').addEventListener('click', () => closeSplash(() => Promise.resolve(switchRegion('tw')).then(startTour), 'tw'));
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !sp.hidden) closeSplash(); });
   window.splashFact = () => {
     if (!TOWNS.length) { $('splashFact').textContent = t('先選台灣或香港，再看各地的變化。', 'Pick Taiwan or Hong Kong to see where the land changed.'); return; }
