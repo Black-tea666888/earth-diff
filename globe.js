@@ -101,30 +101,37 @@ export async function createGlobe(host, { outline, hiRes = false, onStatus, redu
   ring.computeLineDistances();
   scene.add(ring);
 
-  // Swath painted on the ground behind the satellite, fading with distance.
+  // The swath: a curtain of light from the ground up to just above it, fading with distance behind the satellite.
   const side = new THREE.Vector3().crossVectors(P, along).normalize(); // perpendicular to the track
-  const segs = 512, swathPos = [], swathT = [], idx = [];
+  const segs = 512, swathPos = [], swathT = [], swathH = [], idx = [];
+  const TOP = 0.035; // how far the curtain rises above the surface
   for (let i = 0; i <= segs; i++) {
     const th = (i / segs) * Math.PI * 2;
     const c = at(th, 1);
-    const s = side.clone(); // side direction is constant for a great circle
-    for (const sgn of [-1, 1]) {
-      const v = c.clone().multiplyScalar(Math.cos(HALF_SWATH)).add(s.clone().multiplyScalar(sgn * Math.sin(HALF_SWATH))).multiplyScalar(1.002);
-      swathPos.push(v.x, v.y, v.z); swathT.push(th);
+    for (const h of [0, 1]) {
+      for (const sgn of [-1, 1]) {
+        const v = c.clone().multiplyScalar(Math.cos(HALF_SWATH)).add(side.clone().multiplyScalar(sgn * Math.sin(HALF_SWATH)));
+        v.normalize().multiplyScalar(1.002 + h * TOP);
+        swathPos.push(v.x, v.y, v.z); swathT.push(th); swathH.push(h);
+      }
     }
-    if (i < segs) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    if (i < segs) {
+      const a = i * 4, e = a + 4; // a: ground -, a+1: ground +, a+2: top -, a+3: top +
+      idx.push(a, e, a + 2, a + 2, e, e + 2, a + 1, a + 3, e + 1, a + 3, e + 3, e + 1, a + 2, e + 2, a + 3, a + 3, e + 2, e + 3);
+    }
   }
   const swathGeo = new THREE.BufferGeometry();
   swathGeo.setAttribute('position', new THREE.Float32BufferAttribute(swathPos, 3));
   swathGeo.setAttribute('th', new THREE.Float32BufferAttribute(swathT, 1));
+  swathGeo.setAttribute('hh', new THREE.Float32BufferAttribute(swathH, 1));
   swathGeo.setIndex(idx);
   const swathMat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide,
     uniforms: { now: { value: 0 } },
-    vertexShader: 'attribute float th; varying float vTh; void main(){ vTh = th; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
-    fragmentShader: `uniform float now; varying float vTh;
+    vertexShader: 'attribute float th; attribute float hh; varying float vTh; varying float vH; void main(){ vTh = th; vH = hh; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+    fragmentShader: `uniform float now; varying float vTh; varying float vH;
       void main(){ float d = mod(now - vTh + 6.2831853, 6.2831853); if (d > 2.2) discard;
-        float a = (1.0 - d / 2.2); gl_FragColor = vec4(0.55, 0.82, 1.0, 0.32 * a * a); }`,
+        float a = (1.0 - d / 2.2); float rise = 1.0 - 0.75 * vH; gl_FragColor = vec4(0.55, 0.82, 1.0, 0.36 * a * a * rise); }`,
   });
   scene.add(new THREE.Mesh(swathGeo, swathMat));
   // Point the telescope at the ground and lay the wings across the track.
