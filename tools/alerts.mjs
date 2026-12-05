@@ -9,7 +9,8 @@ import * as core from '../core.js';
 const here = path.dirname(new URL(import.meta.url).pathname);
 const root = path.join(here, '..');
 const towns = JSON.parse(fs.readFileSync(path.join(root, 'data', 'towns-index.json'), 'utf8'));
-const counties = process.argv.slice(2);
+// `all` means every township in Taiwan (for the weekly ranking).
+const counties = process.argv[2] === 'all' ? [...new Set(towns.map((t) => t.k))] : process.argv.slice(2);
 if (!counties.length && !process.env.ALERT_POINT) { console.error('usage: node tools/alerts.mjs 花蓮縣 南投縣'); process.exit(1); }
 // Flag a township when new bare ground + vegetation loss covers at least this many hectares.
 const THRESH_HA = Number(process.env.ALERT_HA || 8);
@@ -57,7 +58,7 @@ for (const t of targets) {
     console.log(`${t.k}${t.n} bare ${haBare.toFixed(1)} ha, loss ${haLoss.toFixed(1)} ha`);
     // A 120-day window cannot give three seasons, so require several clear dates on both sides instead.
     const enough = a.dates.length >= 2 && b.dates.length >= 2;
-    all.push({ k: t.k, n: t.n, haBare: +haBare.toFixed(1), haLoss: +haLoss.toFixed(1), datesA: a.dates.length, datesB: b.dates.length });
+    all.push({ c: t.c, k: t.k, n: t.n, lat: t.lat, lon: t.lon, haBare: +haBare.toFixed(1), haLoss: +haLoss.toFixed(1), haGain: +(ch.areaHa[3] || 0).toFixed(1), datesA: a.dates.length, datesB: b.dates.length });
     if (total >= THRESH_HA && enough) {
       items.push({
         c: t.c, k: t.k, n: t.n, en: t.en, lat: t.lat, lon: t.lon,

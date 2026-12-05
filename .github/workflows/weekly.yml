@@ -1,0 +1,35 @@
+name: Weekly change ranking (all townships)
+
+# Once a week: screens every township (last 120 days vs a year earlier) and
+# writes data/weekly.json for the ranking page.
+on:
+  schedule:
+    - cron: "41 2 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: weekly
+  cancel-in-progress: false
+
+jobs:
+  rank:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: node tools/alerts.mjs all
+        env:
+          ALERT_OUT: data/weekly.json
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/weekly.json
+          git diff --cached --quiet || git commit -m "Update weekly change ranking"
+          git push
