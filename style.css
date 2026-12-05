@@ -945,4 +945,7 @@ html { touch-action: manipulation; }
 @media (prefers-reduced-motion: reduce) { .mix-bar i { animation: none; } }
 
 /* Phones: the map does not take one-finger drags, so the page scrolls over it. */
-@media (pointer: coarse) { #map { touch-action: pan-x pan-y; } }
+@media (pointer: coarse) { #map { touch-action: pan-y; } }
+
+/* Never scroll sideways on a phone (a sideways swipe used to slide the whole page). */
+html, body { overflow-x: clip; }

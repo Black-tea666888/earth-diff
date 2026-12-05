@@ -254,7 +254,6 @@ async function showCached(i) {
       fetch(`${base}cls.bin`).then((x) => x.arrayBuffer()).then((b) => new Uint8Array(b)),
     ]);
     const P = periods();
-    writeHash(P);
     state.last = { rgbaA, rgbaB, datesA: meta.datesA, datesB: meta.datesB, grid, P,
       change: { cls, areaHa: meta.areaHa, comparedFrac: meta.comparedFrac },
       cache: { base, frames: meta.frames } };
@@ -733,7 +732,6 @@ async function showTown(tw) {
     const cls = new Uint8Array(grid.w * grid.h);
     for (let i = 0; i < cls.length; i++) cls[i] = Math.min(5, Math.round(clsPx[i * 4] / 40));
     const P = periods();
-    writeHash(P);
     state.last = { rgbaA, rgbaB, datesA: meta.datesA, datesB: meta.datesB, grid, P,
       change: { cls, areaHa: meta.areaHa, comparedFrac: meta.comparedFrac }, town: tw };
     state.hidden.clear();
@@ -1191,7 +1189,6 @@ async function start() {
   state.ctrl = ctrl;
   const grid = core.makeGrid(state.lat, state.lon, state.size);
   $('run').disabled = true; $('stop').hidden = false;
-  writeHash(P);
   const prog = { A: '', B: '' };
   const side = (k) => (k === 'A' ? t('之前', 'Before') : t('之後', 'After'));
   const show = () => status(`${side('A')}：${prog.A || t('等待中', 'waiting')}\n${side('B')}：${prog.B || t('等待中', 'waiting')}`);
@@ -1528,6 +1525,8 @@ function readHash() {
   return true;
 }
 $('share').addEventListener('click', async () => {
+  // The address only carries a place when someone asks to share it, so a normal visit always opens the default view.
+  if (state.last?.P) writeHash(state.last.P);
   try { await navigator.clipboard.writeText(location.href); status(t('已複製分享連結。', 'Share link copied.')); }
   catch { status(t(`複製失敗，請手動複製網址：${location.href}`, `Copy failed. Please copy the address manually: ${location.href}`), true); }
 });
