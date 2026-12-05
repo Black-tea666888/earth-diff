@@ -2107,8 +2107,8 @@ function closeSplash(then, region = 'tw') {
   const sp = $('splash');
   let seen = false;
   try { seen = !!sessionStorage.getItem('earth-diff-splash'); } catch { /* ignore */ }
-  // Shared links go straight to their result.
-  if (!seen && !location.hash) { sp.hidden = false; splashShow(0); startGlobe(); }
+  // Always open on the globe first, even for shared links: the linked place loads underneath and shows once the intro closes.
+  if (!seen) { sp.hidden = false; splashShow(0); startGlobe(); }
   const cmp = $('splashCmp');
   let drag = false;
   const at = (e) => { const r = cmp.getBoundingClientRect(); splashSplit(Math.min(100, Math.max(0, ((e.clientX - r.left) / r.width) * 100))); };
