@@ -162,10 +162,12 @@ export async function createGlobe(host, { outline, hiRes = false, onStatus, redu
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enablePan = false;
   controls.enableDamping = true;
-  controls.dampingFactor = 0.08;
+  controls.dampingFactor = 0.06;
   controls.minDistance = 1.35;
   controls.maxDistance = 6;
-  controls.rotateSpeed = 0.5;
+  controls.rotateSpeed = 0.28; // slower, easier to steer on a phone
+  // iPhone Safari can still scroll the page under a drag; stop the page scrolling while the finger is on the globe.
+  renderer.domElement.addEventListener('touchmove', (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
   controls.zoomSpeed = 0.6;
   let lastTouch = performance.now();
   controls.addEventListener('start', () => { lastTouch = performance.now(); idleBack = null; });
