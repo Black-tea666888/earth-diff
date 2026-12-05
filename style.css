@@ -582,6 +582,19 @@ input, select, textarea { color-scheme: inherit; }
 }
 .ptabs button[aria-selected="true"] { color: var(--ink); font-weight: 700; border-bottom-color: var(--scan); }
 .ptabs button:hover { color: var(--ink); }
+
+/* ---------- tactile feedback: every control answers a press, a hover or a keypress ---------- */
+button, .preset, .cat, .isle, .rank-list button, .town-list button, .ptabs button, .place-open, .zoom-btns button {
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.12s ease, filter 0.15s ease;
+}
+button:active, .preset:active, .cat:active, .isle:active, .rank-list button:active, .town-list button:active {
+  transform: scale(0.97);
+}
+:focus-visible { outline: 2px solid var(--scan); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  button, .preset, .cat, .isle, .rank-list button, .town-list button, .ptabs button, .place-open, .zoom-btns button { transition: none; }
+  button:active, .preset:active, .cat:active, .isle:active, .rank-list button:active, .town-list button:active { transform: none; }
+}
 .pane[hidden] { display: none; }
 .pane-intro, .pane-empty { font-size: 14px; color: var(--ink-2); line-height: 1.6; margin-bottom: 12px; }
 .pane-empty { padding: 28px 8px; text-align: center; }
