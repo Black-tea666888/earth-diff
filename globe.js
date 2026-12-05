@@ -32,7 +32,7 @@ export function sunVector(d) {
   return vec(decl, (12 - h) * 15, 1).normalize();                  // noon UTC is over longitude 0
 }
 
-export async function createGlobe(host, { outline, hiRes = false, onStatus, reduced = false } = {}) {
+export async function createGlobe(host, { outline, hiRes = false, onStatus, reduced = false, regionAt = null, onPick = null } = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -168,6 +168,26 @@ export async function createGlobe(host, { outline, hiRes = false, onStatus, redu
   controls.rotateSpeed = 0.28; // slower, easier to steer on a phone
   // iPhone Safari can still scroll the page under a drag; stop the page scrolling while the finger is on the globe.
   renderer.domElement.addEventListener('touchmove', (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+  // Tapping Taiwan or Hong Kong on the globe picks that region. A drag to turn the globe is not a tap.
+  const el = renderer.domElement, ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  let down = null;
+  const regionUnder = (e) => {
+    if (!regionAt || dive) return null;
+    const r = el.getBoundingClientRect();
+    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const hit = ray.intersectObject(earth, false)[0];
+    return hit ? regionAt(toLatLon(hit.point)) : null;
+  };
+  el.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+  el.addEventListener('pointermove', (e) => { if (!e.buttons) el.style.cursor = regionUnder(e) ? 'pointer' : ''; });
+  el.addEventListener('pointerup', (e) => {
+    const d = down; down = null;
+    if (!d || !onPick || dive) return;
+    if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6 || performance.now() - d.t > 500) return;
+    const key = regionUnder(e);
+    if (key) onPick(key);
+  });
   controls.zoomSpeed = 0.6;
 
   function resize() {

@@ -2046,6 +2046,10 @@ async function startGlobe() {
     $('splash').classList.add('has-globe');
     globe = await createGlobe($('globe'), {
       outline, reduced: reducedMotion(), hiRes: matchMedia('(min-width: 1100px)').matches,
+      // Tapping Taiwan or Hong Kong on the globe opens that region, same as the Explore button.
+      regionAt: ({ lat, lon }) => (lat > 21.8 && lat < 25.4 && lon > 119.9 && lon < 122.1 ? 'tw'
+        : lat > 22.1 && lat < 22.6 && lon > 113.8 && lon < 114.5 ? 'hk' : null),
+      onPick: (r) => { $('enterBtn').dataset.region = r; closeSplash(() => switchRegion(r), r); },
       onStatus: ({ lat, lon, over }) => {
         if ($('splash').hidden) return;
         const el = $('globeStatus');
