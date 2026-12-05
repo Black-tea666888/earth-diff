@@ -70,7 +70,7 @@ const out = {
   thresholdHa: THRESH_HA,
   counties,
   checked: targets.length, failed,
-  note: '衛星初篩結果，不是確認的災害。請以現場查證及主管機關公告為準。',
+  note: '衛星初篩結果，不是確認的災害。演算法尚未用已知山崩案例驗證，請以現場查證及主管機關公告為準。',
   items,
   all,
 };
