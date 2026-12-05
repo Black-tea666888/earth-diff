@@ -2175,6 +2175,9 @@ async function switchRegion(code) {
   if (!code || code === REGION) return;
   stopTour();
   REGION = code;
+  // The user's choice wins over a result loaded from a shared link in another region.
+  if (state.last) { state.last = null; $('result').hidden = true; clearOverlay(); clearTownLine(); }
+  if (location.hash) history.replaceState(null, '', location.pathname + location.search);
   await loadRegion(code);
   clearGate();
   syncPresets();
