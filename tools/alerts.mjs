@@ -18,8 +18,11 @@ const WINDOW_DAYS = 120;
 const day = (d) => d.toISOString().slice(0, 10);
 const addDays = (d, n) => new Date(d.getTime() + n * 864e5);
 const now = new Date();
-const B = { start: day(addDays(now, -WINDOW_DAYS)), end: day(now) };
-const A = { start: day(addDays(now, -WINDOW_DAYS - 365)), end: day(addDays(now, -365)) };
+// Optional fixed windows (for validating against a known event): ALERT_A=start,end ALERT_B=start,end ALERT_OUT=file
+const fixed = (v) => (v ? v.split(',') : null);
+const B = fixed(process.env.ALERT_B) ? { start: fixed(process.env.ALERT_B)[0], end: fixed(process.env.ALERT_B)[1] } : { start: day(addDays(now, -WINDOW_DAYS)), end: day(now) };
+const A = fixed(process.env.ALERT_A) ? { start: fixed(process.env.ALERT_A)[0], end: fixed(process.env.ALERT_A)[1] } : { start: day(addDays(now, -WINDOW_DAYS - 365)), end: day(addDays(now, -365)) };
+const OUT = process.env.ALERT_OUT || path.join(root, 'data', 'alerts.json');
 
 const rawFetch = globalThis.fetch;
 globalThis.fetch = async (url, opt) => {
@@ -38,6 +41,7 @@ async function composite(grid, w) {
 
 const targets = towns.filter((t) => counties.includes(t.k));
 const items = [];
+const all = [];
 let failed = 0;
 for (const t of targets) {
   try {
@@ -49,6 +53,7 @@ for (const t of targets) {
     console.log(`${t.k}${t.n} bare ${haBare.toFixed(1)} ha, loss ${haLoss.toFixed(1)} ha`);
     // A 120-day window cannot give three seasons, so require several clear dates on both sides instead.
     const enough = a.dates.length >= 2 && b.dates.length >= 2;
+    all.push({ k: t.k, n: t.n, haBare: +haBare.toFixed(1), haLoss: +haLoss.toFixed(1), datesA: a.dates.length, datesB: b.dates.length });
     if (total >= THRESH_HA && enough) {
       items.push({
         c: t.c, k: t.k, n: t.n, en: t.en, lat: t.lat, lon: t.lon,
@@ -67,6 +72,7 @@ const out = {
   checked: targets.length, failed,
   note: '衛星初篩結果，不是確認的災害。請以現場查證及主管機關公告為準。',
   items,
+  all,
 };
-fs.writeFileSync(path.join(root, 'data', 'alerts.json'), JSON.stringify(out, null, 2) + '\n');
+fs.writeFileSync(OUT, JSON.stringify(out, null, 2) + '\n');
 console.log(`${items.length} flagged of ${targets.length}`);

@@ -1,0 +1,47 @@
+name: Validate screening against a known event
+
+# Run by hand: compares two fixed windows (for example before and after the
+# 2024-04-03 Hualien earthquake) and prints every township's numbers in the log.
+on:
+  workflow_dispatch:
+    inputs:
+      a_window:
+        description: "Earlier window, start,end (YYYY-MM-DD,YYYY-MM-DD)"
+        required: true
+        default: "2023-10-01,2024-03-31"
+      b_window:
+        description: "Later window, start,end"
+        required: true
+        default: "2024-04-10,2024-09-30"
+      counties:
+        description: "Counties, space separated"
+        required: true
+        default: "花蓮縣"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Run both windows
+        env:
+          ALERT_A: ${{ inputs.a_window }}
+          ALERT_B: ${{ inputs.b_window }}
+          ALERT_OUT: out/validate.json
+          ALERT_HA: "0"
+        run: |
+          mkdir -p out
+          node tools/alerts.mjs ${{ inputs.counties }}
+          node -e "const d=require('./out/validate.json');console.log(JSON.stringify(d.all,null,0))"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: validate
+          path: out/validate.json
