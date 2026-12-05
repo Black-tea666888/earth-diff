@@ -1250,8 +1250,12 @@ function sharpened(rgba, w, h, k = 0.7) {
 function changeRgba() {
   const { change, grid } = state.last;
   const rgba = core.rgbaChange(change, grid, 235);
-  if (state.hidden.size) {
-    for (let i = 0; i < change.cls.length; i++) if (state.hidden.has(change.cls[i])) rgba[i * 4 + 3] = 0;
+  const solo = state.solo;
+  if (state.hidden.size || solo != null) {
+    for (let i = 0; i < change.cls.length; i++) {
+      const c = change.cls[i];
+      if (solo != null ? c !== solo : state.hidden.has(c)) rgba[i * 4 + 3] = 0;
+    }
   }
   return rgba;
 }
@@ -1281,26 +1285,43 @@ function render() {
   $('rTitle').textContent = t(`${state.size} × ${state.size} 公里，${P.labA} 對比 ${P.labB}`,
     `${state.size} × ${state.size} km, ${P.labA} vs ${P.labB}`);
 
-  const max = Math.max(...change.areaHa.slice(1), 0.01);
+  // Change breakdown: one stacked bar of how the changed area splits, then a tile per kind of change.
   const ul = $('legend');
   ul.innerHTML = '';
-  core.CLASSES.forEach((c, k) => {
-    if (!c) return;
+  const kinds = core.CLASSES.map((c, k) => (c ? { c, k, ha: change.areaHa[k], col: `rgb(${c.color.join(',')})` } : null)).filter(Boolean);
+  const sumHa = kinds.reduce((a, x) => a + x.ha, 0) || 0.01;
+  const boxHa = (grid.w * grid.h * grid.pixelM ** 2) / 1e4;
+  const head = document.createElement('li');
+  head.className = 'mix-head';
+  head.innerHTML = `<div class="mix-total"><b>${fmtHa(sumHa)}</b><span>${t(`有變化，佔範圍 ${(100 * sumHa / boxHa).toFixed(1)}%`, `changed, ${(100 * sumHa / boxHa).toFixed(1)}% of the box`)}</span></div>
+    <div class="mix-bar" aria-hidden="true">${kinds.map((x) => `<i data-k="${x.k}" style="flex-grow:${Math.max(x.ha, sumHa * 0.004)};background:${x.col}"></i>`).join('')}</div>`;
+  ul.append(head);
+  const solo = (k) => { state.solo = k; repaintChange(); };
+  kinds.forEach(({ c, k, ha, col }) => {
     const li = document.createElement('li');
-    const col = `rgb(${c.color.join(',')})`;
-    li.innerHTML = `<button type="button" aria-pressed="true" title="${t('點一下隱藏或顯示', 'Click to hide or show')}">
-      <span class="sw" style="background:${col}"></span><span class="nm">${t(c.label, c.en)}</span>
-      <span class="ha">${fmtHa(change.areaHa[k])}</span></button>
-      <span class="meter"><i style="width:${(100 * change.areaHa[k]) / max}%;background:${col}"></i></span>`;
-    li.querySelector('button').addEventListener('click', (e) => {
+    li.className = 'mix-tile' + (state.hidden.has(k) ? ' off' : '');
+    li.style.setProperty('--c', col);
+    const full = t(c.label, c.en), short = full.split(/[（(]/)[0].trim(), note = full.slice(short.length).replace(/^[（(]|[）)]$/g, '');
+    li.innerHTML = `<button type="button" aria-pressed="${!state.hidden.has(k)}" title="${esc(full)} · ${t('點一下隱藏或顯示', 'Click to hide or show')}">
+      <span class="nm">${esc(short)}</span>${note ? `<small>${esc(note)}</small>` : ''}
+      <b class="ha" data-count="${ha}">${fmtHa(ha)}</b>
+      <span class="share">${(100 * ha / sumHa).toFixed(0)}%</span></button>`;
+    const btn = li.querySelector('button');
+    btn.addEventListener('click', () => {
       const off = !state.hidden.has(k);
       off ? state.hidden.add(k) : state.hidden.delete(k);
       li.classList.toggle('off', off);
-      e.currentTarget.setAttribute('aria-pressed', String(!off));
+      ul.querySelector(`.mix-bar i[data-k="${k}"]`)?.classList.toggle('off', off);
+      btn.setAttribute('aria-pressed', String(!off));
       repaintChange();
     });
+    if (!TOUCH) {
+      btn.addEventListener('mouseenter', () => { solo(k); ul.classList.add('soloing'); li.classList.add('solo'); });
+      btn.addEventListener('mouseleave', () => { solo(null); ul.classList.remove('soloing'); li.classList.remove('solo'); });
+    }
     ul.append(li);
   });
+  countUp(ul, fmtHa);
 
   const totalHa = (grid.w * grid.h * grid.pixelM ** 2) / 1e4;
   const changedHa = change.areaHa.slice(1).reduce((a, b) => a + b, 0);

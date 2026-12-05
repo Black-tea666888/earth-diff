@@ -894,3 +894,52 @@ button:active, .preset:active, .cat:active, .isle:active, .rank-list button:acti
 .towns.single { grid-template-columns: 1fr; }
 /* Phones: no double-tap page zoom; the map zooms only with two fingers. */
 html { touch-action: manipulation; }
+
+/* ---------- change breakdown: composition bar + tiles ---------- */
+.legend { grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+.legend li.mix-head { grid-column: 1 / -1; display: block; padding: 2px 0 6px; }
+.mix-total { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.mix-total b { font-size: 28px; line-height: 1.1; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.mix-total span { font-size: 13px; color: var(--ink-2); }
+.mix-bar { display: flex; gap: 2px; height: 12px; margin-top: 10px; border-radius: 6px; overflow: hidden; background: var(--rule); }
+.mix-bar i { flex-basis: 0; min-width: 3px; transform-origin: left; animation: bar-grow 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both; transition: opacity 0.2s, flex-grow 0.3s; }
+.mix-bar i.off { opacity: 0.15; }
+.legend li.mix-tile { display: block; }
+.legend .mix-tile button {
+  all: unset; box-sizing: border-box; display: grid; grid-template-columns: 1fr auto; align-content: start; gap: 2px 8px;
+  width: 100%; height: 100%; padding: 11px 12px 12px; cursor: pointer; border-radius: 12px;
+  border: 1px solid var(--rule); background: var(--surface); position: relative; overflow: hidden;
+  transition: transform 0.12s ease, border-color 0.2s, box-shadow 0.2s, opacity 0.2s;
+}
+.legend .mix-tile button::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--c); }
+.legend .mix-tile button::after {
+  content: ""; position: absolute; right: -30px; top: -30px; width: 90px; height: 90px; border-radius: 50%;
+  background: var(--c); opacity: 0.1; filter: blur(14px); pointer-events: none;
+}
+.legend .mix-tile button:hover { border-color: var(--c); box-shadow: 0 0 0 1px var(--c), 0 6px 18px -8px var(--c); }
+.legend .mix-tile button:active { transform: scale(0.97); }
+.legend .mix-tile button:focus-visible { outline: 2px solid var(--scan); outline-offset: 2px; }
+.mix-tile .nm { grid-column: 1 / -1; font-size: 13px; font-weight: 600; line-height: 1.3; padding: 0; display: flex; align-items: center; gap: 6px; }
+.mix-tile .nm::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); flex: none; }
+.mix-tile small { grid-column: 1 / -1; font-size: 11.5px; color: var(--ink-2); line-height: 1.35; }
+.mix-tile .ha { font-family: var(--sans); font-size: 20px; font-weight: 800; margin-top: 6px; font-variant-numeric: tabular-nums; align-self: end; }
+.mix-tile .share { align-self: end; margin-bottom: 3px; font-size: 12px; font-weight: 700; color: var(--c); font-variant-numeric: tabular-nums; }
+.legend li.mix-tile.off button { opacity: 0.38; border-style: dashed; }
+.legend li.mix-tile.off .ha { text-decoration: line-through; }
+.legend.soloing li.mix-tile:not(.solo) button { opacity: 0.45; }
+@media (max-width: 360px) { .legend { grid-template-columns: 1fr; } }
+
+/* The two result checkboxes become switches. */
+.toggles .toggle { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.toggles .toggle input {
+  -webkit-appearance: none; appearance: none; flex: none; margin: 0; width: 34px; height: 20px; border-radius: 999px;
+  background: var(--rule); position: relative; cursor: pointer; transition: background 0.2s;
+}
+.toggles .toggle input::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); transition: transform 0.2s cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+.toggles .toggle input:checked { background: var(--scan); }
+.toggles .toggle input:checked::after { transform: translateX(14px); }
+.toggles .toggle input:focus-visible { outline: 2px solid var(--scan); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .mix-bar i { animation: none; } }
