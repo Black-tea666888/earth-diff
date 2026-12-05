@@ -101,6 +101,13 @@ export async function createGlobe(host, { outline, hiRes = false, onStatus, redu
   ring.computeLineDistances();
   scene.add(ring);
 
+  // A ring that pulses on the ground under the satellite while it is over Taiwan.
+  const pulseMat = new THREE.MeshBasicMaterial({ color: 0x7cc4ff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
+  const pulse = new THREE.Mesh(new THREE.RingGeometry(0.018, 0.024, 64), pulseMat);
+  pulse.position.copy(P).multiplyScalar(1.004);
+  pulse.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), P);
+  scene.add(pulse);
+
   // The swath: a curtain of light from the ground up to just above it, fading with distance behind the satellite.
   const side = new THREE.Vector3().crossVectors(P, along).normalize(); // perpendicular to the track
   const segs = 512, swathPos = [], swathT = [], swathH = [], idx = [];
@@ -263,6 +270,10 @@ export async function createGlobe(host, { outline, hiRes = false, onStatus, redu
     const was = overTw;
     overTw = d < 0.06;
     twMat.opacity = 0.35 + 0.6 * Math.max(0, 1 - d / 0.12);
+    // While over Taiwan, the ring on the ground expands and fades, once every 1.2 seconds.
+    const beat = (now / 1200) % 1;
+    pulse.scale.setScalar(1 + beat * 2.2);
+    pulseMat.opacity = overTw ? 0.9 * (1 - beat) : 0;
     if (onStatus && (Math.round(now / 250) !== Math.round((now - dt * 1000) / 250) || was !== overTw)) {
       onStatus({ ...toLatLon(g), over: overTw });
     }
