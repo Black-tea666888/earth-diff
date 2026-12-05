@@ -2057,6 +2057,12 @@ function closeSplash(then, region = 'tw') {
   $('enterBtn').addEventListener('click', () => { const r = $('enterBtn').dataset.region; closeSplash(() => switchRegion(r), r); });
   $('regionSlider').addEventListener('scroll', syncRegionPick, { passive: true });
   window.addEventListener('resize', syncRegionPick);
+  // The intro grid leans toward the pointer (CSS variables --mx / --my), so the background responds to touch and mouse.
+  $('splash').addEventListener('pointermove', (e) => {
+    const el = $('splash');
+    el.style.setProperty('--mx', (e.clientX / innerWidth * 2 - 1).toFixed(3));
+    el.style.setProperty('--my', (e.clientY / innerHeight * 2 - 1).toFixed(3));
+  }, { passive: true });
   $('splashSkip').addEventListener('click', () => closeSplash());
   $('enterTour').addEventListener('click', () => closeSplash(() => Promise.resolve(switchRegion('tw')).then(startTour), 'tw'));
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !sp.hidden) closeSplash(); });
