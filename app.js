@@ -860,29 +860,93 @@ function renderHero() {
     say += t(`。統計 ${ok.length} 個鄉鎮市區公所周邊 5 × 5 公里。`, `, across ${ok.length} townships (5 × 5 km around each office).`);
   }
   $('heroSay').textContent = say;
-  $('tourBtn').textContent = tour.on ? t('停止導覽', 'Stop tour') : t(`播放${k ? k : '全台'}變化最多的 6 個地方`, `Tour the 6 biggest changes${k ? ` in ${k}` : ''}`);
+  const n = $('tourCount').value;
+  $('tourBtn').textContent = tour.on ? t('停止導覽', 'Stop tour') : t(`播放${k ? k : '全台'}變化最多的 ${n} 個地方`, `Tour the ${n} biggest changes${k ? ` in ${k}` : ''}`);
   $('randomBtn').textContent = t('隨機看一區', 'Surprise me');
 }
 
-const tour = { on: false, i: 0, list: [], timer: 0 };
+// Guided tour, played like a video: play/pause, previous/next, a progress bar for the
+// current stop, and the user chooses how many stops and how long each one stays.
+const tour = { on: false, paused: false, i: 0, list: [], timer: 0, left: 0, at: 0, dwell: 7000, prog: 0 };
 function startTour() {
   const k = $('county').value, m = metricNow();
-  tour.list = TOWNS.filter((tw) => reliable(tw) && (!k || tw.k === k)).sort((a, b) => value(b, m) - value(a, m)).slice(0, 6);
+  const n = +$('tourCount').value;
+  tour.list = TOWNS.filter((tw) => reliable(tw) && (!k || tw.k === k)).sort((a, b) => value(b, m) - value(a, m)).slice(0, n);
   if (!tour.list.length) return;
-  tour.on = true; tour.i = 0; tourStep();
+  tour.on = true; tour.paused = false; tour.i = 0; tour.dwell = +$('tourDwell').value;
+  tour.prog = setInterval(updateTourBar, 100);
+  tourStep();
 }
 function tourStep() {
   if (!tour.on) return;
   if (tour.i >= tour.list.length) { stopTour(); return; }
   openTown(tour.list[tour.i], false);
   renderHero();
-  tour.timer = setTimeout(() => { tour.i++; tourStep(); }, 7000);
+  tour.left = tour.dwell;
+  if (!tour.paused) scheduleStop();
+  updateTourBar();
+}
+function scheduleStop() {
+  clearTimeout(tour.timer);
+  tour.at = Date.now();
+  tour.timer = setTimeout(() => { tour.i++; tourStep(); }, tour.left);
+}
+function pauseTour() {
+  if (!tour.on || tour.paused) return;
+  tour.paused = true;
+  clearTimeout(tour.timer);
+  tour.left -= Date.now() - tour.at; // keep the time left in this stop
+  updateTourBar(); renderHero();
+}
+function resumeTour() {
+  if (!tour.on || !tour.paused) return;
+  tour.paused = false;
+  scheduleStop();
+  updateTourBar(); renderHero();
+}
+function jumpTour(d) {
+  if (!tour.on) return;
+  clearTimeout(tour.timer);
+  tour.i = Math.max(0, Math.min(tour.list.length - 1, tour.i + d));
+  tourStep();
 }
 function stopTour() {
   if (!tour.on) return;
-  tour.on = false; clearTimeout(tour.timer); renderHero();
+  tour.on = false; tour.paused = false; clearTimeout(tour.timer); clearInterval(tour.prog);
+  renderHero(); updateTourBar();
+}
+// Progress of the current stop, 0 to 1.
+function tourFraction() {
+  if (!tour.on) return 0;
+  const left = tour.paused ? tour.left : tour.left - (Date.now() - tour.at);
+  return Math.min(1, Math.max(0, 1 - left / tour.dwell));
+}
+function updateTourBar() {
+  const on = tour.on;
+  $('tourFill').style.width = `${on ? tourFraction() * 100 : 0}%`;
+  $('tourPlay').textContent = on && !tour.paused ? '❚❚' : '▶';
+  $('tourPlay').setAttribute('aria-label', on && !tour.paused ? t('暫停', 'Pause') : t('播放', 'Play'));
+  $('tourPrev').disabled = !on || tour.i === 0;
+  $('tourNext').disabled = !on;
+  $('tourCountLbl').textContent = t('站數', 'Stops');
+  $('tourDwellLbl').textContent = t('每站秒數', 'Seconds per stop');
+  $('tourCount').disabled = on; // the list is fixed once a tour starts; seconds can change live
+  $('tourBar').classList.toggle('on', on);
 }
 $('tourBtn').addEventListener('click', () => (tour.on ? stopTour() : startTour()));
+$('tourPlay').addEventListener('click', () => {
+  if (!tour.on) startTour(); else if (tour.paused) resumeTour(); else pauseTour();
+});
+$('tourPrev').addEventListener('click', () => jumpTour(-1));
+$('tourNext').addEventListener('click', () => jumpTour(1));
+$('tourDwell').addEventListener('change', (e) => { tour.dwell = +e.target.value; });
+$('tourCount').addEventListener('change', () => renderHero());
+// Space pauses or resumes the tour, unless the user is typing or using a control.
+document.addEventListener('keydown', (e) => {
+  if (!tour.on || e.code !== 'Space' || e.target.closest('input, select, textarea, button, a')) return;
+  e.preventDefault();
+  tour.paused ? resumeTour() : pauseTour();
+});
 $('randomBtn').addEventListener('click', () => {
   stopTour();
   const k = $('county').value, m = metricNow();
@@ -1918,3 +1982,4 @@ townsReady.then(() => {
 
 // Start the live clock once the page is ready.
 startClock();
+updateTourBar();
