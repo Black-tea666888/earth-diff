@@ -753,6 +753,11 @@ button:active, .preset:active, .cat:active, .isle:active, .rank-list button:acti
 .region-slider { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 8px 0 4px; }
 .region-slider::-webkit-scrollbar { display: none; }
 .region-slide { flex: 0 0 100%; scroll-snap-align: center; padding: 6px 0; display: grid; gap: 2px; }
+.region-demo { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--r-sm); background: var(--surface); }
+.region-demo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.region-demo img.later { animation: region-cross 4.8s ease-in-out infinite; }
+@keyframes region-cross { 0%, 35% { opacity: 0; } 50%, 85% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .region-demo img.later { animation: none; opacity: 1; } }
 .region-slide b { font-size: 22px; }
 .region-slide span { color: var(--ink-2); font-size: 14px; }
 .region-dots { display: flex; gap: 6px; margin: 2px 0 10px; }
