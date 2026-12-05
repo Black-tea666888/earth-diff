@@ -386,6 +386,9 @@ function fillCounties() {
   $('metric').disabled = !REGION;
   $('tourBtn').disabled = !REGION;
   $('randomBtn').disabled = !REGION;
+  // Hide the tour controls until a region is chosen (no empty buttons on the gate).
+  $('tourBar').style.display = REGION ? '' : 'none';
+  $('tourBtn').parentElement.style.display = REGION ? '' : 'none';
   for (const k of counties()) sel.add(new Option(t(k, COUNTY_EN[k] || k), k));
   sel.value = keep;
   const ms = $('metric'), mk = ms.value || 'built';

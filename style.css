@@ -756,6 +756,27 @@ button:active, .preset:active, .cat:active, .isle:active, .rank-list button:acti
 .tour-bar .csel-btn { width: 100%; height: auto; min-width: 84px; border-radius: var(--r-sm); font: inherit; font-size: 13px; }
 .tour-bar .csel-list button { width: 100%; height: auto; border-radius: 4px; font-size: 14px; }
 
+/* Tour controls on the dark hero: one height, one fill, one accent. */
+.hero .tour-bar { gap: 8px; margin-top: 12px; color: #b8c7c1; }
+.hero .tour-bar button,
+.hero .tour-bar .csel-btn {
+  height: 36px; padding: 0 12px; border: 1px solid rgba(238, 243, 239, 0.22); border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06); color: #eef3ef; font: 600 14px/1 var(--sans); cursor: pointer;
+}
+.hero .tour-bar button { width: 36px; padding: 0; border-radius: 50%; font-size: 16px; }
+.hero .tour-bar button:hover, .hero .tour-bar .csel-btn:hover { border-color: rgba(124, 196, 255, 0.6); }
+.hero .tour-bar button#tourPlay { width: 40px; height: 40px; background: var(--scan); border-color: var(--scan); color: var(--on-scan); }
+.hero .tour-bar button:disabled, .hero .tour-bar .csel-btn:disabled { opacity: 0.4; }
+.hero .tour-prog { flex: 1 1 0; height: 4px; min-width: 60px; background: rgba(255, 255, 255, 0.14); }
+.hero .tour-prog i { background: var(--scan); }
+.hero .tour-set { flex: 1 1 42%; min-width: 0; gap: 8px; font-size: 13px; }
+.hero .tour-set .csel { flex: 1 1 auto; min-width: 72px; }
+.hero .tour-bar .csel-btn { width: 100%; min-width: 0; font-weight: 500; }
+.hero .tour-bar .csel-btn::after { border-color: #b8c7c1; }
+.hero .tour-bar .csel-list { background: #14262f; border-color: rgba(238, 243, 239, 0.22); }
+.hero .tour-bar .csel-list button { height: auto; color: #eef3ef; }
+.hero .tour-bar .csel-list button[aria-selected="true"] { color: #7cc4ff; }
+
 /* Region strip on the intro: swipe sideways to choose Taiwan or Hong Kong. */
 .region-slider { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 8px 0 4px; }
 .region-slider::-webkit-scrollbar { display: none; }
