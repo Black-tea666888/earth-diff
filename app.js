@@ -1997,3 +1997,69 @@ townsReady.then(() => {
 // Start the live clock once the page is ready.
 startClock();
 updateTourBar();
+
+// ---------- the site's own drop-down menus ----------
+// Native <select> pickers look different on every phone and computer and cannot be styled
+// on iPhone. Each one keeps its hidden <select> (so the rest of the code and its change events
+// still work) and gets a button plus a list drawn in the site's own style.
+function enhanceSelect(sel) {
+  if (sel.dataset.custom || sel.closest('.csel')) return;
+  sel.dataset.custom = '1';
+  sel.classList.add('native-hidden');
+  const wrap = document.createElement('div');
+  wrap.className = 'csel';
+  const btn = document.createElement('button');
+  btn.type = 'button'; btn.className = 'csel-btn'; btn.setAttribute('aria-haspopup', 'listbox'); btn.setAttribute('aria-expanded', 'false');
+  const list = document.createElement('div');
+  list.className = 'csel-list'; list.setAttribute('role', 'listbox'); list.hidden = true;
+  sel.before(wrap); wrap.append(btn, list, sel);
+
+  const render = () => {
+    const cur = sel.selectedOptions[0];
+    btn.textContent = cur ? cur.text : '';
+    btn.disabled = sel.disabled;
+    list.replaceChildren(...[...sel.options].map((o) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.setAttribute('role', 'option'); b.dataset.v = o.value;
+      b.setAttribute('aria-selected', String(o.selected)); b.disabled = o.disabled;
+      b.textContent = o.text;
+      return b;
+    }));
+  };
+  const close = () => { list.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
+  const open = () => {
+    document.querySelectorAll('.csel-list:not([hidden])').forEach((l) => { if (l !== list) l.hidden = true; });
+    list.hidden = false; btn.setAttribute('aria-expanded', 'true');
+    list.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
+  };
+  btn.addEventListener('click', () => (list.hidden ? open() : close()));
+  list.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-v]');
+    if (!b || b.disabled) return;
+    sel.value = b.dataset.v;
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+    close(); render(); btn.focus();
+  });
+  btn.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  list.addEventListener('keydown', (e) => { if (e.key === 'Escape') { close(); btn.focus(); } });
+  document.addEventListener('pointerdown', (e) => { if (!wrap.contains(e.target)) close(); });
+
+  // Code sets .value directly; keep the drawn button in step with it.
+  const desc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+  Object.defineProperty(sel, 'value', {
+    configurable: true,
+    get() { return desc.get.call(this); },
+    set(v) { desc.set.call(this, v); render(); },
+  });
+  new MutationObserver(render).observe(sel, { childList: true, attributes: true, attributeFilter: ['disabled'] });
+  render();
+}
+document.querySelectorAll('select').forEach(enhanceSelect);
+// Selects created later (for example the time-machine date pickers) get the same treatment.
+new MutationObserver((muts) => {
+  for (const m of muts) for (const n of m.addedNodes) {
+    if (n.nodeType !== 1) continue;
+    if (n.matches?.('select')) enhanceSelect(n);
+    n.querySelectorAll?.('select').forEach(enhanceSelect);
+  }
+}).observe(document.body, { childList: true, subtree: true });
