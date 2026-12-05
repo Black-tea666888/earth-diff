@@ -965,3 +965,32 @@ html, body { overflow-x: hidden; overflow-x: clip; max-width: 100%; }
 .map-enter { animation: map-in 0.6s ease-out; }
 @keyframes map-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .map-enter { animation: none; } }
+
+/* Loading sheet over the map while a region's data arrives. */
+#map.map-busy::after {
+  content: attr(data-busy-label); position: absolute; inset: 0; z-index: 800; pointer-events: none;
+  display: flex; align-items: flex-end; justify-content: center; padding-bottom: 18%;
+  font-size: 14px; color: var(--ink); letter-spacing: 0.02em;
+  background: linear-gradient(180deg, transparent 0%, rgba(238, 243, 247, 0.55) 100%);
+  animation: map-busy-in 0.2s ease-out;
+}
+#map.map-busy::before {
+  content: ""; position: absolute; left: 0; right: 0; height: 40%; top: 0; z-index: 801; pointer-events: none;
+  background: linear-gradient(180deg, transparent, rgba(124, 196, 255, 0.28), transparent);
+  animation: map-busy-scan 1.6s linear infinite;
+}
+@keyframes map-busy-scan { from { transform: translateY(-100%); } to { transform: translateY(250%); } }
+@keyframes map-busy-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { #map.map-busy::before { animation: none; display: none; } }
+
+/* Ranking and township lists: the row you point at slides in and gets an accent bar. */
+.rank-list button, .town-list button { position: relative; transition: padding-left 0.2s ease, background-color 0.2s ease; }
+.rank-list button::before, .town-list button::before {
+  content: ""; position: absolute; left: 0; top: 18%; bottom: 18%; width: 3px; border-radius: 2px;
+  background: var(--scan); transform: scaleY(0); transition: transform 0.2s ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .rank-list button:hover, .town-list button:hover { padding-left: 12px; background-color: rgba(124, 196, 255, 0.08); }
+  .rank-list button:hover::before, .town-list button:hover::before { transform: scaleY(1); }
+}
+@media (prefers-reduced-motion: reduce) { .rank-list button, .town-list button, .rank-list button::before, .town-list button::before { transition: none; } }

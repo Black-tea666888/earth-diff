@@ -2192,8 +2192,18 @@ function syncPresets() {
   $('presets').style.display = tw ? '' : 'none';
   $('cats').style.display = tw ? '' : 'none';
 }
+// While a region's townships and stats load, the map shows a scanning sheet instead of a blank or half-coloured map.
+function mapBusy(on, label = '') {
+  const m = $('map');
+  m.classList.toggle('map-busy', on);
+  if (label) m.dataset.busyLabel = label;
+}
 async function switchRegion(code) {
   if (!code || code === REGION) return;
+  mapBusy(true, t('載入鄉鎮資料…', 'Loading townships…'));
+  try { await switchRegionInner(code); } finally { mapBusy(false); }
+}
+async function switchRegionInner(code) {
   stopTour();
   REGION = code;
   // The user's choice wins over a result loaded from a shared link in another region.
