@@ -1018,6 +1018,7 @@ function resumeTour() {
   if (!tour.on || !tour.paused) return;
   tour.paused = false;
   scheduleStop();
+  if (tour.list[tour.i] && state.last) sweepSwipe();
   updateTourBar(); renderHero();
 }
 function jumpTour(d) {
@@ -1403,14 +1404,16 @@ function applyView() {
 function setSwipe(pct) { view.pct = pct; applyView(); }
 // During a tour stop the divider sweeps slowly across the image, so the before and after
 // both show and the change is easy to see without touching anything.
+let sweepTok = 0;
 function sweepSwipe() {
   if (reducedMotion()) return;
-  const t0 = performance.now(), dur = 2600;
+  const tok = ++sweepTok, period = 3200, t0 = performance.now();
+  // Keep the divider moving back and forth for the whole stop, so the before and after keep showing the change.
   const step = (now) => {
-    if (!tour.on || tour.paused) return;
-    const k = Math.min(1, (now - t0) / dur);
-    setSwipe(10 + 80 * (0.5 - 0.5 * Math.cos(Math.PI * k)));
-    if (k < 1) requestAnimationFrame(step);
+    if (tok !== sweepTok || !tour.on || tour.paused) return;
+    const k = ((now - t0) % period) / period, tri = k < 0.5 ? k * 2 : (1 - k) * 2;
+    setSwipe(10 + 80 * (0.5 - 0.5 * Math.cos(Math.PI * tri)));
+    requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
 }
