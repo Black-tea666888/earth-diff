@@ -1047,6 +1047,8 @@ function updateTourBar() {
   const on = tour.on;
   $('tourFill').style.width = `${on ? tourFraction() * 100 : 0}%`;
   $('tourPlay').textContent = on && !tour.paused ? '❚❚' : '▶';
+  $('tourPlay').classList.toggle('is-playing', on && !tour.paused);
+  document.getElementById('tourBar')?.classList.toggle('is-touring', on);
   $('tourPlay').setAttribute('aria-label', on && !tour.paused ? t('暫停', 'Pause') : t('播放', 'Play'));
   $('tourPrev').disabled = !on || tour.i === 0;
   $('tourNext').disabled = !on;
