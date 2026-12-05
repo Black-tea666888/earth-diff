@@ -10,7 +10,7 @@ const here = path.dirname(new URL(import.meta.url).pathname);
 const root = path.join(here, '..');
 const towns = JSON.parse(fs.readFileSync(path.join(root, 'data', 'towns-index.json'), 'utf8'));
 const counties = process.argv.slice(2);
-if (!counties.length) { console.error('usage: node tools/alerts.mjs 花蓮縣 南投縣'); process.exit(1); }
+if (!counties.length && !process.env.ALERT_POINT) { console.error('usage: node tools/alerts.mjs 花蓮縣 南投縣'); process.exit(1); }
 // Flag a township when new bare ground + vegetation loss covers at least this many hectares.
 const THRESH_HA = Number(process.env.ALERT_HA || 8);
 const WINDOW_DAYS = 120;
@@ -39,7 +39,11 @@ async function composite(grid, w) {
   return items.length ? core.buildComposite(items, grid) : null;
 }
 
-const targets = towns.filter((t) => counties.includes(t.k));
+// ALERT_POINT=name,lat,lon checks one 5 km box at a known place (e.g. a documented landslide) instead of whole counties.
+const pt = process.env.ALERT_POINT ? process.env.ALERT_POINT.split(',') : null;
+const targets = pt
+  ? [{ c: 0, k: '點位', n: pt[0], en: pt[0], lat: Number(pt[1]), lon: Number(pt[2]) }]
+  : towns.filter((t) => counties.includes(t.k));
 const items = [];
 const all = [];
 let failed = 0;
