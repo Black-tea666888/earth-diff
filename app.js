@@ -646,6 +646,11 @@ function unhoverTown() {
 // Taiwan uses real township outlines; Hong Kong draws each district's 5 km box.
 function regionGeo() {
   if (REGION === 'tw') return fetch('data/towns-lite.geojson').then((r) => r.json());
+  // Real district outlines (MIT-licensed, from Hong Kong government boundaries); a box per district if they fail to load.
+  return fetch('data/hk-districts.geojson').then((r) => (r.ok ? r.json() : Promise.reject(new Error('hk outlines'))))
+    .catch(() => boxesGeo());
+}
+function boxesGeo() {
   const h = 2.5 / 111;
   const features = TOWNS.map((tw) => {
     const w = 2.5 / (111 * Math.cos((tw.lat * Math.PI) / 180));
@@ -918,7 +923,8 @@ function pip(latlng, rings) {
 }
 function townAt(latlng) {
   for (const [c, layer] of layerByCode) {
-    if (!layer.getBounds().contains(latlng)) continue;
+    const bb = layer.getBounds();
+    if (!bb.isValid() || !bb.contains(latlng)) continue;
     const ll = layer.getLatLngs();
     const polys = Array.isArray(ll[0][0]) ? ll : [ll]; // MultiPolygon vs Polygon
     if (polys.some((rings) => pip(latlng, rings))) return townByCode(c);
