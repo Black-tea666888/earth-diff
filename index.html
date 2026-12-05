@@ -22,9 +22,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-<link rel="stylesheet" href="style.css?v=20261205n">
+<link rel="stylesheet" href="style.css?v=20261205o">
 <!-- Bump v on each release so returning visitors never mix old and new modules (GitHub Pages caches for 10 minutes). -->
-<script type="importmap">{"imports": {"three": "./vendor/three.module.min.js?v=20261205n", "./core.js": "./core.js?v=20261205n", "./presets.js": "./presets.js?v=20261205n", "./gif.js": "./gif.js?v=20261205n", "./i18n.js": "./i18n.js?v=20261205n", "./districts.js": "./districts.js?v=20261205n", "./account.js": "./account.js?v=20261205n", "./wayback.js": "./wayback.js?v=20261205n", "./globe.js": "./globe.js?v=20261205n"}}</script>
+<script type="importmap">{"imports": {"three": "./vendor/three.module.min.js?v=20261205o", "./core.js": "./core.js?v=20261205o", "./presets.js": "./presets.js?v=20261205o", "./gif.js": "./gif.js?v=20261205o", "./i18n.js": "./i18n.js?v=20261205o", "./districts.js": "./districts.js?v=20261205o", "./account.js": "./account.js?v=20261205o", "./wayback.js": "./wayback.js?v=20261205o", "./globe.js": "./globe.js?v=20261205o"}}</script>
 </head>
 <body>
 <header class="bar">
@@ -61,10 +61,10 @@
         <button type="button" class="hero-btn" id="tourBtn"></button>
         <button type="button" class="hero-btn ghost" id="randomBtn"></button>
       </div>
-      <div class="tour-bar" id="tourBar" role="group" aria-label="導覽控制">
-        <button type="button" id="tourPrev" aria-label="上一站">‹</button>
+      <div class="tour-bar" id="tourBar" role="group" aria-label="導覽控制" data-en-aria="Tour controls">
+        <button type="button" id="tourPrev" aria-label="上一站" data-en-aria="Previous stop">‹</button>
         <button type="button" id="tourPlay" aria-label="播放">▶</button>
-        <button type="button" id="tourNext" aria-label="下一站">›</button>
+        <button type="button" id="tourNext" aria-label="下一站" data-en-aria="Next stop">›</button>
         <span class="tour-prog" aria-hidden="true"><i id="tourFill"></i></span>
         <label class="tour-set"><span id="tourCountLbl"></span>
           <select id="tourCount"><option value="3">3</option><option value="6" selected>6</option><option value="10">10</option></select></label>
@@ -287,6 +287,6 @@
 
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-<script type="module" src="app.js?v=20261205n"></script>
+<script type="module" src="app.js?v=20261205o"></script>
 </body>
 </html>

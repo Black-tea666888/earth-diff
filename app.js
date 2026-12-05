@@ -763,7 +763,7 @@ function renderTownInfo() {
   const peers = TOWNS.filter(reliable), county = peers.filter((x) => x.k === tw.k);
   const rankIn = (arr, m) => arr.slice().sort((a, b) => value(b, m) - value(a, m)).indexOf(tw) + 1;
   const short = (m) => { const v = value(tw, m); return m.id === 'green' ? `${v > 0 ? '+' : ''}${v.toFixed(1)}%` : fmtVal(v, m); };
-  const rk = (arr, m) => (ok ? `<b>${rankIn(arr, m)}</b><small>／${arr.length}</small>` : '–');
+  const rk = (arr, m) => (ok ? `<b>${rankIn(arr, m)}</b><small>${t('／', '/')}${arr.length}</small>` : '–');
   const rows = METRICS.map((m) => `<tr><th>${t(m.zh.replace('（含光電板）', ''), m.en.replace(' (incl. solar)', ''))}</th>`
     + `<td>${short(m)}</td><td>${rk(peers, m)}</td><td>${rk(county, m)}</td></tr>`).join('');
   const cAvg = county.reduce((a, x) => a + stat(x).g[1], 0) / (county.length || 1);
@@ -932,7 +932,7 @@ function renderHere() {
   if (!tw) { el.hidden = true; return; }
   const m = metricNow();
   el.hidden = false;
-  el.innerHTML = `${t('地圖中心', 'Map centre')}：<b>${esc(townName(tw))}</b>，${t(m.zh, m.en)} ${reliable(tw) ? fmtVal(value(tw, m), m) : t('影像不足', 'too few images')}
+  el.innerHTML = `${t('地圖中心', 'Map centre')}${t('：', ': ')}<b>${esc(townName(tw))}</b>${t('，', ', ')}${t(m.zh, m.en)} ${reliable(tw) ? fmtVal(value(tw, m), m) : t('影像不足', 'too few images')}
     <button type="button" class="hero-link">${t('打開這一區', 'Open it')}</button>`;
   el.querySelector('button').addEventListener('click', () => openTown(tw, true, { fly: map.getZoom() < 12 }));
 }
@@ -1141,13 +1141,13 @@ function fillClimate(tw, el) {
 function sourcesHtml() {
   const li = (name, what, url) => `<li><a href="${url}" target="_blank" rel="noopener">${name}</a><span>${what}</span></li>`;
   return `<ul class="sources">
-    ${li('Sentinel-2 L2A（Copernicus／ESA）', t('10 公尺衛星影像，經 Microsoft Planetary Computer 取得', '10 m satellite imagery, via Microsoft Planetary Computer'), 'https://planetarycomputer.microsoft.com/dataset/sentinel-2-l2a')}
-    ${li('Landsat 8／9（USGS／NASA）', t('30 公尺衛星影像，2013 年起，補足多雲的年份', '30 m satellite imagery since 2013, filling cloudy years'), 'https://planetarycomputer.microsoft.com/dataset/landsat-c2-l2')}
+    ${li('Sentinel-2 L2A (Copernicus / ESA)', t('10 公尺衛星影像，經 Microsoft Planetary Computer 取得', '10 m satellite imagery, via Microsoft Planetary Computer'), 'https://planetarycomputer.microsoft.com/dataset/sentinel-2-l2a')}
+    ${li('Landsat 8 / 9 (USGS / NASA)', t('30 公尺衛星影像，2013 年起，補足多雲的年份', '30 m satellite imagery since 2013, filling cloudy years'), 'https://planetarycomputer.microsoft.com/dataset/landsat-c2-l2')}
     ${li('Esri World Imagery Wayback', t('2014 年起的歷史高解析影像（高解析時光機）', 'Archived high-resolution imagery since 2014 (hi-res time machine)'), 'https://livingatlas.arcgis.com/wayback/')}
     ${li(t('鄉鎮市區界線（內政部國土測繪中心）', 'Township boundaries (NLSC, Ministry of the Interior)'), t('368 個鄉鎮市區的範圍', 'Boundaries of the 368 townships'), 'https://data.gov.tw/dataset/7441')}
     ${li('OpenStreetMap Nominatim', t('鄉鎮公所位置與地名搜尋', 'Township office locations and place search'), 'https://nominatim.openstreetmap.org/')}
     ${li(t('維基百科', 'Wikipedia'), t('地方簡介（CC BY-SA 4.0）', 'Place summaries (CC BY-SA 4.0)'), 'https://zh.wikipedia.org/')}
-    ${li('NASA Blue Marble／Black Marble', t('開場地球的日夜影像', 'Day and night Earth imagery on the opening globe'), 'https://visibleearth.nasa.gov/collection/1484/blue-marble')}
+    ${li('NASA Blue Marble / Black Marble', t('開場地球的日夜影像', 'Day and night Earth imagery on the opening globe'), 'https://visibleearth.nasa.gov/collection/1484/blue-marble')}
     ${li('Open-Meteo', t('歷年雨量與氣溫（ERA5，CC BY 4.0）', 'Yearly rainfall and temperature (ERA5, CC BY 4.0)'), 'https://open-meteo.com/')}
   </ul><p class="note">${t('變化分類由本站以 NDVI、NDWI、NDBI 自動判讀，不是官方資料。', 'Change classes are derived automatically from NDVI, NDWI and NDBI by this site; they are not official data.')}</p>`;
 }
