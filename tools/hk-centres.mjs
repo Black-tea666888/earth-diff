@@ -14,14 +14,17 @@ let updated = 0;
 
 for (const d of list) {
   await sleep(1100);
-  const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=0&countrycodes=hk&limit=1&q=${encodeURIComponent(`${d.n}, Hong Kong`)}`;
-  let hit;
+  const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=3&q=${encodeURIComponent(`${d.en} District, Hong Kong`)}`;
+  let hit = null;
   try {
-    const r = await fetch(url, { headers: { 'User-Agent': 'earth-diff/1.0 (https://black-tea666888.github.io/earth-diff/)' } });
-    hit = (await r.json())[0];
-  } catch (e) { hit = null; }
+    const r = await fetch(url, { headers: { 'User-Agent': 'earth-diff/1.0 (https://black-tea666888.github.io/earth-diff/)', Accept: 'application/json' } });
+    const body = await r.text();
+    if (!r.ok) console.log(`${d.n}: HTTP ${r.status} ${body.slice(0, 120)}`);
+    const list2 = JSON.parse(body);
+    hit = list2.find((h) => String(h.display_name).includes(d.en)) || null;
+  } catch (e) { console.log(`${d.n}: ${e.message}`); }
   if (!hit || !String(hit.display_name).includes(d.en)) {
-    console.log(`${d.n}: kept ${d.lat}, ${d.lon} (${hit ? `got "${hit.display_name}"` : 'no result'})`);
+    console.log(`${d.n}: kept ${d.lat}, ${d.lon} (no matching result)`);
     continue;
   }
   const bb = hit.boundingbox.map(Number); // [south, north, west, east]
