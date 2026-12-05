@@ -338,7 +338,7 @@ fieldset.group { min-width: 0; } /* fieldsets default to min-content width, whic
 .hover-card {
   display: flex; gap: 10px; align-items: center; padding: 8px 12px 8px 8px; max-width: 280px;
   background: var(--glass); border: 1px solid var(--rule); border-radius: var(--r-sm);
-  box-shadow: 0 6px 20px rgba(24, 40, 44, 0.18); font: 13px/1.45 var(--sans); color: var(--ink); pointer-events: none;
+  box-shadow: none; font: 13px/1.45 var(--sans); color: var(--ink); pointer-events: none;
 }
 .hover-card[hidden] { display: none; }
 .hover-card img { width: 64px; height: 64px; border-radius: 4px; object-fit: cover; background: var(--rule); flex: none; }
@@ -390,7 +390,7 @@ fieldset.group { min-width: 0; } /* fieldsets default to min-content width, whic
   position: absolute; left: 12px; bottom: 62px; z-index: 1000;
   display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 14px;
   width: min(460px, calc(100% - 220px)); padding: 8px 12px; border-radius: var(--r-sm);
-  background: var(--paper); box-shadow: 0 4px 16px rgba(24, 40, 44, 0.25); /* opaque, so map text does not show through */
+  background: var(--paper); box-shadow: none; /* opaque, so map text does not show through */
   font: 13px/1.4 var(--sans); color: var(--ink);
 }
 .wb-bar[hidden] { display: none; }
@@ -419,8 +419,8 @@ fieldset.group { min-width: 0; } /* fieldsets default to min-content width, whic
 .map-pane { position: relative; }
 .hero {
   position: absolute; top: 16px; left: 16px; z-index: 800; width: min(380px, calc(100% - 32px));
-  padding: 16px 18px 14px; border-radius: 12px; color: #eef3ef;
-  background: rgba(14, 28, 36, 0.93);
+  padding: 16px 18px 14px; border-radius: var(--r-sm); color: #eef3ef;
+  background: var(--paper); border: 1px solid var(--rule);
 }
 .hero-scope { font-size: 13px; color: #b8c7c1; }
 .hero-fig { margin: 2px 0 4px; line-height: 0.95; }
@@ -472,7 +472,7 @@ button, select, input { font-family: var(--sans); }
 }
 
 /* ---------- township tabs ---------- */
-.town-info { margin: 16px 0 6px; padding: 14px 14px 12px; border-radius: 10px; background: var(--surface); border: 1px solid var(--rule); }
+.town-info { margin: 16px 0 6px; padding: 14px 14px 12px; border-radius: var(--r-sm); background: var(--surface); border: 1px solid var(--rule); }
 .ti-title { font-family: var(--wide); font-stretch: 75%; font-weight: 800; font-size: 24px; letter-spacing: -0.01em; }
 .tabs { display: flex; gap: 2px; margin: 8px 0 12px; border-bottom: 1px solid var(--rule); }
 .tabs button {
@@ -511,7 +511,7 @@ button, select, input { font-family: var(--sans); }
 .panel { background: var(--paper); border-left-color: var(--rule); }
 legend, .group > legend { color: var(--ink); }
 .hero {
-  background: rgba(14, 28, 36, 0.93); border: 0; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+  background: rgba(14, 28, 36, 0.93); border: 1px solid var(--rule); box-shadow: none;
 }
 .hero-btn { background: var(--scan); border-color: var(--scan); color: var(--on-scan); }
 .hero-btn.ghost { color: #dbe9f1; border-color: rgba(124, 196, 255, 0.45); background: transparent; }
@@ -519,9 +519,9 @@ legend, .group > legend { color: var(--ink); }
 .leaflet-bar { border: 1px solid var(--rule) !important; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35) !important; }
 .leaflet-tooltip { background: var(--surface); color: var(--ink); border: 1px solid var(--rule); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4); }
 .leaflet-tooltip-top::before { border-top-color: var(--surface); }
-.hover-card, .choro-legend, .wb-bar { box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); border-color: rgba(124, 196, 255, 0.2); }
-.area-card, .town-info { background: linear-gradient(180deg, var(--surface), var(--card-end)); border-color: var(--rule); }
-.compare { box-shadow: 0 0 0 1px var(--rule), 0 14px 36px rgba(0, 0, 0, 0.45); }
+.hover-card, .choro-legend, .wb-bar { box-shadow: none; border-color: var(--rule); }
+.area-card, .town-info { background: var(--surface); border-color: var(--rule); }
+.compare { box-shadow: 0 0 0 1px var(--rule); }
 .town-list .tbar, .clim .tbar { background: var(--track); }
 .cat[aria-pressed="true"], .seg input:checked + span { background: var(--scan); border-color: var(--scan); color: var(--on-scan); }
 .tabs button[aria-selected="true"] { border-bottom-color: var(--scan); }
@@ -592,8 +592,8 @@ input, select, textarea { color-scheme: inherit; }
   }
   .hero-btn.ghost { color: #dbe9f1; }
   .readout { background: rgba(19, 38, 47, 0.82); }
-  .compare { box-shadow: 0 0 0 1px var(--rule), 0 12px 30px rgba(20, 40, 50, 0.18); }
-  .hover-card, .choro-legend, .wb-bar { box-shadow: 0 10px 28px rgba(20, 40, 50, 0.18); }
+  .compare { box-shadow: 0 0 0 1px var(--rule); }
+  .hover-card, .choro-legend, .wb-bar { box-shadow: none; }
 }
 
 /* ---------- panel tabs ---------- */
