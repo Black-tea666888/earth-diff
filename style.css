@@ -748,3 +748,13 @@ button:active, .preset:active, .cat:active, .isle:active, .rank-list button:acti
 .tour-bar .csel { width: auto; min-width: 84px; }
 .tour-bar .csel-btn { width: 100%; height: auto; min-width: 84px; border-radius: var(--r-sm); font: inherit; font-size: 13px; }
 .tour-bar .csel-list button { width: 100%; height: auto; border-radius: 4px; font-size: 14px; }
+
+/* Region strip on the intro: swipe sideways to choose Taiwan or Hong Kong. */
+.region-slider { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 8px 0 4px; }
+.region-slider::-webkit-scrollbar { display: none; }
+.region-slide { flex: 0 0 100%; scroll-snap-align: center; padding: 6px 0; display: grid; gap: 2px; }
+.region-slide b { font-size: 22px; }
+.region-slide span { color: var(--ink-2); font-size: 14px; }
+.region-dots { display: flex; gap: 6px; margin: 2px 0 10px; }
+.region-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--rule); }
+.region-dots i.on { background: var(--scan); }

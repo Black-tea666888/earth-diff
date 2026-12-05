@@ -255,8 +255,12 @@
     <p class="splash-sub" data-en="Earth Diff compares Sentinel-2 and Landsat satellite images of every township in Taiwan, outlying islands included, and the 18 districts of Hong Kong. It marks what was built, cleared, regrown or flooded.">Earth Diff 比對台灣每個鄉鎮市區（含離島）與香港 18 區的 Sentinel-2 和 Landsat 衛星影像，標出哪裡蓋了房子、整了地、長回植被或多了水面。</p>
     <p class="splash-fact" id="splashFact"></p>
     <div class="splash-cta">
+      <div class="region-slider" id="regionSlider" aria-label="選擇地區，左右滑動" data-en-aria="Choose a region, swipe left or right">
+        <div class="region-slide" data-region="tw"><b data-en="Taiwan">台灣</b><span data-en="Every township, outlying islands included">每個鄉鎮市區，含離島</span></div>
+        <div class="region-slide" data-region="hk"><b data-en="Hong Kong">香港</b><span data-en="All 18 districts">18 個地區</span></div>
+      </div>
+      <div class="region-dots" id="regionDots" aria-hidden="true"><i class="on"></i><i></i></div>
       <button type="button" class="splash-go" id="enterBtn" data-region="tw" data-en="Explore Taiwan">探索台灣</button>
-      <button type="button" class="splash-go splash-go-alt" id="enterHk" data-region="hk" data-en="Explore Hong Kong">探索香港</button>
       <button type="button" class="link splash-link" id="enterTour" data-en="Or start with a tour of the biggest changes">或先看變化最大的六個地方</button>
     </div>
   </div>

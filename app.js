@@ -1739,6 +1739,7 @@ function renderTable() {
 
 // ---------- language ----------
 function refreshLabels() {
+  syncRegionPick();
   core.coreLang.lang = lang;
   fillYearOptions();
   refreshPresets();
@@ -2003,6 +2004,19 @@ function openSplash() {
   brand.addEventListener('click', openSplash);
   brand.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openSplash(); } });
 }
+// The region strip on the intro: which slide is in view sets the region the button opens.
+const REGION_ORDER = ['tw', 'hk'];
+function syncRegionPick() {
+  const strip = $('regionSlider');
+  if (!strip) return;
+  const i = Math.min(REGION_ORDER.length - 1, Math.max(0, Math.round(strip.scrollLeft / Math.max(1, strip.clientWidth))));
+  const r = REGION_ORDER[i];
+  const btn = $('enterBtn');
+  btn.dataset.region = r;
+  btn.textContent = r === 'hk' ? t('探索香港', 'Explore Hong Kong') : t('探索台灣', 'Explore Taiwan');
+  btn.dataset.en = r === 'hk' ? 'Explore Hong Kong' : 'Explore Taiwan';
+  [...$('regionDots').children].forEach((d, j) => d.classList.toggle('on', j === i));
+}
 // Where the opening globe dives to for each region.
 const DIVE_TO = { tw: { lat: 23.7, lon: 121.0 }, hk: { lat: 22.32, lon: 114.17 } };
 function closeSplash(then, region = 'tw') {
@@ -2036,10 +2050,10 @@ function closeSplash(then, region = 'tw') {
   cmp.addEventListener('pointerdown', (e) => { drag = true; cmp.setPointerCapture(e.pointerId); at(e); });
   cmp.addEventListener('pointermove', (e) => { if (drag || e.pointerType === 'mouse') at(e); });
   cmp.addEventListener('pointerup', () => { drag = false; });
-  // Each region button zooms the globe to that place, then opens the map with the region chosen.
-  for (const b of [$('enterBtn'), $('enterHk')]) {
-    b.addEventListener('click', () => { const r = b.dataset.region; closeSplash(() => switchRegion(r), r); });
-  }
+  // Swiping the region strip picks the region; the button zooms the globe there and opens the map.
+  $('enterBtn').addEventListener('click', () => { const r = $('enterBtn').dataset.region; closeSplash(() => switchRegion(r), r); });
+  $('regionSlider').addEventListener('scroll', syncRegionPick, { passive: true });
+  window.addEventListener('resize', syncRegionPick);
   $('splashSkip').addEventListener('click', () => closeSplash());
   $('enterTour').addEventListener('click', () => closeSplash(() => Promise.resolve(switchRegion('tw')).then(startTour), 'tw'));
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !sp.hidden) closeSplash(); });
