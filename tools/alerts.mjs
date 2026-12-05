@@ -1,0 +1,70 @@
+// Screening for possible new bare ground (landslides, cut slopes, river changes) in pilot counties.
+//   node tools/alerts.mjs 花蓮縣 南投縣
+// Compares the last ~120 days with the same days a year earlier, township by township (5 km box).
+// Writes data/alerts.json. These are satellite leads to be checked on site, not confirmed events.
+import fs from 'node:fs';
+import path from 'node:path';
+import * as core from '../core.js';
+
+const here = path.dirname(new URL(import.meta.url).pathname);
+const root = path.join(here, '..');
+const towns = JSON.parse(fs.readFileSync(path.join(root, 'data', 'towns-index.json'), 'utf8'));
+const counties = process.argv.slice(2);
+if (!counties.length) { console.error('usage: node tools/alerts.mjs 花蓮縣 南投縣'); process.exit(1); }
+// Flag a township when new bare ground + vegetation loss covers at least this many hectares.
+const THRESH_HA = Number(process.env.ALERT_HA || 8);
+const WINDOW_DAYS = 120;
+
+const day = (d) => d.toISOString().slice(0, 10);
+const addDays = (d, n) => new Date(d.getTime() + n * 864e5);
+const now = new Date();
+const B = { start: day(addDays(now, -WINDOW_DAYS)), end: day(now) };
+const A = { start: day(addDays(now, -WINDOW_DAYS - 365)), end: day(addDays(now, -365)) };
+
+const rawFetch = globalThis.fetch;
+globalThis.fetch = async (url, opt) => {
+  for (let i = 0; ; i++) {
+    let r;
+    try { r = await rawFetch(url, opt); } catch (e) { if (i >= 4) throw e; }
+    if (r && (r.ok || (r.status !== 429 && r.status < 500) || i >= 4)) return r;
+    await new Promise((ok) => setTimeout(ok, 1500 * 2 ** i));
+  }
+};
+
+async function composite(grid, w) {
+  const items = await core.searchScenes(grid, w.start, w.end);
+  return items.length ? core.buildComposite(items, grid) : null;
+}
+
+const targets = towns.filter((t) => counties.includes(t.k));
+const items = [];
+let failed = 0;
+for (const t of targets) {
+  try {
+    const grid = core.makeGrid(t.lat, t.lon, 5);
+    const [a, b] = await Promise.all([composite(grid, A), composite(grid, B)]);
+    if (!a || !b) { console.log(`${t.k}${t.n} no clear scene`); continue; }
+    const ch = core.detectChange(a, b, grid);
+    const haBare = ch.areaHa[1] || 0, haLoss = ch.areaHa[2] || 0, total = haBare + haLoss;
+    console.log(`${t.k}${t.n} bare ${haBare.toFixed(1)} ha, loss ${haLoss.toFixed(1)} ha`);
+    if (total >= THRESH_HA && a.reliable && b.reliable) {
+      items.push({
+        c: t.c, k: t.k, n: t.n, en: t.en, lat: t.lat, lon: t.lon,
+        haBare: +haBare.toFixed(1), haLoss: +haLoss.toFixed(1),
+      });
+    }
+  } catch (e) { failed++; console.log(`${t.k}${t.n} FAILED ${e.message}`); }
+}
+
+items.sort((x, y) => (y.haBare + y.haLoss) - (x.haBare + x.haLoss));
+const out = {
+  generated: now.toISOString(),
+  windowB: B, windowA: A,
+  thresholdHa: THRESH_HA,
+  counties,
+  checked: targets.length, failed,
+  note: '衛星初篩結果，不是確認的災害。請以現場查證及主管機關公告為準。',
+  items,
+};
+fs.writeFileSync(path.join(root, 'data', 'alerts.json'), JSON.stringify(out, null, 2) + '\n');
+console.log(`${items.length} flagged of ${targets.length}`);

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>疑似地表變化清單 · Earth Diff</title>
+<style>
+  body { font-family: system-ui, "Noto Sans TC", sans-serif; margin: 0; background: #f6f8fa; color: #15202b; line-height: 1.6; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 20px 60px; }
+  h1 { font-size: 24px; margin: 0 0 8px; }
+  .note { background: #fff7e0; border: 1px solid #f1d58a; border-radius: 10px; padding: 14px 16px; font-size: 14px; }
+  .meta { color: #5b6b7a; font-size: 14px; margin: 16px 0; }
+  ul { list-style: none; padding: 0; margin: 0; }
+  li { background: #fff; border: 1px solid #dfe5eb; border-radius: 10px; padding: 14px 16px; margin-bottom: 10px; }
+  li b { font-size: 16px; }
+  .nums { font-size: 14px; color: #3a4a5a; }
+  a { color: #0b63c5; }
+</style>
+</head>
+<body>
+<main>
+  <h1>疑似地表變化清單</h1>
+  <div class="note">
+    這是衛星初篩結果，只代表「這裡的地表可能有明顯變化」，<b>不是已確認的災害</b>。
+    請以現場查證及主管機關公告為準。不指控任何人或業者。
+    發現疑似危險，請直接通報：<a href="https://www.moa.gov.tw" rel="noopener">農業部（水土保持相關單位）</a>或當地縣市政府。
+  </div>
+  <p class="meta" id="meta">讀取中…</p>
+  <ul id="list"></ul>
+  <p class="meta"><a href="./">← 回到 Earth Diff</a></p>
+</main>
+<script>
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  fetch('data/alerts.json', { cache: 'no-cache' }).then((r) => r.json()).then((d) => {
+    const meta = document.getElementById('meta'), list = document.getElementById('list');
+    if (!d.generated) { meta.textContent = '尚未執行第一次篩選。'; return; }
+    meta.textContent = `更新於 ${d.generated.slice(0, 10)}｜比對 ${d.windowB.start} 至 ${d.windowB.end} 與一年前同期｜門檻 ${d.thresholdHa} 公頃｜共 ${d.checked} 個鄉鎮，${d.items.length} 個標示`;
+    if (!d.items.length) { list.innerHTML = '<li>本次沒有超過門檻的地區。</li>'; return; }
+    list.innerHTML = d.items.map((it) => `<li><b>${esc(it.k)}${esc(it.n)}</b>
+      <div class="nums">新裸露地 ${it.haBare} 公頃｜植被減少 ${it.haLoss} 公頃｜中心 ${it.lat.toFixed(3)}, ${it.lon.toFixed(3)}</div></li>`).join('');
+  }).catch(() => { document.getElementById('meta').textContent = '無法讀取清單。'; });
+</script>
+</body>
+</html>
