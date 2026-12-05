@@ -326,11 +326,20 @@ const fmtVal = (v, m = metricNow()) => (v == null ? '–'
   : `${v >= 100 ? Math.round(v).toLocaleString() : v.toFixed(1)}${t(' 公頃', ' ha')}`);
 const townByCode = (c) => TOWNS.find((x) => String(x.c) === String(c));
 
+const COUNTY_EN = {
+  '臺北市': 'Taipei City', '台北市': 'Taipei City', '新北市': 'New Taipei City', '桃園市': 'Taoyuan City',
+  '臺中市': 'Taichung City', '台中市': 'Taichung City', '臺南市': 'Tainan City', '台南市': 'Tainan City',
+  '高雄市': 'Kaohsiung City', '基隆市': 'Keelung City', '新竹市': 'Hsinchu City', '新竹縣': 'Hsinchu County',
+  '苗栗縣': 'Miaoli County', '彰化縣': 'Changhua County', '南投縣': 'Nantou County', '雲林縣': 'Yunlin County',
+  '嘉義市': 'Chiayi City', '嘉義縣': 'Chiayi County', '屏東縣': 'Pingtung County', '宜蘭縣': 'Yilan County',
+  '花蓮縣': 'Hualien County', '臺東縣': 'Taitung County', '台東縣': 'Taitung County', '澎湖縣': 'Penghu County',
+  '金門縣': 'Kinmen County', '連江縣': 'Lienchiang County',
+};
 function fillCounties() {
   const sel = $('county'), keep = sel.value;
   sel.innerHTML = '';
   sel.add(new Option(t('全台（選縣市）', 'All of Taiwan'), ''));
-  for (const k of counties()) sel.add(new Option(k, k));
+  for (const k of counties()) sel.add(new Option(t(k, COUNTY_EN[k] || k), k));
   sel.value = keep;
   const ms = $('metric'), mk = ms.value || 'built';
   ms.innerHTML = '';
@@ -1359,7 +1368,11 @@ $('swipe').addEventListener('input', (e) => setSwipe(+e.target.value));
     else (box.requestFullscreen || box.webkitRequestFullscreen)?.call(box);
   });
   document.addEventListener('fullscreenchange', () => setTimeout(applyView, 50));
-  window.addEventListener('resize', applyView);
+  window.addEventListener('resize', () => { map.invalidateSize({ pan: false }); applyView(); });
+  // Once the page has settled, re-measure the map so the first view is not based on a stale size.
+  window.addEventListener('load', () => map.invalidateSize({ pan: false }));
+  // Returning with the back button can restore a stale map; reload for a clean view.
+  window.addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
 }
 
 // ---------- share / download ----------
@@ -1676,6 +1689,7 @@ function refreshLabels() {
   if (!$('splash').hidden) { splashShow(splashIdx); window.splashFact?.(); }
   fillCounties();
   restyle();
+  updateTourBar();
   if (state.statusRedo) { const m = state.statusRedo(); $('status').textContent = m; $('formStatus').textContent = m; }
   if (!$('districts').hidden) renderDistricts();
   if (!$('lapse').hidden && state.last) {

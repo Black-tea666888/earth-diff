@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261204c">
+<link rel="stylesheet" href="style.css?v=20261205a">
 <style>
   .explain-wrap { max-width: 880px; margin: 0 auto; padding: 32px 24px 56px; }
   .explain-wrap h2 { font-size: 22px; margin: 40px 0 12px; padding-top: 8px; border-top: 1px solid var(--rule); }
@@ -81,11 +81,11 @@
 </head>
 <body>
 <header class="bar">
-  <h1 class="brand"><a href="index.html" style="color:inherit;text-decoration:none"><span class="brand-en">Earth Diff</span></a><span class="brand-zh">原理說明</span></h1>
-  <p class="tag">衛星影像怎麼變成「這塊地改變了什麼」的判讀結果。</p>
+  <h1 class="brand"><a href="index.html" style="color:inherit;text-decoration:none"><span class="brand-en">Earth Diff</span></a><span class="brand-zh" id="explainTitle">原理說明</span><button type="button" class="btn ghost lang-btn" id="explainLang" style="margin-left:auto">English</button></h1>
+  <p class="tag" id="explainTag">衛星影像怎麼變成「這塊地改變了什麼」的判讀結果。</p>
 </header>
 
-<main class="explain-wrap">
+<main class="explain-wrap" id="zhMain">
   <a class="back" href="index.html">← 回到比對頁</a>
 
   <p class="lede">一張衛星照片看起來只是顏色，但植物、水、混凝土在特定波段下的反射差異很大。Earth Diff 利用這個差異，把同一塊地兩個時間點的影像拿來比較，標出最可能改變的地方。整個流程都在瀏覽器裡完成。</p>
@@ -199,8 +199,147 @@
   <p class="foot-link"><a href="index.html">← 回到比對頁開始比較</a>　<a href="legal.html">版權、授權與隱私</a></p>
 </main>
 
+<main class="explain-wrap" id="enMain" hidden>
+  <a class="back" href="index.html">← Back to the comparison</a>
+
+  <p class="lede">A satellite photo looks like plain colour, but plants, water and concrete reflect light very differently at certain wavelengths. Earth Diff uses that difference to compare images of the same land at two dates and mark the places most likely to have changed. Everything runs in your browser.</p>
+
+  <h2>1. What the satellite sees</h2>
+  <p>The main source is the Sentinel-2 L2A product from the European Space Agency. It records several bands (spectral ranges) at once. The site uses five of them, at 10 m resolution:</p>
+  <table class="plain">
+    <thead><tr><th>Code</th><th>Band</th><th>Use</th></tr></thead>
+    <tbody>
+      <tr><td>B02</td><td>Blue</td><td>Water depth and shadow</td></tr>
+      <tr><td>B03</td><td>Green</td><td>Water index NDWI</td></tr>
+      <tr><td>B04</td><td>Red</td><td>Vegetation index NDVI; true colour</td></tr>
+      <tr><td>B08</td><td>Near-infrared</td><td>Shared denominator of NDVI, NDWI and NDBI</td></tr>
+      <tr><td>B11</td><td>Shortwave infrared</td><td>Built-up index NDBI; very sensitive to concrete and bare soil</td></tr>
+      <tr><td>SCL</td><td>Scene classification map</td><td>Marks cloud, cloud shadow and no-data pixels, so the site knows which pixels to use</td></tr>
+    </tbody>
+  </table>
+  <p>The eye sees red, green and blue, but plants reflect far more near-infrared light than visible light. That is why a photo alone makes vegetation hard to tell apart, while an index can measure it.</p>
+  <h3>Second source: Landsat 8 and 9</h3>
+  <p>Taiwan is often cloudy, some years lack enough clear Sentinel-2 scenes, and Sentinel-2 has only covered Taiwan since 2017. So the site also uses Landsat 8 and 9 (Collection 2 Level-2) from NASA and USGS: 30 m resolution, with data back to 2013. The matching bands are blue, green, red, nir08 and swir16, and clouds are masked with QA_PIXEL. Scenes from both are ranked together, but when they are equally clear the higher-resolution Sentinel-2 is preferred; Landsat only fills gaps. Before 2017 only Landsat is available, so the images are coarser.</p>
+
+  <h2>2. Three indices</h2>
+  <p>Each index is a normalised difference of two bands, ranging roughly from −1 to +1.</p>
+
+  <div class="index-grid">
+    <div class="index-card">
+      <b>NDVI</b><small>Vegetation index</small>
+      <p>Leaves absorb red light and reflect near-infrared. High values mean lush vegetation.</p>
+      <div class="formula" style="font-size:14px;padding:8px 10px;margin:8px 0 0">(B08 − B04) ÷ (B08 + B04)</div>
+    </div>
+    <div class="index-card">
+      <b>NDWI</b><small>Water index</small>
+      <p>Water absorbs near-infrared and reflects more green light, so a positive value means water.</p>
+      <div class="formula" style="font-size:14px;padding:8px 10px;margin:8px 0 0">(B03 − B08) ÷ (B03 + B08)</div>
+    </div>
+    <div class="index-card">
+      <b>NDBI</b><small>Built-up index</small>
+      <p>Concrete, asphalt and bare soil reflect strongly in shortwave infrared. High values point to buildings or bare ground.</p>
+      <div class="formula" style="font-size:14px;padding:8px 10px;margin:8px 0 0">(B11 − B08) ÷ (B11 + B08)</div>
+    </div>
+  </div>
+
+  <div class="bars" aria-label="Typical NDVI values">
+    <p class="cap" style="margin-top:0;font-weight:700;color:var(--ink)">Typical NDVI values</p>
+    <div class="row"><span>Water, clouds</span><div class="track"><div class="fill" style="width:6%"></div></div><span>&lt; 0</span></div>
+    <div class="row"><span>Bare soil, concrete</span><div class="track"><div class="fill" style="width:22%"></div></div><span>0 – 0.2</span></div>
+    <div class="row"><span>Sparse grass, fallow</span><div class="track"><div class="fill" style="width:42%"></div></div><span>0.2 – 0.4</span></div>
+    <div class="row"><span>Dense crops, forest</span><div class="track"><div class="fill" style="width:78%"></div></div><span>&gt; 0.4</span></div>
+    <p class="cap">The site uses 0.4 as the threshold for “green”, which defines green cover.</p>
+  </div>
+
+  <h2>3. Removing clouds first</h2>
+  <p>Clouds hide the ground, and shadows distort the indices, so every pixel is checked first. The Sentinel-2 SCL map classifies each pixel. The site treats these as unusable:</p>
+  <ul>
+    <li>No-data, saturated or defective pixels</li>
+    <li>Cloud shadow</li>
+    <li>Medium and high probability cloud, and thin cirrus</li>
+  </ul>
+  <p>For Landsat, the first five bits of QA_PIXEL decide: no data, dilated cloud, cirrus, cloud and cloud shadow. If any one applies, the pixel is not used.</p>
+  <p>To pick scenes, the site first downloads a 64×64 thumbnail of each candidate over the area and estimates its cloud cover. It then starts with the clearest scenes and selects up to 8, spread as evenly as possible across the seasons. Even when a year has only a few clear days, this can still build a full year.</p>
+
+  <h2>4. Greenest-pixel composite</h2>
+  <p>A single date is affected by season. A harvested paddy becomes bare soil, and fallow land can look like a construction site. Comparing two dates directly would mistake seasonal change for development.</p>
+  <p>Instead, for each pixel the site looks at all usable scenes in the same year and keeps the observation with the highest NDVI. The result is a “greenest-of-the-year” composite. A crop that is lush at least once a year counts as vegetation, so bare soil after harvest is not mistaken for change.</p>
+
+  <div class="bars" aria-label="Composite example">
+    <p class="cap" style="margin-top:0;font-weight:700;color:var(--ink)">Example: one pixel, four observations in a year</p>
+    <div class="row"><span>March (just graded)</span><div class="track"><div class="fill" style="width:20%"></div></div><span>0.20</span></div>
+    <div class="row"><span>June (rice lush)</span><div class="track"><div class="fill" style="width:72%"></div></div><span>0.72</span></div>
+    <div class="row"><span>September (after harvest)</span><div class="track"><div class="fill" style="width:26%"></div></div><span>0.26</span></div>
+    <div class="row"><span>December (fallow)</span><div class="track"><div class="fill" style="width:18%"></div></div><span>0.18</span></div>
+    <p class="cap">The green bar is the observation that is kept: June’s 0.72. After compositing, this pixel counts as vegetation for the year.</p>
+  </div>
+
+  <h3>Water is handled separately</h3>
+  <p>On seas, lakes and shallow reefs, the “greenest” observation is often sun glint, algae or the edge of a cloud, which would be mistaken for vegetation. So for pixels that are water for most of the year, the site keeps the observation that looks most like water instead. These always-water places are only checked for changes in water, and are never classed as vegetation or new development.</p>
+  <h3>Warnings when there are too few images</h3>
+  <p>If a year has fewer than 4 usable cloud-free scenes, or covers fewer than 3 seasons, seasonal crop change may be misread. In that case the result shows a warning, and the area is left out of the national ranking.</p>
+
+  <h2>5. Change classes</h2>
+  <p>The “before” and “after” composites are compared pixel by pixel and classified as in the table below. Shadow pixels (dark, with low near-infrared) are skipped, so building shadows do not create false changes.</p>
+  <table class="plain">
+    <thead><tr><th>Class</th><th>Condition (simplified)</th></tr></thead>
+    <tbody>
+      <tr><td><span class="sw" style="background:rgb(239,68,68)"></span>New development / bare ground</td><td>Before NDVI &gt; 0.4; after NDVI drops well below 0.3, and NDBI rises by more than 0.1</td></tr>
+      <tr><td><span class="sw" style="background:rgb(250,204,21)"></span>Vegetation loss</td><td>Before NDVI &gt; 0.4; after NDVI falls by more than 0.25 to below 0.3, but NDBI does not clearly rise</td></tr>
+      <tr><td><span class="sw" style="background:rgb(34,197,94)"></span>Vegetation gain</td><td>After NDVI &gt; 0.4, and up by more than 0.25 from before</td></tr>
+      <tr><td><span class="sw" style="background:rgb(59,130,246)"></span>New water</td><td>After NDWI &gt; 0.2 with low near-infrared; before NDWI was negative</td></tr>
+      <tr><td><span class="sw" style="background:rgb(217,70,239)"></span>Water loss</td><td>The reverse of the row above; filling in or covering (for example with solar panels) appears here</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Removing noise</h3>
+  <p>Two satellite images can be offset by a few pixels, so edges often show scattered false changes. The site checks the 8 neighbours of each changed pixel. If fewer than 3 of them are the same class, the pixel is treated as isolated and removed. What remains is the more solid change.</p>
+
+  <h2>6. Limits</h2>
+  <div class="note-box">
+    <p style="margin:0 0 8px"><b style="color:var(--ink)">This is automatic interpretation, not official data.</b></p>
+    <ul style="margin:0;padding-left:20px">
+      <li>Large greenhouses, solar panels and roof colours may be classed as bare ground or water.</li>
+      <li>Thin cloud, haze or leftover shadow can cause false results. Areas with heavy cloud have fewer results.</li>
+      <li>At 10 m (30 m for Landsat) small buildings cannot be resolved, so area figures should be treated as estimates. The Sentinel-2 and Landsat sensors differ slightly, so mixing them can add some noise at the edges.</li>
+      <li>The pre-computed township figures cover only 5 × 5 km around each township office, not the whole township.</li>
+      <li>Seasonal and water-level changes can affect results. When choosing years to compare, prefer the same season, or whole year against whole year.</li>
+    </ul>
+  </div>
+
+  <h2>Data sources</h2>
+  <p>Sentinel-2 imagery © Copernicus / ESA; Landsat 8 and 9 © USGS / NASA; both provided through Microsoft Planetary Computer. High-resolution imagery and base maps © Esri (World Imagery, Wayback). Township boundaries: National Land Surveying and Mapping Center, Ministry of the Interior. Office locations and place search © OpenStreetMap Nominatim. Opening globe: NASA Blue Marble / Black Marble. Place descriptions: Wikipedia (CC BY-SA 4.0). Rainfall and temperature: Open-Meteo (ERA5, CC BY 4.0).</p>
+
+  <p class="foot-link"><a href="index.html">← Back to the comparison</a>　<a href="legal.html">Credits, licences and privacy</a></p>
+</main>
+
 <footer class="foot">
   <p><span>Sentinel-2 © Copernicus／ESA、Landsat © USGS／NASA，經 Microsoft Planetary Computer 提供</span><span>底圖 © Esri</span><span>地名搜尋 © OpenStreetMap</span></p>
 </footer>
+<script>
+(function () {
+  var KEY = 'earth-diff-lang';
+  var btn = document.getElementById('explainLang');
+  function apply(en) {
+    document.documentElement.lang = en ? 'en' : 'zh-Hant';
+    document.getElementById('zhMain').hidden = en;
+    document.getElementById('enMain').hidden = !en;
+    document.getElementById('explainTitle').textContent = en ? 'Explainer' : '原理說明';
+    document.getElementById('explainTag').textContent = en
+      ? 'How satellite images become a reading of what changed on the ground.'
+      : '衛星影像怎麼變成「這塊地改變了什麼」的判讀結果。';
+    btn.textContent = en ? '中文' : 'English';
+    document.title = en ? 'Earth Diff – Explainer' : document.title;
+  }
+  var en = false;
+  try { en = localStorage.getItem(KEY) === 'en'; } catch (e) { /* storage blocked */ }
+  apply(en);
+  btn.addEventListener('click', function () {
+    en = !en;
+    try { localStorage.setItem(KEY, en ? 'en' : 'zh'); } catch (e) { /* ignore */ }
+    apply(en);
+  });
+})();
+</script>
 </body>
 </html>
