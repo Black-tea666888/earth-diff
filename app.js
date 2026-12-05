@@ -2117,6 +2117,8 @@ function closeSplash(then, region = 'tw') {
   if (globe) { const g = globe; globe = null; setTimeout(() => g.dispose(), 350); } // no dive (reduced motion): still stop it
   setTimeout(() => {
     sp.hidden = true; sp.classList.remove('leaving'); map.invalidateSize();
+    // The map fades in from the dive instead of popping up in its blank state.
+    const mapEl = $('map'); mapEl.classList.add('map-enter'); setTimeout(() => mapEl.classList.remove('map-enter'), 700);
     // The map was hidden while the intro was open, so its first fit was made at the wrong size.
     if (!location.hash && !state.last && !then) map.fitBounds(regionBounds(), fitPad());
     then?.();
@@ -2295,3 +2297,4 @@ new MutationObserver((muts) => {
     n.querySelectorAll?.('select').forEach(enhanceSelect);
   }
 }).observe(document.body, { childList: true, subtree: true });
+import './fx.js';

@@ -269,7 +269,14 @@ export async function createGlobe(host, { outline, hiRes = false, onStatus, redu
 
     if (dive) {
       const p = Math.min(1, (now - dive.t0) / dive.ms), e = p < 0.5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2;
-      camera.position.lerpVectors(dive.from, dive.to, e);
+      if (dive.via && !reduced) {
+        const split = 0.55;
+        if (p < split) {
+          const q = p / split, k = q < 0.5 ? 2 * q * q : 1 - (-2 * q + 2) ** 2 / 2;
+          camera.position.lerpVectors(dive.from, dive.via, k);
+        }
+        else camera.position.lerpVectors(dive.via, dive.to, (p - split) / (1 - split));
+      } else camera.position.lerpVectors(dive.from, dive.to, e);
       camera.lookAt(0, 0, 0);
       if (dive.veil) {
         // Clouds roll in around 20% of the way down and are gone by 90%.
@@ -293,7 +300,9 @@ export async function createGlobe(host, { outline, hiRes = false, onStatus, redu
       // A slower descent with a cloud layer that passes over the view and clears before the map opens.
       const veil = reduced ? null : document.createElement('div');
       if (veil) { veil.className = 'dive-veil'; document.body.appendChild(veil); }
-      dive = { from: camera.position.clone(), to: vec(target.lat, target.lon, 1.22), t0: performance.now(), ms: reduced ? 1 : 3400, done, veil };
+      // The camera drops from orbit, passes the satellite on its way, then glides down to the region.
+      const via = sat.position.clone();
+      dive = { from: camera.position.clone(), via, to: vec(target.lat, target.lon, 1.22), t0: performance.now(), ms: reduced ? 1 : 3400, done, veil };
     },
     dispose() {
       running = false; ro.disconnect(); controls.dispose();

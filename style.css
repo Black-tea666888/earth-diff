@@ -952,3 +952,16 @@ html, body { overflow-x: hidden; overflow-x: clip; max-width: 100%; }
 
 /* Island menu: same look as the other selects in the panel. */
 #islandSel { min-width: 180px; }
+
+/* ---------- interaction feedback (fx.js) ---------- */
+#fxProgress { position: fixed; left: 0; right: 0; top: 0; height: 2px; z-index: 900; background: var(--scan); transform-origin: 0 50%; transform: scaleX(0); pointer-events: none; }
+.fx-host { position: relative; overflow: hidden; }
+.fx-ripple { position: absolute; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, rgba(124, 196, 255, 0.45) 0%, rgba(124, 196, 255, 0) 70%); transform: scale(0); animation: fx-ripple 0.55s ease-out forwards; }
+@keyframes fx-ripple { to { transform: scale(1); opacity: 0; } }
+.fx-magnet { transition: translate 0.25s ease-out; }
+.fx-tilt { transition: transform 0.2s ease-out; will-change: transform; }
+@media (prefers-reduced-motion: reduce) { .fx-ripple { display: none; } #fxProgress { display: none; } }
+
+.map-enter { animation: map-in 0.6s ease-out; }
+@keyframes map-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .map-enter { animation: none; } }
