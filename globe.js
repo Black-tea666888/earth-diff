@@ -127,17 +127,43 @@ export async function createGlobe(host, { outline, hiRes = false, onStatus, redu
         float a = (1.0 - d / 2.2); gl_FragColor = vec4(0.55, 0.82, 1.0, 0.32 * a * a); }`,
   });
   scene.add(new THREE.Mesh(swathGeo, swathMat));
+  // Point the telescope at the ground and lay the wings across the track.
+  const basis = new THREE.Matrix4();
+  function face(obj, p) {
+    const z = p.clone().negate().normalize();
+    const x = side.clone().normalize();
+    const y = new THREE.Vector3().crossVectors(z, x).normalize();
+    obj.quaternion.setFromRotationMatrix(basis.makeBasis(x, y, z));
+  }
 
-  // The satellite: a body with two solar panels, and the imaging beam.
-  const sat = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.02, 0.034), new THREE.MeshBasicMaterial({ color: 0xe8eef2 }));
-  const panelMat = new THREE.MeshBasicMaterial({ color: 0x2f6fa8, side: THREE.DoubleSide });
-  const panel = new THREE.Mesh(new THREE.PlaneGeometry(0.07, 0.022), panelMat);
-  panel.position.x = 0.048; const panel2 = panel.clone(); panel2.position.x = -0.048;
-  sat.add(body, panel, panel2);
+
+  // The satellites: real-looking hardware, lit by the sun. Sentinel-2 has a bus, a telescope
+  // tube and two solar wings; the wings lie across the track, so they are oriented per frame.
+  const sunLight = new THREE.DirectionalLight(0xfff4e0, 2.2);
+  const fill = new THREE.HemisphereLight(0x9fc8ff, 0x1a2430, 0.6);
+  scene.add(sunLight, fill);
+  const std = (color, rough, metal = 0.2) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal });
+  function buildSat({ bus, wing, foil }) {
+    const g = new THREE.Group();
+    const busMesh = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.024, 0.036), std(bus, 0.35, 0.5));
+    const foilMesh = new THREE.Mesh(new THREE.BoxGeometry(0.0245, 0.0245, 0.02), std(foil, 0.25, 0.8));
+    foilMesh.position.z = 0.004;
+    const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.0062, 0.0078, 0.03, 20), std(0x23282e, 0.55, 0.3));
+    tube.rotation.x = Math.PI / 2; tube.position.z = 0.03; // telescope points at the ground (+z)
+    const wingGeo = new THREE.BoxGeometry(0.082, 0.0012, 0.026);
+    const wingMat = std(wing, 0.3, 0.6);
+    const w1 = new THREE.Mesh(wingGeo, wingMat); w1.position.x = 0.052;
+    const w2 = new THREE.Mesh(wingGeo, wingMat); w2.position.x = -0.052;
+    const mast = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.01, 0.01), std(0x8a949e, 0.4, 0.7));
+    mast.position.set(0, -0.018, 0);
+    g.add(busMesh, foilMesh, tube, w1, w2, mast);
+    g.scale.setScalar(1.6); // drawn larger than life so the hardware reads at globe size
+    return g;
+  }
+  const sat = buildSat({ bus: 0xdfe5ea, wing: 0x1f4a7c, foil: 0xc9a24a });
   scene.add(sat);
   // Sentinel-2 flies as a constellation: its twin sits half an orbit behind.
-  const twin = sat.clone();
+  const twin = buildSat({ bus: 0xdfe5ea, wing: 0x1f4a7c, foil: 0xc9a24a });
   scene.add(twin);
   const beamGeo = new THREE.BufferGeometry();
   beamGeo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(9), 3));
@@ -154,9 +180,8 @@ export async function createGlobe(host, { outline, hiRes = false, onStatus, redu
     new THREE.LineDashedMaterial({ color: 0xf2c46b, dashSize: 0.015, gapSize: 0.02, transparent: true, opacity: 0.45 }));
   lsRing.computeLineDistances();
   scene.add(lsRing);
-  const lsSat = sat.clone();
-  lsSat.children.slice(1).forEach((p) => { p.material = new THREE.MeshBasicMaterial({ color: 0xc8962f, side: THREE.DoubleSide }); });
-  const lsTwin = lsSat.clone();
+  const lsSat = buildSat({ bus: 0xc8a050, wing: 0x2a3f57, foil: 0xb8892f });
+  const lsTwin = buildSat({ bus: 0xc8a050, wing: 0x2a3f57, foil: 0xb8892f });
   scene.add(lsSat, lsTwin);
 
   const controls = new OrbitControls(camera, renderer.domElement);
@@ -206,18 +231,20 @@ export async function createGlobe(host, { outline, hiRes = false, onStatus, redu
   function frame(now) {
     if (!running) return;
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    earthMat.uniforms.sun.value.copy(sunVector(new Date())); // the terminator moves with real time
+    const sunNow = sunVector(new Date());
+    earthMat.uniforms.sun.value.copy(sunNow); // the terminator moves with real time
+    sunLight.position.copy(sunNow).multiplyScalar(10);
     if (!reduced) th = (th + (dt * Math.PI * 2) / ORBIT_SECONDS) % (Math.PI * 2);
     else th = 0;
     const pos = at(th, R_ORBIT);
     sat.position.copy(pos);
-    sat.lookAt(0, 0, 0);
+    face(sat, pos);
     twin.position.copy(at(th + Math.PI, R_ORBIT));
-    twin.lookAt(0, 0, 0);
+    face(twin, twin.position);
     // Landsat circles a little faster (lower orbit), offset in phase.
     const thL = th * 1.03 + 2.1;
-    lsSat.position.copy(atLS(thL, R_LS)); lsSat.lookAt(0, 0, 0);
-    lsTwin.position.copy(atLS(thL + Math.PI, R_LS)); lsTwin.lookAt(0, 0, 0);
+    lsSat.position.copy(atLS(thL, R_LS)); face(lsSat, lsSat.position);
+    lsTwin.position.copy(atLS(thL + Math.PI, R_LS)); face(lsTwin, lsTwin.position);
     swathMat.uniforms.now.value = (th + Math.PI * 2) % (Math.PI * 2);
     // Beam: from the satellite to the two edges of the swath below it.
     const g = at(th, 1), l = g.clone().multiplyScalar(Math.cos(HALF_SWATH)), sd = side.clone().multiplyScalar(Math.sin(HALF_SWATH));
