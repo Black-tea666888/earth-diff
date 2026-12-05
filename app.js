@@ -15,7 +15,9 @@ const FIRST_YEAR = 2013; // Landsat 8 from 2013; Sentinel-2 L2A over Taiwan from
 const state = { lat: 24.177, lon: 120.648, size: 3, mode: 'year', hidden: new Set(), last: null, ctrl: null, place: null };
 
 // ---------- map ----------
-const map = L.map('map', { zoomControl: false, attributionControl: true }).setView([23.7, 120.95], 8);
+// Touch screens: a tap never changes the zoom; only two fingers do.
+const TOUCH = matchMedia('(pointer: coarse)').matches;
+const map = L.map('map', { zoomControl: false, attributionControl: true, doubleClickZoom: !TOUCH }).setView([23.7, 120.95], 8);
 map.attributionControl.setPrefix('<a href="https://leafletjs.com/">Leaflet</a>');
 // Required notices for the satellite-derived layers, shown with the map.
 map.attributionControl.addAttribution('Contains modified Copernicus Sentinel data 2017–2025, Landsat: USGS');
@@ -96,6 +98,7 @@ map.on('click', (e) => {
 const readout = L.DomUtil.create('div', 'readout', map.getContainer());
 readout.hidden = true;
 map.on('mousemove', (e) => {
+  if (TOUCH) return; // phones fire a mousemove on every tap
   readout.hidden = false;
   const here = typeof whatIsHere === 'function' ? whatIsHere(e.latlng) : '';
   readout.textContent = `${here ? `${here}    ` : ''}${e.latlng.lat.toFixed(4)}°N  ${e.latlng.lng.toFixed(4)}°E  z${map.getZoom()}`;
@@ -166,7 +169,7 @@ function renderPresets() {
     // Every place is also a dot on the map, except far islands that would float at the edge of the overview.
     if (p.lat < 21.8 || p.lon < 118) { markers.push(null); return; }
     const m = L.circleMarker([p.lat, p.lon], { radius: 6, color: cssVar('--map-dot-line'), weight: 2, fillColor: cssVar('--map-dot'), fillOpacity: 0.95, className: 'preset-dot' })
-      .on('click', (e) => { L.DomEvent.stopPropagation(e); applyPreset(i, true); })
+      .on('click', (e) => { L.DomEvent.stopPropagation(e); applyPreset(i, true, !TOUCH); })
       .addTo(map);
     markers.push(m);
   });
@@ -200,7 +203,7 @@ function refreshPresets() {
   markers.forEach((m, i) => m?.unbindTooltip().bindTooltip(t(PRESETS[i].name, PRESETS[i].en), { direction: 'top', offset: [0, -6] }));
 }
 function clearPreset() { document.querySelectorAll('.preset').forEach((b) => b.setAttribute('aria-pressed', 'false')); }
-function applyPreset(i, run) {
+function applyPreset(i, run, fit = true) {
   const p = PRESETS[i];
   clearPreset();
   stopTour();
@@ -215,7 +218,7 @@ function applyPreset(i, run) {
   clearTownLine(); $('town').value = '';
   if (p.mode === 'year') { $('yA').value = p.a; $('yB').value = p.b; }
   else { [$('aS').value, $('aE').value] = p.a; [$('bS').value, $('bE').value] = p.b; }
-  drawBox(true); clearOverlay();
+  drawBox(fit); clearOverlay();
   if (run) showCached(i);
 }
 
@@ -314,7 +317,9 @@ const townsReady = (location.hash ? loadRegion('tw').then(() => { REGION = 'tw';
   .then(fillCounties).catch((e) => console.warn('towns', e));
 const townHash = (tw) => [tw.lat.toFixed(4), tw.lon.toFixed(4), TOWN_SIZE, 'year', TOWN_A, TOWN_B].join(',');
 // Hong Kong district names stand alone (no "香港" prefix); Taiwan names keep their county.
-const townName = (tw) => (counties().length === 1 ? tw.n : `${tw.k}${tw.n}`);
+const countyLabel = (k) => t(k, COUNTY_EN[k] || k);
+const townName = (tw) => (counties().length === 1 ? t(tw.n, tw.en || tw.n)
+  : t(`${tw.k}${tw.n}`, `${tw.n}, ${COUNTY_EN[tw.k] || tw.k}`));
 const counties = () => [...new Set(TOWNS.map((x) => x.k))];
 
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -520,7 +525,7 @@ function renderArea() {
     rankLine = `<p class="rank-line">${t(`「${m.zh}」${m.id === 'green' ? '平均' : '合計'}${RG().zh}第 ${r} 名（共 ${totals.length} 個縣市）`,
       `#${r} of ${totals.length} counties for ${m.en.toLowerCase()}`)}</p>`;
   }
-  $('areaCard').innerHTML = ok.length ? `<h3>${esc(k || t(RG().scopeZh, RG().scopeEn))}</h3>
+  $('areaCard').innerHTML = ok.length ? `<h3>${esc(k ? countyLabel(k) : t(RG().scopeZh, RG().scopeEn))}</h3>
     <p class="note">${t(`${list.length} 個${RG().unitZh}，比較 2018 和 2025 年（各${RG().unitZh}周邊 5 × 5 公里）`,
       `${list.length} townships, 2018 vs 2025 (5 × 5 km around each township office)`)}</p>
     <dl class="figs">
@@ -658,7 +663,7 @@ async function initChoro() {
           // Zoomed in close, a click opens the township box under it, or moves the box.
           if (map.getZoom() >= 12) { deepClick(e.latlng); return; }
           const tw = townByCode(f.properties.c);
-          if (tw) { unhoverTown(); openTown(tw, true); }
+          if (tw) { unhoverTown(); openTown(tw, true, { fly: !TOUCH }); }
         });
       },
     }).addTo(map);
@@ -948,7 +953,7 @@ function renderHero() {
   const m = metricNow(), k = $('county').value;
   const ok = TOWNS.filter((tw) => reliable(tw) && (!k || tw.k === k));
   const v = m.id === 'green' ? ok.reduce((a, tw) => a + value(tw, m), 0) / (ok.length || 1) : ok.reduce((a, tw) => a + value(tw, m), 0);
-  $('heroScope').textContent = t(`${k || RG().scopeZh}，2018 → 2025`, `${k || RG().en}, 2018 → 2025`);
+  $('heroScope').textContent = t(`${k || RG().scopeZh}，2018 → 2025`, `${k ? countyLabel(k) : RG().en}, 2018 → 2025`);
   const [zh, en] = HERO_SAY[m.id];
   $('heroUnit').textContent = '';
   $('heroNum').style.color = heroColor(m, v);
@@ -972,7 +977,7 @@ function renderHero() {
   }
   $('heroSay').textContent = say;
   const n = $('tourCount').value;
-  $('tourBtn').textContent = tour.on ? t('停止導覽', 'Stop tour') : t(`播放${k ? k : RG().zh}變化最多的 ${n} 個地方`, `Tour the ${n} biggest changes${k ? ` in ${k}` : ''}`);
+  $('tourBtn').textContent = tour.on ? t('停止導覽', 'Stop tour') : t(`播放${k ? k : RG().zh}變化最多的 ${n} 個地方`, `Tour the ${n} biggest changes${k ? ` in ${countyLabel(k)}` : ''}`);
   $('randomBtn').textContent = t('隨機看一區', 'Surprise me');
 }
 

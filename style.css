@@ -892,3 +892,5 @@ button:active, .preset:active, .cat:active, .isle:active, .rank-list button:acti
   .ptab-ink, .sw-track, .sw-track i { transition: none; }
 }
 .towns.single { grid-template-columns: 1fr; }
+/* Phones: no double-tap page zoom; the map zooms only with two fingers. */
+html { touch-action: manipulation; }
