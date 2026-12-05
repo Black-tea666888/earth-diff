@@ -758,15 +758,15 @@ button:active, .preset:active, .cat:active, .isle:active, .rank-list button:acti
 
 /* Tour controls on the dark hero: one height, one fill, one accent. */
 .hero .tour-bar { gap: 8px; margin-top: 12px; color: #b8c7c1; }
-.hero .tour-bar button,
+.hero .tour-bar > button,
 .hero .tour-bar .csel-btn {
   height: 36px; padding: 0 12px; border: 1px solid rgba(238, 243, 239, 0.22); border-radius: 10px;
   background: rgba(255, 255, 255, 0.06); color: #eef3ef; font: 600 14px/1 var(--sans); cursor: pointer;
 }
-.hero .tour-bar button { width: 36px; padding: 0; border-radius: 50%; font-size: 16px; }
-.hero .tour-bar button:hover, .hero .tour-bar .csel-btn:hover { border-color: rgba(124, 196, 255, 0.6); }
-.hero .tour-bar button#tourPlay { width: 40px; height: 40px; background: var(--scan); border-color: var(--scan); color: var(--on-scan); }
-.hero .tour-bar button:disabled, .hero .tour-bar .csel-btn:disabled { opacity: 0.4; }
+.hero .tour-bar > button { width: 36px; padding: 0; border-radius: 50%; font-size: 16px; }
+.hero .tour-bar > button:hover, .hero .tour-bar .csel-btn:hover { border-color: rgba(124, 196, 255, 0.6); }
+.hero .tour-bar > button#tourPlay { width: 40px; height: 40px; background: var(--scan); border-color: var(--scan); color: var(--on-scan); }
+.hero .tour-bar > button:disabled, .hero .tour-bar .csel-btn:disabled { opacity: 0.4; }
 .hero .tour-prog { flex: 1 1 0; height: 4px; min-width: 60px; background: rgba(255, 255, 255, 0.14); }
 .hero .tour-prog i { background: var(--scan); }
 .hero .tour-set { flex: 1 1 42%; min-width: 0; gap: 8px; font-size: 13px; }
@@ -797,17 +797,17 @@ button:active, .preset:active, .cat:active, .isle:active, .rank-list button:acti
 @media (prefers-reduced-motion: reduce) { .splash::after { animation: none; display: none; } .splash::before { transition: none; } }
 
 /* Buttons: a light sweep on hover, a glow in dark mode, a press that gives way. */
-.splash-go, .hero-btn, .tour-bar button, .tour-bar .csel-btn { position: relative; overflow: hidden; transition: transform 0.12s ease, box-shadow 0.25s ease, filter 0.25s ease; }
-.splash-go::after, .hero-btn::after, .tour-bar button::after {
+.splash-go, .hero-btn, .tour-bar > button, .tour-bar .csel-btn { position: relative; overflow: hidden; transition: transform 0.12s ease, box-shadow 0.25s ease, filter 0.25s ease; }
+.splash-go::after, .hero-btn::after, .tour-bar > button::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.35) 50%, transparent 65%);
   transform: translateX(-120%);
 }
-.splash-go:hover::after, .hero-btn:hover::after, .tour-bar button:hover::after { transform: translateX(120%); transition: transform 0.7s ease; }
-.splash-go:active, .hero-btn:active, .tour-bar button:active, .tour-bar .csel-btn:active { transform: scale(0.96); }
-.splash-go:focus-visible, .hero-btn:focus-visible, .tour-bar button:focus-visible { outline: 2px solid var(--scan); outline-offset: 3px; }
-.hero .hero-btn:hover, .hero .tour-bar button:hover, .splash-go:hover { box-shadow: 0 0 0 1px var(--scan), 0 0 22px rgba(124, 196, 255, 0.45); }
-.hero .tour-bar button:not(#tourPlay):hover { color: #7cc4ff; }
+.splash-go:hover::after, .hero-btn:hover::after, .tour-bar > button:hover::after { transform: translateX(120%); transition: transform 0.7s ease; }
+.splash-go:active, .hero-btn:active, .tour-bar > button:active, .tour-bar .csel-btn:active { transform: scale(0.96); }
+.splash-go:focus-visible, .hero-btn:focus-visible, .tour-bar > button:focus-visible { outline: 2px solid var(--scan); outline-offset: 3px; }
+.hero .hero-btn:hover, .hero .tour-bar > button:hover, .splash-go:hover { box-shadow: 0 0 0 1px var(--scan), 0 0 22px rgba(124, 196, 255, 0.45); }
+.hero .tour-bar > button:not(#tourPlay):hover { color: #7cc4ff; }
 
 /* Preview tiles get HUD corner marks and a slow scan line. */
 .region-demo::before, .region-demo::after {
