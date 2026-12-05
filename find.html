@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>查我家附近的地表變化 · Earth Diff</title>
+<style>
+  body { font-family: system-ui, "Noto Sans TC", sans-serif; margin: 0; background: #f6f8fa; color: #15202b; line-height: 1.6; }
+  main { max-width: 640px; margin: 0 auto; padding: 32px 20px 60px; }
+  h1 { font-size: 24px; margin: 0 0 6px; }
+  .sub { color: #5b6b7a; margin: 0 0 20px; }
+  form { display: flex; gap: 8px; }
+  input { flex: 1; font: inherit; padding: 12px 14px; border: 1px solid #c9d2db; border-radius: 10px; min-width: 0; }
+  button { font: inherit; padding: 12px 16px; border: 0; border-radius: 10px; background: #15202b; color: #fff; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  .card { background: #fff; border: 1px solid #dfe5eb; border-radius: 14px; padding: 18px; margin-top: 18px; }
+  .big { font-size: 22px; font-weight: 700; margin: 0 0 4px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0; }
+  .grid div { background: #f3f6f9; border-radius: 10px; padding: 10px 12px; font-size: 14px; color: #3a4a5a; }
+  .grid b { display: block; font-size: 20px; color: #15202b; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .ghost { background: #fff; color: #15202b; border: 1px solid #c9d2db; }
+  .note { color: #5b6b7a; font-size: 13px; margin-top: 12px; }
+  canvas { display: none; }
+  a { color: #0b63c5; }
+</style>
+</head>
+<body>
+<main>
+  <h1>我家附近這十年變了什麼？</h1>
+  <p class="sub">輸入地址，看這個鄉鎮 2018 年到 2025 年的地表變化。</p>
+  <form id="f">
+    <input id="addr" placeholder="例如：花蓮縣秀林鄉…" autocomplete="street-address" required>
+    <button id="go">查詢</button>
+  </form>
+  <div id="out"></div>
+  <canvas id="cv" width="1080" height="1080"></canvas>
+</main>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  let towns = null, stats = null;
+  const loadData = () => Promise.all([
+    fetch('data/towns-index.json').then((r) => r.json()),
+    fetch('data/town-stats.json').then((r) => r.json()),
+  ]).then(([t, s]) => { towns = t.filter((x) => x.c && String(x.c).length === 7 && x.k !== '香港' && x.k !== '澳門'); stats = s; });
+  const km = (a, b, c, d) => {
+    const R = 6371, r = Math.PI / 180, dLat = (c - a) * r, dLon = (d - b) * r;
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin(dLon / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(h));
+  };
+  const nearest = (lat, lon) => towns.reduce((best, t) => (km(lat, lon, t.lat, t.lon) < km(lat, lon, best.lat, best.lon) ? t : best));
+  const geocode = async (q) => {
+    const u = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=tw&accept-language=zh-TW&q=${encodeURIComponent(q)}`;
+    const r = await fetch(u);
+    if (!r.ok) throw new Error('geocode');
+    const j = await r.json();
+    if (!j.length) return null;
+    return { lat: +j[0].lat, lon: +j[0].lon, name: j[0].display_name };
+  };
+  const shareLink = (tw) => `${location.origin}${location.pathname.replace(/find\.html$/, '')}index.html#${[tw.lat.toFixed(4), tw.lon.toFixed(4), 5, 'year', 2018, 2025].join(',')}`;
+
+  function render(place, tw) {
+    const s = stats[String(tw.c)];
+    const d = km(place.lat, place.lon, tw.lat, tw.lon).toFixed(1);
+    const h = s ? s.h : [0, 0, 0, 0, 0];
+    const built = h[0], loss = h[1], gain = h[2];
+    const link = shareLink(tw);
+    $('out').innerHTML = `<div class="card">
+      <p class="big">${esc(tw.k)}${esc(tw.n)}</p>
+      <div class="note">你查的地點離這個鄉鎮中心約 ${d} 公里（資料以鄉鎮 5 公里範圍計算）</div>
+      <div class="grid">
+        <div>新開發／裸露地<b>${built} 公頃</b></div>
+        <div>植被減少<b>${loss} 公頃</b></div>
+        <div>植被增加<b>${gain} 公頃</b></div>
+        <div>資料可靠度<b>${s && s.r ? '足夠' : '較少'}</b></div>
+      </div>
+      <div class="row">
+        <a href="${link}"><button>看地圖上的前後變化</button></a>
+        <button class="ghost" id="card">存成分享圖片</button>
+      </div>
+      <div class="note">分享圖片會存到你的裝置，可以直接貼到社群。</div>
+    </div>`;
+    $('card').onclick = () => makeCard(tw, built, loss, gain, link);
+  }
+
+  function makeCard(tw, built, loss, gain, link) {
+    const c = $('cv').getContext('2d'), W = 1080;
+    c.fillStyle = '#f6f8fa'; c.fillRect(0, 0, W, W);
+    c.fillStyle = '#15202b'; c.font = 'bold 84px system-ui, "Noto Sans TC", sans-serif';
+    c.fillText(`${tw.k}${tw.n}`, 80, 160);
+    c.font = '46px system-ui, "Noto Sans TC", sans-serif'; c.fillStyle = '#5b6b7a';
+    c.fillText('2018 → 2025 年，衛星看到的地表變化', 80, 230);
+    const items = [['新開發／裸露地', built, '#dc2626'], ['植被減少', loss, '#ca8a04'], ['植被增加', gain, '#16a34a']];
+    items.forEach(([label, v, col], i) => {
+      const y = 330 + i * 180;
+      c.fillStyle = col; c.fillRect(80, y, 16, 130);
+      c.fillStyle = '#15202b'; c.font = '52px system-ui, "Noto Sans TC", sans-serif'; c.fillText(label, 130, y + 52);
+      c.font = 'bold 84px system-ui, "Noto Sans TC", sans-serif'; c.fillText(`${v} 公頃`, 130, y + 130);
+    });
+    c.fillStyle = '#5b6b7a'; c.font = '36px system-ui, "Noto Sans TC", sans-serif';
+    c.fillText('Earth Diff · 衛星初篩，請以實地查證為準', 80, 930);
+    c.fillStyle = '#0b63c5'; c.font = '36px system-ui, monospace';
+    c.fillText('black-tea666888.github.io/earth-diff', 80, 990);
+    $('cv').toBlob((blob) => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = `earth-diff-${tw.n}.png`; a.click();
+    }, 'image/png');
+  }
+
+  $('f').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const q = $('addr').value.trim();
+    if (!q) return;
+    $('go').disabled = true; $('out').innerHTML = '<p class="note">查詢中…</p>';
+    try {
+      if (!towns) await loadData();
+      const place = await geocode(q);
+      if (!place) { $('out').innerHTML = '<p class="note">找不到這個地址，請試試加上縣市與鄉鎮名稱。</p>'; return; }
+      render(place, nearest(place.lat, place.lon));
+    } catch (err) {
+      $('out').innerHTML = '<p class="note">暫時查不到，請稍後再試。</p>';
+    } finally { $('go').disabled = false; }
+  });
+</script>
+</body>
+</html>
