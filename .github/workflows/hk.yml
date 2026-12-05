@@ -10,6 +10,10 @@ on:
         description: Recompute districts that already have results
         type: boolean
         default: false
+      refine_centres:
+        description: Refresh district centres from OpenStreetMap first (forces a recompute)
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -28,7 +32,10 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
-      - run: node tools/precompute-towns.mjs ${{ inputs.force && '--force' || '' }}
+      - name: Refresh district centres
+        if: ${{ inputs.refine_centres }}
+        run: node tools/hk-centres.mjs
+      - run: node tools/precompute-towns.mjs ${{ (inputs.force || inputs.refine_centres) && '--force' || '' }}
         env:
           TOWNS_INDEX: data/hk-index.json
           TOWNS_CACHE: cache/hk
@@ -37,7 +44,7 @@ jobs:
           TOWNS_CACHE=cache/hk STATS_OUT=data/hk-stats.json node tools/town-stats.mjs
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add cache/hk data/hk-stats.json
+          git add cache/hk data/hk-stats.json data/hk-index.json
           git diff --cached --quiet && exit 0
           git commit -m "Update precomputed Hong Kong district results"
           git pull --rebase
