@@ -62,8 +62,12 @@ export async function createGlobe(host, { outline, hiRes = false, onStatus, redu
         #include <colorspace_fragment>
       }`,
   });
+  // The Earth and everything fixed to it (satellites, township lines) turn together in one group.
+  const world = new THREE.Group();
+  scene.add(world);
+  const T0 = Date.now(), UP = new THREE.Vector3(0, 1, 0);
   const earth = new THREE.Mesh(new THREE.SphereGeometry(1, 128, 96), earthMat);
-  scene.add(earth);
+  world.add(earth);
   if (hiRes) load('media/earth-day-4k.jpg').then((t) => { earthMat.uniforms.day.value = t; }).catch(() => {});
 
   // Thin atmosphere rim.
@@ -72,7 +76,7 @@ export async function createGlobe(host, { outline, hiRes = false, onStatus, redu
     vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vN = normalize(normalMatrix*normal); vec4 p = modelViewMatrix*vec4(position,1.0); vV = normalize(-p.xyz); gl_Position = projectionMatrix*p; }',
     fragmentShader: 'varying vec3 vN; varying vec3 vV; void main(){ float f = pow(1.0 - abs(dot(vN, vV)), 3.0); gl_FragColor = vec4(0.45, 0.7, 1.0, f * 0.55); }',
   }));
-  scene.add(atmo);
+  world.add(atmo);
 
   // Taiwan's township lines, lifted just above the ground.
   const twMat = new THREE.LineBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.35 });
@@ -84,7 +88,7 @@ export async function createGlobe(host, { outline, hiRes = false, onStatus, redu
         for (let i = 0; i + 1 < ring.length; i++) pts.push(vec(ring[i][1], ring[i][0], 1.0012), vec(ring[i + 1][1], ring[i + 1][0], 1.0012));
       }
     }
-    scene.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), twMat));
+    world.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), twMat));
   }
 
   // Orbit: a great circle through Taiwan, tilted like a sun-synchronous orbit.
@@ -99,14 +103,14 @@ export async function createGlobe(host, { outline, hiRes = false, onStatus, redu
   const ring = new THREE.Line(new THREE.BufferGeometry().setFromPoints(ringPts),
     new THREE.LineDashedMaterial({ color: 0x9fd2ff, dashSize: 0.02, gapSize: 0.015, transparent: true, opacity: 0.5 }));
   ring.computeLineDistances();
-  scene.add(ring);
+  world.add(ring);
 
   // A ring that pulses on the ground under the satellite while it is over Taiwan.
   const pulseMat = new THREE.MeshBasicMaterial({ color: 0x7cc4ff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
   const pulse = new THREE.Mesh(new THREE.RingGeometry(0.018, 0.024, 64), pulseMat);
   pulse.position.copy(P).multiplyScalar(1.004);
   pulse.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), P);
-  scene.add(pulse);
+  world.add(pulse);
 
   // The swath: a curtain of light from the ground up to just above it, fading with distance behind the satellite.
   const side = new THREE.Vector3().crossVectors(P, along).normalize(); // perpendicular to the track
@@ -140,7 +144,7 @@ export async function createGlobe(host, { outline, hiRes = false, onStatus, redu
       void main(){ float d = mod(now - vTh + 6.2831853, 6.2831853); if (d > 2.2) discard;
         float a = (1.0 - d / 2.2); float rise = 1.0 - 0.75 * vH; gl_FragColor = vec4(0.55, 0.82, 1.0, 0.36 * a * a * rise); }`,
   });
-  scene.add(new THREE.Mesh(swathGeo, swathMat));
+  world.add(new THREE.Mesh(swathGeo, swathMat));
   // Point the telescope at the ground and lay the wings across the track.
   const basis = new THREE.Matrix4();
   function face(obj, p) {
@@ -175,14 +179,14 @@ export async function createGlobe(host, { outline, hiRes = false, onStatus, redu
     return g;
   }
   const sat = buildSat({ bus: 0xdfe5ea, wing: 0x1f4a7c, foil: 0xc9a24a });
-  scene.add(sat);
+  world.add(sat);
   // Sentinel-2 flies as a constellation: its twin sits half an orbit behind.
   const twin = buildSat({ bus: 0xdfe5ea, wing: 0x1f4a7c, foil: 0xc9a24a });
-  scene.add(twin);
+  world.add(twin);
   const beamGeo = new THREE.BufferGeometry();
   beamGeo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(9), 3));
   const beam = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: 0x9fd2ff, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false }));
-  scene.add(beam);
+  world.add(beam);
 
   // Landsat 8/9: a lower orbit (705 km) on a slightly different plane, 185 km swath.
   const R_LS = 1 + 705 / 6371 * 2.2;
@@ -193,10 +197,10 @@ export async function createGlobe(host, { outline, hiRes = false, onStatus, redu
   const lsRing = new THREE.Line(new THREE.BufferGeometry().setFromPoints(lsRingPts),
     new THREE.LineDashedMaterial({ color: 0xf2c46b, dashSize: 0.015, gapSize: 0.02, transparent: true, opacity: 0.45 }));
   lsRing.computeLineDistances();
-  scene.add(lsRing);
+  world.add(lsRing);
   const lsSat = buildSat({ bus: 0xc8a050, wing: 0x2a3f57, foil: 0xb8892f });
   const lsTwin = buildSat({ bus: 0xc8a050, wing: 0x2a3f57, foil: 0xb8892f });
-  scene.add(lsSat, lsTwin);
+  world.add(lsSat, lsTwin);
 
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enablePan = false;
@@ -216,7 +220,7 @@ export async function createGlobe(host, { outline, hiRes = false, onStatus, redu
     ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
     const hit = ray.intersectObject(earth, false)[0];
-    return hit ? regionAt(toLatLon(hit.point)) : null;
+    return hit ? regionAt(toLatLon(world.worldToLocal(hit.point.clone()))) : null;
   };
   el.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
   el.addEventListener('pointermove', (e) => { if (!e.buttons) el.style.cursor = regionUnder(e) ? 'pointer' : ''; });
@@ -247,7 +251,10 @@ export async function createGlobe(host, { outline, hiRes = false, onStatus, redu
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     const sunNow = sunVector(new Date());
     earthMat.uniforms.sun.value.copy(sunNow); // the terminator moves with real time
-    sunLight.position.copy(sunNow).multiplyScalar(10);
+    // The Earth turns 15° an hour from the moment the page opened; the sun stays put on screen.
+    const turn = reduced ? 0 : ((Date.now() - T0) / 3600000) * (15 * Math.PI / 180);
+    world.rotation.y = turn;
+    sunLight.position.copy(sunNow).applyAxisAngle(UP, turn).multiplyScalar(10);
     if (!reduced) th = (th + (dt * Math.PI * 2) / ORBIT_SECONDS) % (Math.PI * 2);
     else th = 0;
     const pos = at(th, R_ORBIT);
@@ -312,8 +319,8 @@ export async function createGlobe(host, { outline, hiRes = false, onStatus, redu
       const veil = reduced ? null : document.createElement('div');
       if (veil) { veil.className = 'dive-veil'; document.body.appendChild(veil); }
       // The camera drops from orbit, passes the satellite on its way, then glides down to the region.
-      const via = sat.position.clone();
-      dive = { from: camera.position.clone(), via, to: vec(target.lat, target.lon, 1.22), t0: performance.now(), ms: reduced ? 1 : 3400, done, veil };
+      const via = sat.getWorldPosition(new THREE.Vector3());
+      dive = { from: camera.position.clone(), via, to: world.localToWorld(vec(target.lat, target.lon, 1.22)), t0: performance.now(), ms: reduced ? 1 : 3400, done, veil };
     },
     dispose() {
       running = false; ro.disconnect(); controls.dispose();
