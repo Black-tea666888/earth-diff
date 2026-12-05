@@ -1012,7 +1012,7 @@ html, body { overflow-x: hidden; overflow-x: clip; max-width: 100%; }
 
 /* ---------- phones: the whole Earth is the background, the intro text sits on a glass card over it ---------- */
 @media (max-width: 860px) {
-  .splash.has-globe { display: block; padding: 0; gap: 0; overflow: hidden; }
+  .splash.has-globe { display: block; padding: 0; gap: 0; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
   /* The Earth is a background only: it never takes taps or drags, so scrolling and buttons always work and nothing gets picked by accident. */
   .splash.has-globe .globe-wrap { position: fixed; inset: 0; height: 100svh; min-height: 0; z-index: 0; order: 0; align-self: auto; pointer-events: none; }
   .splash.has-globe .globe { position: absolute; inset: 0; flex: none; height: 100%; min-height: 0; pointer-events: none; touch-action: auto; }
