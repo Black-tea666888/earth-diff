@@ -600,6 +600,7 @@ function openTown(tw, fromUser = false, { fly = true } = {}) {
   renderArea(); restyle();
   showTown(tw).then(() => {
     if (fromUser && fly && !tour.on) $('result').scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
+    if (tour.on && !tour.paused) sweepSwipe();
   });
 }
 
@@ -1264,6 +1265,19 @@ function applyView() {
   $('zFit').hidden = view.s === 1;
 }
 function setSwipe(pct) { view.pct = pct; applyView(); }
+// During a tour stop the divider sweeps slowly across the image, so the before and after
+// both show and the change is easy to see without touching anything.
+function sweepSwipe() {
+  if (reducedMotion()) return;
+  const t0 = performance.now(), dur = 2600;
+  const step = (now) => {
+    if (!tour.on || tour.paused) return;
+    const k = Math.min(1, (now - t0) / dur);
+    setSwipe(10 + 80 * (0.5 - 0.5 * Math.cos(Math.PI * k)));
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
 function zoomAt(f, cx, cy) {
   const s0 = view.s, s1 = Math.min(12, Math.max(1, s0 * f));
   cx -= stage.ox; cy -= stage.oy; // from the box to the image's own corner
