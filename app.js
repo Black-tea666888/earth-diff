@@ -288,8 +288,8 @@ const REGIONS = {
     bounds: [[22.15, 113.8], [22.58, 114.45]], zh: '全香港', en: 'Hong Kong', allZh: '全香港（選地區）', allEn: 'All of Hong Kong',
     scopeZh: '全香港', scopeEn: 'All of Hong Kong', legendZh: '香港地區', legendEn: 'Hong Kong districts' },
 };
-let REGION = 'tw';
-const RG = () => REGIONS[REGION];
+let REGION = null; // null until the visitor picks Taiwan or Hong Kong
+const RG = () => REGIONS[REGION] || REGIONS.tw;
 const cacheBase = () => RG().cache;
 const REGION_DATA = {};
 async function loadRegion(code) {
@@ -309,10 +309,9 @@ async function loadRegion(code) {
   }
   TOWNS = REGION_DATA[code].towns; TOWN_STATS = REGION_DATA[code].stats;
 }
-const townsReady = Promise.all([
-  fetch('data/towns-index.json').then((r) => r.json()).then((d) => { TOWNS = d; }),
-  fetch('data/town-stats.json').then((r) => (r.ok ? r.json() : {})).then((d) => { TOWN_STATS = d; }).catch(() => {}),
-]).then(fillCounties).catch((e) => console.warn('towns', e));
+// Nothing is loaded up front: a shared link to a township still opens Taiwan.
+const townsReady = (location.hash ? loadRegion('tw').then(() => { REGION = 'tw'; }) : Promise.resolve())
+  .then(fillCounties).catch((e) => console.warn('towns', e));
 const townHash = (tw) => [tw.lat.toFixed(4), tw.lon.toFixed(4), TOWN_SIZE, 'year', TOWN_A, TOWN_B].join(',');
 const townName = (tw) => `${tw.k}${tw.n}`;
 const counties = () => [...new Set(TOWNS.map((x) => x.k))];
@@ -367,19 +366,26 @@ const COUNTY_EN = {
   '金門縣': 'Kinmen County', '連江縣': 'Lienchiang County',
 };
 function fillRegion() {
-  document.querySelector('[role="tab"][data-pane="explore"]').textContent = t(REGION === 'hk' ? '探索香港' : '探索全台', REGION === 'hk' ? 'Explore Hong Kong' : 'Explore Taiwan');
-  const sel = $('region'), keep = REGION;
+  const tab = document.querySelector('[role="tab"][data-pane="explore"]');
+  tab.textContent = REGION === 'hk' ? t('探索香港', 'Explore Hong Kong') : REGION === 'tw' ? t('探索全台', 'Explore Taiwan') : t('選擇地區', 'Choose a region');
+  const sel = $('region'), keep = REGION || '';
   sel.innerHTML = '';
+  sel.add(new Option(t('請先選地區', 'Choose a region first'), ''));
   sel.add(new Option(t('台灣', 'Taiwan'), 'tw'));
   sel.add(new Option(t('香港', 'Hong Kong'), 'hk'));
   sel.value = keep;
-  $('regionLegend').textContent = t(RG().legendZh, RG().legendEn);
+  $('regionLegend').textContent = REGION ? t(RG().legendZh, RG().legendEn) : t('地區', 'Region');
+  if (!REGION) $('heroScope').textContent = t('先選台灣或香港', 'Choose Taiwan or Hong Kong first');
 }
 function fillCounties() {
   fillRegion();
   const sel = $('county'), keep = sel.value;
   sel.innerHTML = '';
-  sel.add(new Option(t(RG().allZh, RG().allEn), ''));
+  sel.add(new Option(REGION ? t(RG().allZh, RG().allEn) : t('請先選地區', 'Choose a region first'), ''));
+  sel.disabled = !REGION;
+  $('metric').disabled = !REGION;
+  $('tourBtn').disabled = !REGION;
+  $('randomBtn').disabled = !REGION;
   for (const k of counties()) sel.add(new Option(t(k, COUNTY_EN[k] || k), k));
   sel.value = keep;
   const ms = $('metric'), mk = ms.value || 'built';
@@ -411,7 +417,8 @@ function fitPad() {
 }
 // Whole of Taiwan including Kinmen and Matsu.
 const TAIWAN = L.latLngBounds([[21.85, 118.15], [26.4, 122.05]]);
-const regionBounds = () => L.latLngBounds(RG().bounds);
+const ALL_BOUNDS = L.latLngBounds([[21.85, 113.8], [26.4, 122.05]]);
+const regionBounds = () => (REGION ? L.latLngBounds(RG().bounds) : ALL_BOUNDS);
 // Outlying islands, for quick jumps. Dongsha and Taiping are not in the
 // township boundary data, so they open as featured places instead.
 const ISLANDS = [
@@ -428,9 +435,9 @@ const ISLANDS = [
 ];
 function renderIslands() {
   const wrap = $('islands');
-  wrap.parentElement.hidden = !RG().islands;
+  wrap.parentElement.hidden = !REGION || !RG().islands;
   wrap.innerHTML = '';
-  if (!RG().islands) return;
+  if (!REGION || !RG().islands) return;
   for (const isl of ISLANDS) {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'isle'; b.textContent = t(isl.zh, isl.en);
@@ -2032,6 +2039,7 @@ function closeSplash(then) {
   $('enterTour').addEventListener('click', () => closeSplash(() => townsReady.then(startTour)));
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !sp.hidden) closeSplash(); });
   window.splashFact = () => {
+    if (!TOWNS.length) { $('splashFact').textContent = t('先選台灣或香港，再看各地的變化。', 'Pick Taiwan or Hong Kong to see where the land changed.'); return; }
     const ok = TOWNS.filter(reliable);
     const built = ok.reduce((a, tw) => a + stat(tw).h[0], 0);
     const top = ok.slice().sort((a, b) => stat(b).h[0] - stat(a).h[0])[0];
@@ -2048,11 +2056,38 @@ fillYears();
 renderPresets();
 account.init();
 renderAccount();
+let gateLayer = null;
+function drawGate() {
+  syncPresets();
+  if (gateLayer) return;
+  const style = { color: '#7cc4ff', weight: 2, dashArray: '6 6', fillOpacity: 0.12 };
+  // Hong Kong is small at this zoom, so it gets a round target big enough to click.
+  const shapes = [
+    [L.rectangle(REGIONS.tw.bounds, style), 'tw'],
+    [L.circle([22.37, 114.12], { ...style, radius: 16000 }), 'hk'],
+  ];
+  gateLayer = L.layerGroup(shapes.map(([shape, code]) => {
+    const R = REGIONS[code];
+    shape.bindTooltip(t(R.zh, R.en), { permanent: true, direction: 'center', className: 'gate-tip' });
+    shape.on('click', () => switchRegion(code));
+    return shape;
+  })).addTo(map);
+}
+function clearGate() { if (gateLayer) { gateLayer.remove(); gateLayer = null; } }
+// The curated cases and their dots are Taiwan only.
+function syncPresets() {
+  const tw = REGION === 'tw';
+  markers.forEach((m) => (tw ? m.addTo(map) : m.remove()));
+  $('presets').style.display = tw ? '' : 'none';
+  $('cats').style.display = tw ? '' : 'none';
+}
 async function switchRegion(code) {
-  if (code === REGION) return;
+  if (!code || code === REGION) return;
   stopTour();
   REGION = code;
   await loadRegion(code);
+  clearGate();
+  syncPresets();
   if (choro) { choro.remove(); choro = null; }
   layerByCode.clear();
   $('town').value = '';
@@ -2065,9 +2100,9 @@ async function switchRegion(code) {
 }
 $('region').addEventListener('change', (e) => switchRegion(e.target.value));
 townsReady.then(() => {
-  initChoro();
+  if (REGION) initChoro(); else drawGate();
   if (!route()) {
-    // Open on the whole of Taiwan, coloured by township.
+    // Open on both regions; the visitor picks one before the menus unlock.
     map.fitBounds(regionBounds(), fitPad());
     const mouse = matchMedia('(hover: hover)').matches;
     const hint = () => (mouse
