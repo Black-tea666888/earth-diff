@@ -1010,15 +1010,22 @@ html, body { overflow-x: hidden; overflow-x: clip; max-width: 100%; }
 .tour-bar.is-touring .tour-prog i::after { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .tour-bar > button#tourPlay.is-playing::after { animation: none; display: none; } .tour-prog i { transition: none; } }
 
-/* ---------- phones: the globe stays on screen and the intro text scrolls over it ---------- */
+/* ---------- phones: the whole Earth is the background, the intro text sits on a glass card over it ---------- */
 @media (max-width: 860px) {
-  .splash.has-globe { display: grid; grid-template-columns: 1fr; grid-template-rows: 1fr; gap: 0; padding: 0; align-content: stretch; }
-  .splash.has-globe .globe-wrap { grid-area: 1 / 1; position: sticky; top: 0; height: 100svh; min-height: 0; align-self: start; z-index: 0; order: 0; }
-  .splash.has-globe .globe { flex: none; height: 62svh; min-height: 0; }
+  .splash.has-globe { display: block; padding: 0; gap: 0; overflow: hidden; }
+  .splash.has-globe .globe-wrap { position: fixed; inset: 0; height: 100svh; min-height: 0; z-index: 0; order: 0; align-self: auto; }
+  .splash.has-globe .globe { position: absolute; inset: 0; flex: none; height: 100%; min-height: 0; }
+  .splash.has-globe .globe-status, .splash.has-globe .globe-clock {
+    position: absolute; left: 50%; transform: translateX(-50%); z-index: 1; pointer-events: none;
+    margin: 0; padding: 3px 12px; border-radius: 999px; background: var(--glass); white-space: nowrap; font-size: 12.5px;
+  }
+  .splash.has-globe .globe-status { top: max(12px, env(safe-area-inset-top)); left: 12px; right: 64px; transform: none; text-align: left; white-space: normal; border-radius: 14px; }
+  .splash.has-globe .globe-clock { top: calc(max(12px, env(safe-area-inset-top)) + 40px); left: 12px; transform: none; }
   .splash.has-globe .globe-note { display: none; }
-  .splash.has-globe .globe-status, .splash.has-globe .globe-clock { padding: 0 22px; text-align: center; }
-  .splash.has-globe .splash-copy { grid-area: 1 / 1; position: relative; z-index: 1; pointer-events: none; padding: 0 22px 40px; background: linear-gradient(to bottom, transparent 100svh, var(--ground) calc(100svh + 56svh)); }
-  .splash.has-globe .splash-copy::before { content: ""; display: block; height: 100svh; }
+  .splash.has-globe .splash-copy {
+    position: relative; z-index: 1; margin: 58svh 12px 24px; padding: 20px 18px 24px; border-radius: 22px;
+    background: var(--glass); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  }
   .splash.has-globe .splash-copy button,
   .splash.has-globe .splash-copy a,
   .splash.has-globe .splash-copy .region-slider { pointer-events: auto; }

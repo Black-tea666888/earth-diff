@@ -237,8 +237,18 @@ export async function createGlobe(host, { outline, hiRes = false, onStatus, redu
     const w = host.clientWidth, h = host.clientHeight;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    // Keep the globe comfortably inside narrow screens.
-    camera.fov = w / h < 0.9 ? 44 : 32;
+    // Keep the whole globe inside narrow screens: move the camera back until the sphere fits the width,
+    // then shift the picture up so the globe sits above the intro card.
+    const narrow = w / h < 0.9;
+    camera.fov = narrow ? 44 : 32;
+    camera.updateProjectionMatrix();
+    if (narrow) {
+      const halfV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+      const halfW = halfV * camera.aspect;
+      const want = Math.min(halfW, halfV) * 0.8;
+      camera.position.setLength(1 / Math.sin(Math.atan(want)));
+      camera.setViewOffset(w, h, 0, h * 0.1, w, h);
+    } else camera.clearViewOffset();
     camera.updateProjectionMatrix();
   }
   const ro = new ResizeObserver(resize);
