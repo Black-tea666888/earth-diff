@@ -1409,10 +1409,13 @@ function sweepSwipe() {
   if (reducedMotion()) return;
   const tok = ++sweepTok, period = 3200, t0 = performance.now();
   // Keep the divider moving back and forth for the whole stop, so the before and after keep showing the change.
+  const base = () => (wayback.on ? 0.3 : 0.85);
   const step = (now) => {
-    if (tok !== sweepTok || !tour.on || tour.paused) return;
+    if (tok !== sweepTok || !tour.on || tour.paused) { if (overlay) overlay.setOpacity(base()); return; }
     const k = ((now - t0) % period) / period, tri = k < 0.5 ? k * 2 : (1 - k) * 2;
     setSwipe(10 + 80 * (0.5 - 0.5 * Math.cos(Math.PI * tri)));
+    // The change marks breathe on the map, so the spots that changed stand out during a stop.
+    if (overlay) overlay.setOpacity(0.5 + 0.4 * (0.5 - 0.5 * Math.cos(Math.PI * tri)));
     requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
