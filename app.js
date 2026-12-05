@@ -18,6 +18,8 @@ const state = { lat: 24.177, lon: 120.648, size: 3, mode: 'year', hidden: new Se
 // Touch screens: a tap never changes the zoom; only two fingers do.
 const TOUCH = matchMedia('(pointer: coarse)').matches;
 const map = L.map('map', { zoomControl: false, attributionControl: true, doubleClickZoom: !TOUCH }).setView([23.7, 120.95], 8);
+// Phones: one finger scrolls the page; two fingers move and zoom the map (Leaflet's two-finger touch zoom).
+if (TOUCH) map.dragging.disable();
 map.attributionControl.setPrefix('<a href="https://leafletjs.com/">Leaflet</a>');
 // Required notices for the satellite-derived layers, shown with the map.
 map.attributionControl.addAttribution('Contains modified Copernicus Sentinel data 2017–2025, Landsat: USGS');

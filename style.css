@@ -943,3 +943,6 @@ html { touch-action: manipulation; }
 .toggles .toggle input:checked::after { transform: translateX(14px); }
 .toggles .toggle input:focus-visible { outline: 2px solid var(--scan); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .mix-bar i { animation: none; } }
+
+/* Phones: the map does not take one-finger drags, so the page scrolls over it. */
+@media (pointer: coarse) { #map { touch-action: pan-x pan-y; } }
