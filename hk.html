@@ -41,7 +41,7 @@
     <button type="button" class="btn ghost lang-btn" id="langBtn">English</button>
   </div>
   <h1 id="title">香港地區變化（2018 → 2025）</h1>
-  <p class="hk-note" id="note">每個地區比對以公園、建成區與山林都會被拍到的 5 × 5 公里範圍為準。地區中心點為約略位置，正式版前會以地區界線校正。結果是自動判讀，不是官方資料。</p>
+  <p class="hk-note" id="note">每個地區比對以公園、建成區與山林都會被拍到的 5 × 5 公里範圍為準。地區中心點取自 OpenStreetMap 的行政區範圍。結果是自動判讀，不是官方資料。</p>
   <div class="hk-grid" id="grid"></div>
   <section class="hk-detail" id="detail" hidden></section>
 </div>
@@ -52,10 +52,10 @@
   try { en = localStorage.getItem(KEY) === 'en'; } catch (e) { /* storage blocked */ }
   var T = {
     zh: { title: '香港地區變化（2018 → 2025）', back: '← Earth Diff',
-      note: '每個地區比對以地區中心點周圍 5 × 5 公里為範圍。地區中心點為約略位置，正式版前會以地區界線校正。結果是自動判讀，不是官方資料。',
+      note: '每個地區比對以地區中心點周圍 5 × 5 公里為範圍。地區中心點取自 OpenStreetMap 的行政區範圍。結果是自動判讀，不是官方資料。',
       ha: '公頃', none: '尚未計算', before: '2018', after: '2025', changed: '由植被變成建物或裸露地', warn: '影像不足，結果僅供參考。', close: '關閉', toggle: 'English' },
     en: { title: 'Hong Kong district change (2018 → 2025)', back: '← Earth Diff',
-      note: 'Each district is compared over a 5 × 5 km box around its approximate centre. Centres will be refined against district boundaries before launch. Results are automatic interpretation, not official data.',
+      note: 'Each district is compared over a 5 × 5 km box around its centre. Centres come from OpenStreetMap district boundaries. Results are automatic interpretation, not official data.',
       ha: 'ha', none: 'Not computed yet', before: '2018', after: '2025', changed: 'Vegetation turned into buildings or bare ground', warn: 'Too few clear images; treat as indicative.', close: 'Close', toggle: '中文' }
   };
   var grid = document.getElementById('grid');
