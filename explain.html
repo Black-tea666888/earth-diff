@@ -314,7 +314,7 @@
 </main>
 
 <footer class="foot">
-  <p><span>Sentinel-2 © Copernicus／ESA、Landsat © USGS／NASA，經 Microsoft Planetary Computer 提供</span><span>底圖 © Esri</span><span>地名搜尋 © OpenStreetMap</span></p>
+  <p><span data-zh="Sentinel-2 © Copernicus／ESA、Landsat © USGS／NASA，經 Microsoft Planetary Computer 提供" data-en="Sentinel-2 © Copernicus／ESA, Landsat © USGS／NASA, via Microsoft Planetary Computer">Sentinel-2 © Copernicus／ESA、Landsat © USGS／NASA，經 Microsoft Planetary Computer 提供</span><span data-zh="底圖 © Esri" data-en="Base map © Esri">底圖 © Esri</span><span data-zh="地名搜尋 © OpenStreetMap" data-en="Place search © OpenStreetMap">地名搜尋 © OpenStreetMap</span></p>
 </footer>
 <script>
 (function () {
@@ -329,6 +329,7 @@
       ? 'How satellite images become a reading of what changed on the ground.'
       : '衛星影像怎麼變成「這塊地改變了什麼」的判讀結果。';
     btn.textContent = en ? '中文' : 'English';
+    document.querySelectorAll('.foot [data-zh]').forEach(function (el) { el.textContent = en ? el.dataset.en : el.dataset.zh; });
     document.title = en ? 'Earth Diff – Explainer' : document.title;
   }
   var en = false;

@@ -763,9 +763,9 @@ function renderTownInfo() {
     + `<td>${short(m)}</td><td>${rk(peers, m)}</td><td>${rk(county, m)}</td></tr>`).join('');
   const cAvg = county.reduce((a, x) => a + stat(x).g[1], 0) / (county.length || 1);
   const fig = `<p class="note">${t(`綠覆率 2018 年 ${(st.g[0] * 100).toFixed(1)}% → 2025 年 ${(st.g[1] * 100).toFixed(1)}%，${tw.k}平均 ${(cAvg * 100).toFixed(1)}%。`,
-      `Green cover ${(st.g[0] * 100).toFixed(1)}% in 2018 → ${(st.g[1] * 100).toFixed(1)}% in 2025; ${tw.k} average ${(cAvg * 100).toFixed(1)}%.`)}
+      `Green cover ${(st.g[0] * 100).toFixed(1)}% in 2018 → ${(st.g[1] * 100).toFixed(1)}% in 2025; ${countyLabel(tw.k)} average ${(cAvg * 100).toFixed(1)}%.`)}
       ${ok ? '' : t('這一區無雲影像太少，不列入排名。', 'Too few clear images here, so it is not ranked.')}</p>
-    <table class="tbl info-tbl"><thead><tr><th>${t('變化', 'Change')}</th><th>${t('面積', 'Area')}</th><th>${t(RG().zh + '排名', 'Rank in ' + RG().en)}</th><th>${t(`${tw.k}內`, `In ${tw.k}`)}</th></tr></thead><tbody>${rows}</tbody></table>`;
+    <table class="tbl info-tbl"><thead><tr><th>${t('變化', 'Change')}</th><th>${t('面積', 'Area')}</th><th>${t(RG().zh + '排名', 'Rank in ' + RG().en)}</th><th>${t(`${tw.k}內`, `In ${countyLabel(tw.k)}`)}</th></tr></thead><tbody>${rows}</tbody></table>`;
   const TABS = [['fig', t('數據', 'Figures')], ['wiki', t('地方簡介', 'About')], ['clim', t('雨量氣溫', 'Climate')], ['src', t('資料來源', 'Sources')]];
   state.tab ??= 'fig';
   el.hidden = false;
