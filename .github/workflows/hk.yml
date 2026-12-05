@@ -1,0 +1,43 @@
+name: Precompute Hong Kong districts
+
+# Same 2018 → 2025 comparison as Taiwan, for the 18 Hong Kong districts, using
+# approximate district centres from data/hk-index.json. Writes cache/hk and
+# commits it. Run by hand: Actions → Precompute Hong Kong districts.
+on:
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Recompute districts that already have results
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: hk
+  cancel-in-progress: false
+
+jobs:
+  compute:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: node tools/precompute-towns.mjs ${{ inputs.force && '--force' || '' }}
+        env:
+          TOWNS_INDEX: data/hk-index.json
+          TOWNS_CACHE: cache/hk
+      - name: Commit results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add cache/hk
+          git diff --cached --quiet && exit 0
+          git commit -m "Update precomputed Hong Kong district results"
+          git pull --rebase
+          git push

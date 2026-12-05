@@ -11,11 +11,13 @@ import * as core from '../core.js';
 
 export const TOWN_SIZE_KM = 5, TOWN_A = 2018, TOWN_B = 2025;
 const here = path.dirname(new URL(import.meta.url).pathname);
-const root = path.join(here, '..', 'cache', 'towns');
+// TOWNS_INDEX / TOWNS_CACHE let the same pipeline run other lists (e.g. data/hk-index.json).
+const root = process.env.TOWNS_CACHE ? path.resolve(process.env.TOWNS_CACHE) : path.join(here, '..', 'cache', 'towns');
 // CI writes each county's results to its own folder so parallel jobs don't
 // overwrite each other with stale copies of the whole cache.
 const outRoot = process.env.TOWNS_OUT ? path.resolve(process.env.TOWNS_OUT) : root;
-const towns = JSON.parse(fs.readFileSync(path.join(here, '..', 'data', 'towns-index.json'), 'utf8'));
+const indexFile = process.env.TOWNS_INDEX ? path.resolve(process.env.TOWNS_INDEX) : path.join(here, '..', 'data', 'towns-index.json');
+const towns = JSON.parse(fs.readFileSync(indexFile, 'utf8'));
 const args = process.argv.slice(2);
 const force = args.includes('--force');
 const counties = args.filter((a) => a !== '--force');

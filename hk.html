@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Earth Diff · 香港 · Hong Kong</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=20261205a">
+<style>
+  .hk-wrap { max-width: 1040px; margin: 0 auto; padding: 24px 20px 48px; }
+  .hk-wrap h1 { font-size: 22px; margin: 8px 0 6px; }
+  .hk-note { font-size: 14px; color: var(--ink-2); margin: 0 0 18px; max-width: 70ch; }
+  .hk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+  .hk-card { text-align: left; padding: 0; border: 1px solid var(--rule); background: var(--surface); color: inherit; font: inherit; border-radius: var(--r-sm); cursor: pointer; overflow: hidden; }
+  .hk-card img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: var(--rule); }
+  .hk-card div { padding: 8px 10px 10px; }
+  .hk-card b { display: block; font-size: 15px; }
+  .hk-card small { color: var(--ink-2); font-size: 13px; }
+  .hk-card .num { font-family: var(--wide); font-weight: 800; font-size: 18px; }
+  .hk-card.none { cursor: default; opacity: 0.6; }
+  .hk-card.none .num { font-size: 15px; font-weight: 500; font-family: var(--sans); }
+  .hk-detail { margin-top: 22px; padding: 16px; border: 1px solid var(--rule); background: var(--paper); border-radius: var(--r-sm); }
+  .hk-detail h2 { font-size: 20px; margin: 0 0 6px; }
+  .hk-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  .hk-pair figure { margin: 0; }
+  .hk-pair img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--r-sm); background: var(--rule); }
+  .hk-pair figcaption { font-size: 13px; color: var(--ink-2); margin-top: 4px; }
+  .hk-meta { font-size: 14px; color: var(--ink-2); margin: 8px 0 0; }
+  .hk-meta.warn { color: #e0a33a; }
+  .hk-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .hk-top a { color: var(--ink-2); font-size: 14px; }
+  .hk-top a:hover { color: var(--ink); }
+  @media (max-width: 560px) { .hk-pair { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="hk-wrap">
+  <div class="hk-top">
+    <a href="index.html" id="backLink">← Earth Diff</a>
+    <button type="button" class="btn ghost lang-btn" id="langBtn">English</button>
+  </div>
+  <h1 id="title">香港地區變化（2018 → 2025）</h1>
+  <p class="hk-note" id="note">每個地區比對以公園、建成區與山林都會被拍到的 5 × 5 公里範圍為準。地區中心點為約略位置，正式版前會以地區界線校正。結果是自動判讀，不是官方資料。</p>
+  <div class="hk-grid" id="grid"></div>
+  <section class="hk-detail" id="detail" hidden></section>
+</div>
+<script>
+(function () {
+  var KEY = 'earth-diff-lang';
+  var en = false;
+  try { en = localStorage.getItem(KEY) === 'en'; } catch (e) { /* storage blocked */ }
+  var T = {
+    zh: { title: '香港地區變化（2018 → 2025）', back: '← Earth Diff',
+      note: '每個地區比對以地區中心點周圍 5 × 5 公里為範圍。地區中心點為約略位置，正式版前會以地區界線校正。結果是自動判讀，不是官方資料。',
+      ha: '公頃', none: '尚未計算', before: '2018', after: '2025', changed: '由植被變成建物或裸露地', warn: '影像不足，結果僅供參考。', close: '關閉', toggle: 'English' },
+    en: { title: 'Hong Kong district change (2018 → 2025)', back: '← Earth Diff',
+      note: 'Each district is compared over a 5 × 5 km box around its approximate centre. Centres will be refined against district boundaries before launch. Results are automatic interpretation, not official data.',
+      ha: 'ha', none: 'Not computed yet', before: '2018', after: '2025', changed: 'Vegetation turned into buildings or bare ground', warn: 'Too few clear images; treat as indicative.', close: 'Close', toggle: '中文' }
+  };
+  var grid = document.getElementById('grid');
+  var detail = document.getElementById('detail');
+  var districts = [];
+  var metas = {};
+
+  function L() { return en ? T.en : T.zh; }
+  function name(d) { return en ? d.en : d.n; }
+
+  function apply() {
+    document.documentElement.lang = en ? 'en' : 'zh-Hant';
+    document.getElementById('title').textContent = L().title;
+    document.getElementById('note').textContent = L().note;
+    document.getElementById('backLink').textContent = L().back;
+    document.getElementById('langBtn').textContent = L().toggle;
+    document.title = en ? 'Earth Diff · Hong Kong' : 'Earth Diff · 香港';
+    render();
+    if (detail.dataset.c) show(districts.find(function (d) { return String(d.c) === detail.dataset.c; }));
+  }
+
+  function render() {
+    grid.innerHTML = '';
+    districts.forEach(function (d) {
+      var m = metas[d.c];
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'hk-card' + (m ? '' : ' none');
+      b.disabled = !m;
+      var img = m ? 'cache/hk/' + d.c + '/thumb.jpg' : '';
+      var num = m ? Math.round(m.areaHa[1]).toLocaleString() + ' ' + L().ha : L().none;
+      b.innerHTML = (m ? '<img alt="" loading="lazy" src="' + img + '">' : '') +
+        '<div><b>' + name(d) + '</b><span class="num">' + num + '</span>' + (m ? '<br><small>' + (m.reliable === false ? L().warn : L().changed) + '</small>' : '') + '</div>';
+      if (m) b.addEventListener('click', function () { detail.dataset.c = String(d.c); show(d); });
+      grid.appendChild(b);
+    });
+  }
+
+  function show(d) {
+    var m = metas[d.c];
+    if (!m) { detail.hidden = true; return; }
+    detail.hidden = false;
+    var warn = m.reliable === false ? '<p class="hk-meta warn">' + L().warn + '</p>' : '';
+    detail.innerHTML =
+      '<div class="hk-top"><h2>' + name(d) + '</h2><button type="button" class="btn ghost lang-btn" id="closeDetail">' + L().close + '</button></div>' +
+      '<p class="hk-meta">' + Math.round(m.areaHa[1]).toLocaleString() + ' ' + L().ha + ' · ' + L().changed + '</p>' + warn +
+      '<div class="hk-pair">' +
+        '<figure><img alt="' + L().before + '" src="cache/hk/' + d.c + '/a.jpg"><figcaption>' + L().before + '</figcaption></figure>' +
+        '<figure><img alt="' + L().after + '" src="cache/hk/' + d.c + '/b.jpg"><figcaption>' + L().after + '</figcaption></figure>' +
+      '</div>';
+    document.getElementById('closeDetail').addEventListener('click', function () { detail.hidden = true; });
+  }
+
+  document.getElementById('langBtn').addEventListener('click', function () {
+    en = !en;
+    try { localStorage.setItem(KEY, en ? 'en' : 'zh'); } catch (e) { /* ignore */ }
+    apply();
+  });
+
+  fetch('data/hk-index.json').then(function (r) { return r.json(); }).then(function (list) {
+    districts = list;
+    return Promise.all(list.map(function (d) {
+      return fetch('cache/hk/' + d.c + '/meta.json').then(function (r) { return r.ok ? r.json() : null; })
+        .catch(function () { return null; })
+        .then(function (m) { if (m) metas[d.c] = m; });
+    }));
+  }).then(apply);
+})();
+</script>
+</body>
+</html>
