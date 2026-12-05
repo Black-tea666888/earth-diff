@@ -320,7 +320,7 @@ const townHash = (tw) => [tw.lat.toFixed(4), tw.lon.toFixed(4), TOWN_SIZE, 'year
 // Hong Kong district names stand alone (no "香港" prefix); Taiwan names keep their county.
 const countyLabel = (k) => t(k, COUNTY_EN[k] || k);
 const townName = (tw) => (counties().length === 1 ? t(tw.n, tw.en || tw.n)
-  : t(`${tw.k}${tw.n}`, `${tw.n}, ${COUNTY_EN[tw.k] || tw.k}`));
+  : t(`${tw.k}${tw.n}`, `${tw.en || tw.n}, ${COUNTY_EN[tw.k] || tw.k}`));
 const counties = () => [...new Set(TOWNS.map((x) => x.k))];
 
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -465,19 +465,24 @@ function renderIslands() {
   wrap.parentElement.style.display = !REGION || !RG().islands ? 'none' : '';
   wrap.innerHTML = '';
   if (!REGION || !RG().islands) return;
-  for (const isl of ISLANDS) {
-    const b = document.createElement('button');
-    b.type = 'button'; b.className = 'isle'; b.textContent = t(isl.zh, isl.en);
-    b.addEventListener('click', () => {
-      stopTour();
-      if (isl.preset) { const i = PRESETS.findIndex((p) => p.id === isl.preset); if (i >= 0) applyPreset(i, true); return; }
-      if (isl.town) { const tw = TOWNS.find((x) => x.n === isl.town); if (tw) openTown(tw, true); return; }
-      $('county').value = isl.county; $('town').value = ''; fillTowns(); renderArea(); restyle(); unhoverTown();
-      const bb = L.latLngBounds(isl.b);
-      reducedMotion() ? map.fitBounds(bb) : map.flyToBounds(bb, { duration: 1.2 });
-    });
-    wrap.append(b);
-  }
+  // One menu instead of a row of chips; picking an island jumps to it, then the menu resets.
+  const sel = document.createElement('select');
+  sel.id = 'islandSel';
+  sel.setAttribute('aria-label', t('離島', 'Outlying islands'));
+  sel.append(new Option(t('選擇離島', 'Choose an island'), ''));
+  for (const [i, isl] of ISLANDS.entries()) sel.append(new Option(t(isl.zh, isl.en), String(i)));
+  sel.addEventListener('change', () => {
+    const isl = ISLANDS[Number(sel.value)];
+    sel.value = '';
+    if (!isl) return;
+    stopTour();
+    if (isl.preset) { const i = PRESETS.findIndex((p) => p.id === isl.preset); if (i >= 0) applyPreset(i, true); return; }
+    if (isl.town) { const tw = TOWNS.find((x) => x.n === isl.town); if (tw) openTown(tw, true); return; }
+    $('county').value = isl.county; $('town').value = ''; fillTowns(); renderArea(); restyle(); unhoverTown();
+    const bb = L.latLngBounds(isl.b);
+    reducedMotion() ? map.fitBounds(bb) : map.flyToBounds(bb, { duration: 1.2 });
+  });
+  wrap.append(sel);
 }
 $('county').addEventListener('change', () => {
   stopTour();
@@ -547,7 +552,7 @@ function renderArea() {
   shown.forEach(({ tw, v }, idx) => {
     const li = document.createElement('li');
     li.style.setProperty('--d', `${Math.min(idx, 20) * 28}ms`);
-    li.innerHTML = `<button type="button" data-c="${tw.c}"><span class="rk${idx < 3 ? ` top top${idx + 1}` : ''}">${idx + 1}</span><span class="nm">${esc(k ? tw.n : townName(tw))}</span>`
+    li.innerHTML = `<button type="button" data-c="${tw.c}"><span class="rk${idx < 3 ? ` top top${idx + 1}` : ''}">${idx + 1}</span><span class="nm">${esc(k ? t(tw.n, tw.en || tw.n) : townName(tw))}</span>`
       + `<span class="tbar"><i style="width:${(100 * Math.abs(v)) / max}%;background:${col(v)}"></i></span>`
       + `<span class="val">${fmtVal(v, m)}</span></button>`;
     const btn = li.querySelector('button');

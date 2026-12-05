@@ -949,3 +949,6 @@ html { touch-action: manipulation; }
 
 /* Never scroll sideways on a phone (a sideways swipe used to slide the whole page). */
 html, body { overflow-x: clip; }
+
+/* Island menu: same look as the other selects in the panel. */
+#islandSel { min-width: 180px; }
