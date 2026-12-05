@@ -44,8 +44,7 @@ syncBase();
 
 // Faint latitude/longitude grid every half degree, shown zoomed out.
 const graticule = L.layerGroup();
-for (let lat = 21.5; lat <= 26.5; lat += 0.5) graticule.addLayer(L.polyline([[lat, 118], [lat, 122.5]], { color: cssVar('--scan'), weight: 1, opacity: 0.07, interactive: false }));
-for (let lon = 118; lon <= 122.5; lon += 0.5) graticule.addLayer(L.polyline([[21.5, lon], [26.5, lon]], { color: cssVar('--scan'), weight: 1, opacity: 0.07, interactive: false }));
+// (Removed: a boxed grid around Taiwan read as a rendering glitch.)
 const syncGrid = () => { const z = map.getZoom() <= 10; if (z && !map.hasLayer(graticule)) graticule.addTo(map); if (!z && map.hasLayer(graticule)) map.removeLayer(graticule); };
 map.on('zoomend', syncGrid);
 syncGrid();
@@ -53,7 +52,7 @@ darkScheme.addEventListener('change', () => {
   syncBase();
   graticule.eachLayer((l) => l.setStyle({ color: cssVar('--scan') }));
   if (typeof restyle === 'function') restyle();
-  markers.forEach((m) => m.setStyle({ color: cssVar('--map-dot-line'), fillColor: cssVar('--map-dot') }));
+  markers.forEach((m) => m?.setStyle({ color: cssVar('--map-dot-line'), fillColor: cssVar('--map-dot') }));
 });
 const box = L.rectangle([[0, 0], [0, 0]], { color: '#ffffff', weight: 2, fill: false, dashArray: '6 4' }).addTo(map);
 let overlay = null;
@@ -164,8 +163,9 @@ function renderPresets() {
     b.type = 'button'; b.className = 'preset'; b.setAttribute('aria-pressed', 'false');
     b.addEventListener('click', () => applyPreset(i, true));
     wrap.append(b);
-    // Every place is also a dot on the map.
-    const m = L.circleMarker([p.lat, p.lon], { radius: 6, color: cssVar('--map-dot-line'), weight: 2, fillColor: cssVar('--map-dot'), fillOpacity: 0.95 })
+    // Every place is also a dot on the map, except far islands that would float at the edge of the overview.
+    if (p.lat < 21.8 || p.lon < 118) { markers.push(null); return; }
+    const m = L.circleMarker([p.lat, p.lon], { radius: 6, color: cssVar('--map-dot-line'), weight: 2, fillColor: cssVar('--map-dot'), fillOpacity: 0.95, className: 'preset-dot' })
       .on('click', (e) => { L.DomEvent.stopPropagation(e); applyPreset(i, true); })
       .addTo(map);
     markers.push(m);
@@ -197,7 +197,7 @@ function refreshPresets() {
     const n = c.id === 'all' ? PRESETS.length : PRESETS.filter((p) => p.cat === c.id).length;
     b.textContent = `${t(c.name, c.en)} ${n}`;
   });
-  markers.forEach((m, i) => m.unbindTooltip().bindTooltip(t(PRESETS[i].name, PRESETS[i].en), { direction: 'top', offset: [0, -6] }));
+  markers.forEach((m, i) => m?.unbindTooltip().bindTooltip(t(PRESETS[i].name, PRESETS[i].en), { direction: 'top', offset: [0, -6] }));
 }
 function clearPreset() { document.querySelectorAll('.preset').forEach((b) => b.setAttribute('aria-pressed', 'false')); }
 function applyPreset(i, run) {
@@ -313,7 +313,8 @@ async function loadRegion(code) {
 const townsReady = (location.hash ? loadRegion('tw').then(() => { REGION = 'tw'; }) : Promise.resolve())
   .then(fillCounties).catch((e) => console.warn('towns', e));
 const townHash = (tw) => [tw.lat.toFixed(4), tw.lon.toFixed(4), TOWN_SIZE, 'year', TOWN_A, TOWN_B].join(',');
-const townName = (tw) => `${tw.k}${tw.n}`;
+// Hong Kong district names stand alone (no "香港" prefix); Taiwan names keep their county.
+const townName = (tw) => (counties().length === 1 ? tw.n : `${tw.k}${tw.n}`);
 const counties = () => [...new Set(TOWNS.map((x) => x.k))];
 
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -323,7 +324,18 @@ function showPane(id) {
   document.querySelectorAll('.ptabs [role=tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.pane === id)));
   document.querySelectorAll('.pane').forEach((p) => { p.hidden = p.dataset.pane !== id; });
   $('paneEmpty').hidden = !!state.last;
+  moveTabInk();
 }
+// A bar under the tabs that slides to the chosen one.
+function moveTabInk() {
+  const nav = document.querySelector('.ptabs'); if (!nav) return;
+  let ink = nav.querySelector('.ptab-ink');
+  if (!ink) { ink = document.createElement('span'); ink.className = 'ptab-ink'; ink.setAttribute('aria-hidden', 'true'); nav.append(ink); }
+  const on = nav.querySelector('[aria-selected="true"]'); if (!on) return;
+  ink.style.transform = `translateX(${on.offsetLeft}px)`; ink.style.width = `${on.offsetWidth}px`;
+}
+addEventListener('resize', moveTabInk);
+requestAnimationFrame(moveTabInk);
 document.querySelectorAll('.ptabs [role=tab]').forEach((b) => b.addEventListener('click', () => showPane(b.dataset.pane)));
 try {
   if (!localStorage.getItem('earth-diff-coach')) $('coach').hidden = false;
@@ -400,10 +412,16 @@ function fillCounties() {
   renderArea();
 }
 function fillTowns() {
-  const k = $('county').value, sel = $('town'), keep = sel.value;
+  const sel = $('town'), keep = sel.value;
+  // A region with a single county (Hong Kong) skips the county menu: the district menu lists everything.
+  const single = REGION && counties().length === 1;
+  const k = single ? counties()[0] : $('county').value;
+  const cw = $('county').closest('.csel') || $('county');
+  cw.style.display = single ? 'none' : '';
+  sel.closest('.towns')?.classList.toggle('single', !!single);
   sel.innerHTML = '';
-  sel.add(new Option(k ? t('選擇鄉鎮市區', 'Choose a township') : t('先選縣市', 'Pick a county first'), ''));
-  for (const tw of TOWNS.filter((x) => x.k === k)) sel.add(new Option(tw.n, tw.c));
+  sel.add(new Option(k ? t(`選擇${RG().unitZh === '地區' ? '地區' : '鄉鎮市區'}`, single ? 'Choose a district' : 'Choose a township') : t('先選縣市', 'Pick a county first'), ''));
+  for (const tw of TOWNS.filter((x) => x.k === k)) sel.add(new Option(t(tw.n, tw.en || tw.n), tw.c));
   sel.disabled = !k;
   sel.value = keep;
 }
@@ -438,7 +456,7 @@ const ISLANDS = [
 ];
 function renderIslands() {
   const wrap = $('islands');
-  wrap.parentElement.hidden = !REGION || !RG().islands;
+  wrap.parentElement.style.display = !REGION || !RG().islands ? 'none' : '';
   wrap.innerHTML = '';
   if (!REGION || !RG().islands) return;
   for (const isl of ISLANDS) {
@@ -470,6 +488,20 @@ $('town').addEventListener('change', () => {
 $('metric').addEventListener('change', () => { stopTour(); heroShown = 0; renderArea(); restyle(); });
 
 // Summary of Taiwan or one county, plus its townships ranked by the chosen metric.
+// Numbers in a card roll up from zero when they first appear or change.
+function countUp(root, format) {
+  root.querySelectorAll('[data-count]').forEach((el) => {
+    const to = +el.dataset.count;
+    if (reducedMotion() || !to) return;
+    const t0 = performance.now(), ms = 900;
+    const step = (now) => {
+      const p = Math.min(1, (now - t0) / ms), e = 1 - (1 - p) ** 3;
+      el.textContent = format(to * e);
+      if (p < 1 && el.isConnected) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  });
+}
 function renderArea() {
   if (!TOWNS.length) return;
   const m = metricNow(), k = $('county').value;
@@ -492,22 +524,24 @@ function renderArea() {
     <p class="note">${t(`${list.length} 個${RG().unitZh}，比較 2018 和 2025 年（各${RG().unitZh}周邊 5 × 5 公里）`,
       `${list.length} townships, 2018 vs 2025 (5 × 5 km around each township office)`)}</p>
     <dl class="figs">
-      <div><dt>${t('新開發', 'New construction')}</dt><dd>${ha(sum(0))}</dd></div>
-      <div><dt>${t('植被增加', 'Vegetation gain')}</dt><dd>${ha(sum(2))}</dd></div>
-      <div><dt>${t('水體消失', 'Water loss')}</dt><dd>${ha(sum(4))}</dd></div>
-      <div><dt>${t('平均綠覆率', 'Avg. green cover')}</dt><dd>${(avg(0) * 100).toFixed(1)}% → ${(avg(1) * 100).toFixed(1)}%</dd></div>
+      <div class="fig-built"><dt>${t('新開發', 'New construction')}</dt><dd><span data-count="${Math.round(sum(0))}">${ha(sum(0))}</span></dd></div>
+      <div class="fig-green"><dt>${t('植被增加', 'Vegetation gain')}</dt><dd><span data-count="${Math.round(sum(2))}">${ha(sum(2))}</span></dd></div>
+      <div class="fig-water"><dt>${t('水體消失', 'Water loss')}</dt><dd><span data-count="${Math.round(sum(4))}">${ha(sum(4))}</span></dd></div>
+      <div class="fig-cover"><dt>${t('平均綠覆率', 'Avg. green cover')}</dt><dd>${(avg(0) * 100).toFixed(1)}% → ${(avg(1) * 100).toFixed(1)}%</dd></div>
     </dl>${rankLine}` : `<p class="note">${t('資料載入中…', 'Loading…')}</p>`;
 
+  countUp($('areaCard'), ha);
   const rows = ok.map((tw) => ({ tw, v: value(tw, m) })).sort((a, b) => b.v - a.v);
   const shown = k ? rows : rows.slice(0, 20);
   const max = Math.max(...shown.map((r) => Math.abs(r.v)), 0.01);
   const col = (v) => (m.id === 'green' ? (v >= 0 ? 'rgb(22,163,74)' : 'rgb(180,83,9)') : `rgb(${m.color.join(',')})`);
   const ul = $('townList');
   ul.innerHTML = `<li class="list-h">${k ? t(`各鄉鎮市區（依「${m.zh}」排序）`, `Townships by ${m.en.toLowerCase()}`)
-    : t(`${RG().zh}前 20 名：${m.zh}`, `Top 20 in ${RG().en}: ${m.en.toLowerCase()}`)}</li>`;
-  for (const { tw, v } of shown) {
+    : t(`${RG().zh}前 ${shown.length} 名：${m.zh}`, `Top ${shown.length} in ${RG().en}: ${m.en.toLowerCase()}`)}</li>`;
+  shown.forEach(({ tw, v }, idx) => {
     const li = document.createElement('li');
-    li.innerHTML = `<button type="button" data-c="${tw.c}"><span class="nm">${esc(k ? tw.n : townName(tw))}</span>`
+    li.style.setProperty('--d', `${Math.min(idx, 20) * 28}ms`);
+    li.innerHTML = `<button type="button" data-c="${tw.c}"><span class="rk${idx < 3 ? ` top top${idx + 1}` : ''}">${idx + 1}</span><span class="nm">${esc(k ? tw.n : townName(tw))}</span>`
       + `<span class="tbar"><i style="width:${(100 * Math.abs(v)) / max}%;background:${col(v)}"></i></span>`
       + `<span class="val">${fmtVal(v, m)}</span></button>`;
     const btn = li.querySelector('button');
@@ -515,7 +549,7 @@ function renderArea() {
     btn.addEventListener('mouseenter', () => hoverTown(tw.c, true));
     btn.addEventListener('mouseleave', () => unhoverTown());
     ul.append(li);
-  }
+  });
   const weak = list.length - ok.length;
   const notes = [];
   if (weak) notes.push(t(`${weak} 區因無雲影像太少不列入。`, `${weak} townships with too few clear images are left out.`));
@@ -853,7 +887,9 @@ mosaicCtrl.onAdd = () => {
 mosaicCtrl.addTo(map);
 function labelMosaic() {
   const b = mosaicCtrl.getContainer().querySelector('button');
-  b.textContent = mosaic.on ? t('變化圖層：開', 'Change layer: on') : t('變化圖層：關', 'Change layer: off');
+  b.classList.add('switch');
+  b.innerHTML = `<span class="sw-track" aria-hidden="true"><i></i></span><span>${t('變化圖層', 'Change layer')}</span>`;
+  b.setAttribute('aria-label', mosaic.on ? t('變化圖層：開', 'Change layer: on') : t('變化圖層：關', 'Change layer: off'));
   b.title = t('拉近地圖時，顯示畫面內所有鄉鎮已算好的變化', 'When zoomed in, show the computed change of every township box in view');
 }
 labelMosaic();
@@ -1957,7 +1993,7 @@ function startClock() {
     const fmt = new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'zh-TW', {
       timeZone: 'Asia/Taipei', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
     const text = t(`台北時間 ${fmt.format(new Date())}`, `Taipei time ${fmt.format(new Date())}`);
-    for (const id of ['barClock', 'globeClock']) { const el = $(id); if (el) el.textContent = text; }
+    for (const id of ['barClock', 'globeClock']) { const el = $(id); if (el) el.innerHTML = `<i class="live-dot" aria-hidden="true"></i>${text}`; }
   };
   tick();
   setInterval(tick, 1000);
@@ -2105,7 +2141,7 @@ function clearGate() { if (gateLayer) { gateLayer.remove(); gateLayer = null; } 
 // The curated cases and their dots are Taiwan only.
 function syncPresets() {
   const tw = REGION === 'tw';
-  markers.forEach((m) => (tw ? m.addTo(map) : m.remove()));
+  markers.forEach((m) => m && (tw ? m.addTo(map) : m.remove()));
   $('presets').style.display = tw ? '' : 'none';
   $('cats').style.display = tw ? '' : 'none';
 }

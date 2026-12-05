@@ -833,3 +833,62 @@ button:active, .preset:active, .cat:active, .isle:active, .rank-list button:acti
 .region-dots { display: flex; gap: 6px; margin: 2px 0 10px; }
 .region-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--rule); }
 .region-dots i.on { background: var(--scan); }
+
+/* ---------- fixes: the intro must never scroll sideways on phones ---------- */
+.splash { overflow-x: hidden; overflow-x: clip; }
+.splash::before { inset: 0; background-position: center; }
+
+/* ---------- change-layer switch (replaces the "開／關" text label) ---------- */
+.wb-ctrl button.switch {
+  display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px 0 8px;
+  background: rgba(14, 28, 36, 0.9); color: #eef3ef; border: 1px solid rgba(124, 196, 255, 0.35); border-radius: 999px;
+  font: 600 13px/1 var(--sans); backdrop-filter: blur(6px);
+}
+.wb-ctrl.leaflet-bar { border: 0 !important; box-shadow: none !important; background: none; }
+.sw-track { position: relative; width: 30px; height: 18px; border-radius: 999px; background: rgba(255, 255, 255, 0.18); transition: background 0.2s; }
+.sw-track i { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: transform 0.2s cubic-bezier(0.3, 0.7, 0.3, 1); }
+.switch[aria-pressed="true"] .sw-track { background: var(--scan); }
+.switch[aria-pressed="true"] .sw-track i { transform: translateX(12px); }
+
+/* ---------- panel tabs: a sliding indicator ---------- */
+.ptabs { position: sticky; }
+.ptabs button { border-bottom-color: transparent !important; }
+.ptab-ink {
+  position: absolute; left: 0; bottom: -1px; height: 3px; width: 0; border-radius: 3px 3px 0 0; background: var(--scan);
+  transition: transform 0.3s cubic-bezier(0.3, 0.7, 0.3, 1), width 0.3s; pointer-events: none;
+}
+
+/* ---------- area figures: one colour per kind of change ---------- */
+.figs > div { position: relative; padding-left: 10px; }
+.figs > div::before { content: ""; position: absolute; left: 0; top: 3px; bottom: 3px; width: 3px; border-radius: 2px; background: var(--rule); }
+.figs .fig-built::before { background: rgb(220, 60, 60); }
+.figs .fig-green::before { background: rgb(22, 163, 74); }
+.figs .fig-water::before { background: rgb(59, 130, 196); }
+.figs .fig-cover::before { background: rgb(132, 168, 72); }
+.figs dd { font-size: 17px; }
+
+/* ---------- ranking: numbers, podium, bars that grow in ---------- */
+.town-list button { grid-template-columns: 26px minmax(84px, 1.1fr) 1fr auto; }
+.town-list .rk { font-size: 12px; font-weight: 700; color: var(--ink-2); text-align: center; font-variant-numeric: tabular-nums; }
+.town-list .rk.top { width: 22px; height: 22px; line-height: 22px; border-radius: 50%; color: #fff; justify-self: center; }
+.town-list .rk.top1 { background: #d23c3c; }
+.town-list .rk.top2 { background: #e0694f; }
+.town-list .rk.top3 { background: #e8937a; }
+.town-list .tbar i { transform-origin: left center; animation: bar-grow 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: var(--d, 0ms); }
+@keyframes bar-grow { from { transform: scaleX(0); } }
+.town-list button:hover { box-shadow: inset 3px 0 0 var(--scan); }
+.town-list button:hover .nm { color: var(--scan); }
+
+/* ---------- preset dots pulse softly ---------- */
+.preset-dot { animation: dot-pulse 2.6s ease-in-out infinite; }
+@keyframes dot-pulse { 0%, 100% { stroke-width: 2; stroke-opacity: 1; } 50% { stroke-width: 7; stroke-opacity: 0.35; } }
+
+/* ---------- live dot by the clock ---------- */
+.live-dot { display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: #22c55e; vertical-align: 1px; box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.6); animation: live 1.6s ease-out infinite; }
+@keyframes live { to { box-shadow: 0 0 0 7px rgba(34, 197, 94, 0); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .preset-dot, .live-dot, .town-list .tbar i { animation: none; }
+  .ptab-ink, .sw-track, .sw-track i { transition: none; }
+}
+.towns.single { grid-template-columns: 1fr; }
