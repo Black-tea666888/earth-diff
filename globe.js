@@ -169,9 +169,6 @@ export async function createGlobe(host, { outline, hiRes = false, onStatus, redu
   // iPhone Safari can still scroll the page under a drag; stop the page scrolling while the finger is on the globe.
   renderer.domElement.addEventListener('touchmove', (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
   controls.zoomSpeed = 0.6;
-  let lastTouch = performance.now();
-  controls.addEventListener('start', () => { lastTouch = performance.now(); idleBack = null; });
-  controls.addEventListener('end', () => { lastTouch = performance.now(); });
 
   function resize() {
     const w = host.clientWidth, h = host.clientHeight;
@@ -185,8 +182,7 @@ export async function createGlobe(host, { outline, hiRes = false, onStatus, redu
   ro.observe(host);
   resize();
 
-  let th = -0.9, last = performance.now(), running = true, dive = null, idleBack = null, overTw = false;
-  const tmp = new THREE.Vector3();
+  let th = -0.9, last = performance.now(), running = true, dive = null, overTw = false;
   function frame(now) {
     if (!running) return;
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
@@ -228,14 +224,7 @@ export async function createGlobe(host, { outline, hiRes = false, onStatus, redu
       }
       if (p >= 1) { const cb = dive.done; dive.veil?.remove(); dive = null; cb?.(); }
     } else {
-      // After a few idle seconds, drift back to Taiwan.
-      if (now - lastTouch > 6000 && !idleBack) idleBack = { from: camera.position.clone(), t0: now };
-      if (idleBack) {
-        const p = Math.min(1, (now - idleBack.t0) / 2500), e = 1 - (1 - p) ** 3;
-        tmp.copy(idleBack.from).lerp(home, e);
-        camera.position.copy(tmp.normalize().multiplyScalar(idleBack.from.length() + (home.length() - idleBack.from.length()) * e));
-        if (p >= 1) { idleBack = null; lastTouch = Infinity; }
-      }
+      // The visitor steers the globe freely; it stays wherever they leave it.
       controls.update();
     }
     renderer.render(scene, camera);
