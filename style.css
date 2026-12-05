@@ -377,7 +377,6 @@ fieldset.group { min-width: 0; } /* fieldsets default to min-content width, whic
 .zoom-btns button[hidden] { display: none; }
 .zoom-hint { margin-top: 6px; }
 .compare:fullscreen { border-radius: 0; aspect-ratio: auto; width: 100vw; height: 100vh; background: #111; }
-.compare:fullscreen .stage { inset: 0; margin: auto; width: min(100vw, 100vh); height: min(100vw, 100vh); left: calc((100vw - min(100vw, 100vh)) / 2); }
 .toggles { display: flex; flex-wrap: wrap; gap: 0 18px; }
 
 /* ---------- high-resolution time machine (Esri Wayback) ---------- */

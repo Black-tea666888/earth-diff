@@ -1168,16 +1168,24 @@ const fmtHa = (ha) => {
 
 // ---------- swipe, zoom and pan of the before/after view ----------
 const view = { s: 1, x: 0, y: 0, pct: 50 }; // scale, translate (px), divider (% of the frame)
+// In full screen the image is a square that fits the screen and is centred, so the whole
+// 5 × 5 km box is visible and can still be panned and zoomed. stage = where the image sits.
+let stage = { w: 0, h: 0, ox: 0, oy: 0 };
 function applyView() {
   const box = $('compare'), W = box.clientWidth, H = box.clientHeight;
+  const fs = document.fullscreenElement === box;
+  const SW = fs ? Math.min(W, H) : W, SH = fs ? Math.min(W, H) : H;
+  stage = { w: SW, h: SH, ox: (W - SW) / 2, oy: (H - SH) / 2 };
+  const el = $('stage');
+  el.style.width = fs ? `${SW}px` : ''; el.style.height = fs ? `${SH}px` : '';
   view.s = Math.min(12, Math.max(1, view.s));
-  view.x = Math.min(0, Math.max(W - W * view.s, view.x));
-  view.y = Math.min(0, Math.max(H - H * view.s, view.y));
-  $('stage').style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.s})`;
+  view.x = Math.min(0, Math.max(SW - SW * view.s, view.x));
+  view.y = Math.min(0, Math.max(SH - SH * view.s, view.y));
+  el.style.transform = `translate(${stage.ox + view.x}px, ${stage.oy + view.y}px) scale(${view.s})`;
   // The divider stays where it is on screen; convert to the zoomed image's coordinates.
-  const inner = ((view.pct / 100) * W - view.x) / (W * view.s) * 100;
+  const inner = ((view.pct / 100) * SW - view.x) / (SW * view.s) * 100;
   $('afterWrap').style.clipPath = `inset(0 0 0 ${Math.min(100, Math.max(0, inner))}%)`;
-  $('handle').style.left = `${view.pct}%`;
+  $('handle').style.left = `${stage.ox + (view.pct / 100) * SW}px`;
   // Past 3× show real 10 m pixels instead of a blur.
   $('compare').classList.toggle('pixels', view.s >= 3);
   $('zFit').hidden = view.s === 1;
@@ -1185,6 +1193,7 @@ function applyView() {
 function setSwipe(pct) { view.pct = pct; applyView(); }
 function zoomAt(f, cx, cy) {
   const s0 = view.s, s1 = Math.min(12, Math.max(1, s0 * f));
+  cx -= stage.ox; cy -= stage.oy; // from the box to the image's own corner
   view.x = cx - ((cx - view.x) * s1) / s0;
   view.y = cy - ((cy - view.y) * s1) / s0;
   view.s = s1; applyView();
@@ -1212,9 +1221,9 @@ $('swipe').addEventListener('input', (e) => setSwipe(+e.target.value));
       pinch0 = { d: Math.hypot(a.x - b.x, a.y - b.y), s: view.s, cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 };
       mode = 'pinch'; return;
     }
-    const nearLine = Math.abs(p.x - (view.pct / 100) * p.w) < 28;
+    const nearLine = Math.abs(p.x - (stage.ox + (view.pct / 100) * stage.w)) < 28;
     mode = nearLine || view.s === 1 ? 'swipe' : 'pan';
-    if (mode === 'swipe') setSwipe((100 * p.x) / p.w);
+    if (mode === 'swipe') setSwipe(Math.min(100, Math.max(0, (100 * (p.x - stage.ox)) / stage.w)));
     last = p;
   });
   // Hover (mouse): what is at this spot?
@@ -1222,8 +1231,8 @@ $('swipe').addEventListener('input', (e) => setSwipe(+e.target.value));
     const tip = $('pxTip');
     if (pts.size || e.pointerType !== 'mouse' || !state.last || e.target.closest('.zoom-btns')) { tip.hidden = true; return; }
     const p = local(e), { grid, change } = state.last;
-    const gx = Math.floor(((p.x - view.x) / (box.clientWidth * view.s)) * grid.w);
-    const gy = Math.floor(((p.y - view.y) / (box.clientHeight * view.s)) * grid.h);
+    const gx = Math.floor(((p.x - stage.ox - view.x) / (stage.w * view.s)) * grid.w);
+    const gy = Math.floor(((p.y - stage.oy - view.y) / (stage.h * view.s)) * grid.h);
     if (gx < 0 || gy < 0 || gx >= grid.w || gy >= grid.h) { tip.hidden = true; return; }
     const k = change.cls[gy * grid.w + gx], c = core.CLASSES[k];
     const lat = grid.north - (gy + 0.5) * (grid.north - grid.south) / grid.h;
@@ -1244,7 +1253,7 @@ $('swipe').addEventListener('input', (e) => setSwipe(+e.target.value));
       const f = (pinch0.s * Math.hypot(a.x - b.x, a.y - b.y)) / pinch0.d / view.s;
       zoomAt(f, pinch0.cx, pinch0.cy);
     } else if (mode === 'swipe') {
-      setSwipe(Math.min(100, Math.max(0, (100 * p.x) / p.w)));
+      setSwipe(Math.min(100, Math.max(0, (100 * (p.x - stage.ox)) / stage.w)));
     } else if (mode === 'pan') {
       view.x += p.x - last.x; view.y += p.y - last.y; applyView();
     }
