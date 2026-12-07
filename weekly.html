@@ -57,7 +57,7 @@
         <div class="name"><b>${esc(r.k)}${esc(r.n)}</b>
           <div class="nums">${mode === 'loss' ? `新裸露地 ${r.haBare} 公頃｜植被減少 ${r.haLoss} 公頃` : `植被增加 ${r.haGain} 公頃`}</div>
           <div class="bar ${mode === 'gain' ? 'gain' : ''}"><i style="width:${(v / top * 100).toFixed(1)}%"></i></div></div>
-        <a class="go" href="${link(r)}">看地圖</a></li>`;
+        <a class="go" href="town.html?c=${r.c}">報告</a> <a class="go" href="${link(r)}">看地圖</a></li>`;
     }).join('') : '<p class="empty">找不到符合的鄉鎮。</p>';
   }
   function setMode(m) {
@@ -77,5 +77,6 @@
     draw();
   }).catch(() => { document.getElementById('meta').textContent = '無法讀取資料。'; });
 </script>
+<script src="nav.js?v=1"></script>
 </body>
 </html>

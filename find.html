@@ -33,6 +33,7 @@
     <input id="addr" placeholder="例如：花蓮縣秀林鄉…" autocomplete="street-address" required>
     <button id="go">查詢</button>
   </form>
+  <button type="button" class="ghost" id="gps" style="margin-top:8px;width:100%">用我現在的位置</button>
   <div id="watchBox"></div>
   <div id="out"></div>
   <canvas id="cv" width="1080" height="1080"></canvas>
@@ -78,6 +79,7 @@
       </div>
       <div class="row">
         <a href="${link}"><button>看地圖上的前後變化</button></a>
+        <a href="town.html?c=${tw.c}"><button class="ghost">完整報告</button></a>
         <button class="ghost" id="card">存成分享圖片</button>
         <button class="ghost" id="watch">加入我的地點</button>
       </div>
@@ -133,6 +135,18 @@
   loadData().catch(() => {});
   fetch('data/alerts.json', { cache: 'no-cache' }).then((r) => r.json()).then((d) => { window.__alerts = d; renderWatch(); }).catch(() => renderWatch());
 
+  $('gps').onclick = () => {
+    if (!navigator.geolocation) { $('out').innerHTML = '<p class="note">這個瀏覽器不支援定位。</p>'; return; }
+    $('gps').disabled = true; $('out').innerHTML = '<p class="note">定位中…（位置只在你的裝置上計算，不會上傳）</p>';
+    navigator.geolocation.getCurrentPosition(async (pos) => {
+      try {
+        if (!towns) await loadData();
+        const place = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+        render(place, nearest(place.lat, place.lon));
+      } catch (e) { $('out').innerHTML = '<p class="note">暫時查不到，請稍後再試。</p>'; }
+      $('gps').disabled = false;
+    }, () => { $('gps').disabled = false; $('out').innerHTML = '<p class="note">沒有取得位置權限，請改用地址查詢。</p>'; }, { timeout: 15000, maximumAge: 600000 });
+  };
   $('f').addEventListener('submit', async (e) => {
     e.preventDefault();
     const q = $('addr').value.trim();
@@ -148,5 +162,6 @@
     } finally { $('go').disabled = false; }
   });
 </script>
+<script src="nav.js?v=1"></script>
 </body>
 </html>

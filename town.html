@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>鄉鎮地表變化報告 · Earth Diff</title>
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="sub.css?v=1">
+<style>
+  .green { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; margin-top: 12px; font-size: 14px; }
+  .green .bar { height: 10px; position: relative; }
+  .green .bar i { background: #16a34a; }
+  .mets { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 10px; margin-top: 10px; }
+  .met { background: #fff; border: 1px solid #dfe5eb; border-radius: 12px; padding: 12px 14px; border-left: 5px solid var(--c); }
+  .met .lab { font-size: 14px; color: #3a4a5a; }
+  .met .val { font-size: clamp(18px, 5vw, 24px); font-weight: 700; margin: 2px 0 4px; font-variant-numeric: tabular-nums; }
+  .met .rk { font-size: 13px; color: #5b6b7a; }
+  .met .rk b { color: #15202b; }
+  .near { list-style: none; padding: 0; margin: 0; }
+  .near li { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid #eef2f5; font-size: 15px; }
+  .near li:last-child { border-bottom: 0; }
+  .near .d { color: #5b6b7a; font-size: 13px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 8px 6px; text-align: right; border-bottom: 1px solid #eef2f5; }
+  th:first-child, td:first-child { text-align: left; }
+  td.win { font-weight: 700; }
+  .status { margin-top: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
+  .cmp { display: flex; gap: 8px; margin-top: 8px; }
+  .cmp input { flex: 1; }
+</style>
+</head>
+<body>
+<main>
+  <div id="app"><p class="note">讀取中…</p></div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<datalist id="townList"></datalist>
+<script src="nav.js?v=1"></script>
+<script src="edlib.js?v=1"></script>
+<script>
+(async () => {
+  const { METRICS, esc, km, load, value, fmt, mapLink, townLink, isWatched, toggleWatch, share } = ED;
+  const $ = (id) => document.getElementById(id);
+  const toast = (m) => { const t = $('toast'); t.textContent = m; t.classList.add('on'); setTimeout(() => t.classList.remove('on'), 1800); };
+  const { towns } = await load();
+  const p = new URLSearchParams(location.search);
+  const byCode = (c) => towns.find((x) => String(x.c) === String(c));
+  let tw = byCode(p.get('c'));
+  if (!tw && p.get('q')) tw = towns.find((x) => (x.k + x.n).includes(p.get('q')) || x.n.includes(p.get('q')));
+  const vs = byCode(p.get('vs'));
+  $('townList').innerHTML = towns.map((x) => `<option value="${esc(x.k + x.n)}">`).join('');
+  const label = (x) => x.k + x.n;
+  const findByLabel = (s) => towns.find((x) => label(x) === s) || towns.find((x) => label(x).includes(s) || x.n.includes(s));
+
+  if (!tw) {
+    $('app').innerHTML = `<h1>鄉鎮地表變化報告</h1><p class="sub">選一個鄉鎮，看它 2018 到 2025 年的完整變化、全台排名和附近比較。</p>
+      <form class="cmp" id="pick"><input id="pickIn" list="townList" placeholder="輸入鄉鎮，例如：秀林、竹北" required><button class="btn">看報告</button></form>`;
+    $('pick').onsubmit = (e) => { e.preventDefault(); const t = findByLabel($('pickIn').value.trim()); if (t) location.href = townLink(t); else toast('找不到這個鄉鎮'); };
+    return;
+  }
+  document.title = `${label(tw)}地表變化報告 · Earth Diff`;
+
+  // Ranks: 1 = most change in that metric, nationally and within the county.
+  const county = towns.filter((x) => x.k === tw.k);
+  const rankIn = (list, m, x) => 1 + list.filter((y) => value(y, m) > value(x, m)).length;
+  const avg = (list, m) => list.reduce((a, y) => a + value(y, m), 0) / list.length;
+
+  const [alerts, weekly] = await Promise.all([
+    fetch('data/alerts.json', { cache: 'no-cache' }).then((r) => r.json()).catch(() => null),
+    fetch('data/weekly.json', { cache: 'no-cache' }).then((r) => r.json()).catch(() => null),
+  ]);
+  const flag = alerts && (alerts.items || []).find((a) => String(a.c) === String(tw.c));
+  const wk = weekly && (weekly.all || []).find((a) => String(a.c) === String(tw.c));
+  const wkRank = wk ? 1 + weekly.all.filter((a) => (a.haBare + a.haLoss) > (wk.haBare + wk.haLoss)).length : null;
+
+  const g0 = tw.s.g[0] * 100, g1 = tw.s.g[1] * 100;
+  const metCard = (m) => {
+    const v = value(tw, m);
+    const nr = rankIn(towns, m, tw), cr = rankIn(county, m, tw), ca = avg(county, m);
+    const ratio = m.id !== 'green' && ca > 0 ? v / ca : null;
+    const cmpTxt = ratio == null ? `${tw.k}平均 ${fmt(ca, m)}` : ratio >= 1.15 ? `是${tw.k}平均的 ${ratio.toFixed(1)} 倍` : ratio <= 0.85 ? `低於${tw.k}平均` : `和${tw.k}平均差不多`;
+    return `<div class="met" style="--c:${m.color}"><div class="lab">${m.zh}</div><div class="val">${fmt(v, m)}</div>
+      <div class="rk">全台第 <b>${nr}</b> / ${towns.length}・${esc(tw.k)}第 <b>${cr}</b> / ${county.length}</div><div class="rk">${cmpTxt}</div></div>`;
+  };
+
+  const near = towns.filter((x) => x.c !== tw.c).map((x) => ({ x, d: km(tw.lat, tw.lon, x.lat, x.lon) })).sort((a, b) => a.d - b.d).slice(0, 6);
+  const built = METRICS[0];
+
+  const cmpTable = (a, b) => `<table><thead><tr><th></th><th>${esc(label(a))}</th><th>${esc(label(b))}</th></tr></thead><tbody>
+    ${METRICS.map((m) => { const va = value(a, m), vb = value(b, m); return `<tr><td>${m.short}</td><td class="${va > vb ? 'win' : ''}">${fmt(va, m)}</td><td class="${vb > va ? 'win' : ''}">${fmt(vb, m)}</td></tr>`; }).join('')}
+    <tr><td>綠覆率 2025</td><td>${(a.s.g[1] * 100).toFixed(1)}%</td><td>${(b.s.g[1] * 100).toFixed(1)}%</td></tr></tbody></table>
+    <p class="note">粗體是兩者中數值較大的一方。</p>`;
+
+  $('app').innerHTML = `
+    <h1>${esc(label(tw))}</h1>
+    <p class="sub">${esc(tw.en || '')}・2018 → 2025 年衛星地表變化（以鄉鎮中心 5 公里範圍計算）</p>
+    <div class="status">
+      ${flag ? `<span class="tag hot">最近一次災害初篩：有標示（新裸露地 ${flag.haBare} 公頃）</span>` : alerts ? '<span class="tag ok">最近一次災害初篩：沒有標示</span>' : ''}
+      ${wkRank ? `<span class="tag">本週變化榜第 ${wkRank} 名</span>` : ''}
+      ${tw.s.r === false ? '<span class="tag">雲多，影像較少，數字僅供參考</span>' : ''}
+    </div>
+    <div class="green"><span>綠覆率 ${g0.toFixed(1)}%</span><div class="bar"><i style="width:${Math.min(100, g1).toFixed(1)}%"></i></div><span>→ <b>${g1.toFixed(1)}%</b></span></div>
+    <div class="row" style="margin-top:14px">
+      <a class="btn" href="${mapLink(tw)}">看地圖上的前後影像</a>
+      <button class="btn ghost" id="watchBtn">${isWatched(tw.c) ? '已關注' : '加入我的地點'}</button>
+      <button class="btn ghost" id="shareBtn">分享這份報告</button>
+    </div>
+    <h2>六項變化</h2>
+    <div class="mets">${METRICS.map(metCard).join('')}</div>
+    <h2>和其他鄉鎮比較</h2>
+    <form class="cmp" id="cmpForm"><input id="cmpIn" list="townList" placeholder="輸入另一個鄉鎮" value="${vs ? esc(label(vs)) : ''}"><button class="btn">比較</button></form>
+    <div class="card" id="cmpOut" ${vs ? '' : 'hidden'}>${vs ? cmpTable(tw, vs) : ''}</div>
+    <h2>附近鄉鎮</h2>
+    <div class="card"><ul class="near">${near.map(({ x, d }) => `<li><a href="${townLink(x)}">${esc(label(x))}</a><span>${fmt(value(x, built), built)} 新開發 <span class="d">・${d.toFixed(0)} 公里</span> <a href="${townLink(tw, x)}">比較</a></span></li>`).join('')}</ul></div>
+    <p class="note" style="margin-top:20px">數字來自 Sentinel-2 影像的自動分類，是初步估計，不是官方統計。排名 1 代表該項變化面積最大。</p>`;
+
+  $('watchBtn').onclick = () => { const on = toggleWatch(tw); $('watchBtn').textContent = on ? '已關注' : '加入我的地點'; toast(on ? '已加入我的地點' : '已移除'); };
+  $('shareBtn').onclick = async () => { const r = await share(`${label(tw)}地表變化報告`, townLink(tw, vs)); if (r === 'copied') toast('連結已複製'); };
+  $('cmpForm').onsubmit = (e) => {
+    e.preventDefault();
+    const o = findByLabel($('cmpIn').value.trim());
+    if (!o || o.c === tw.c) { toast('請輸入另一個鄉鎮'); return; }
+    history.replaceState(null, '', townLink(tw, o));
+    $('cmpOut').hidden = false; $('cmpOut').innerHTML = cmpTable(tw, o);
+  };
+})().catch(() => { document.getElementById('app').innerHTML = '<p class="note">資料讀取失敗，請重新整理。</p>'; });
+</script>
+</body>
+</html>

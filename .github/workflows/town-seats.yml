@@ -26,4 +26,4 @@ jobs:
           git diff --cached --quiet && exit 0
           git commit -m "Centre township boxes on their township offices"
           git pull --rebase
-          git push
+          for i in 1 2 3 4 5; do git pull --rebase -q && git push && break; sleep $((i*5)); done
