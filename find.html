@@ -25,6 +25,11 @@
   button { font: inherit; padding: 12px 16px; border: 0; border-radius: 10px; background: var(--scan); color: var(--on-scan); cursor: pointer; }
   button:disabled { opacity: .5; cursor: default; }
   .card { background: var(--surface); border: 1px solid var(--rule); border-radius: 14px; padding: 18px; margin-top: 18px; }
+  .wrow { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--rule); }
+  .wrow img { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; flex: none; background: var(--track); }
+  .wtx { flex: 1; min-width: 0; }
+  .wtx a { color: var(--ink); text-decoration: none; }
+  .wrm { font: inherit; font-size: 13px; padding: 6px 10px; border: 1px solid var(--rule); border-radius: 8px; background: transparent; color: var(--ink-2); cursor: pointer; }
   .big { font-size: 22px; font-weight: 700; margin: 0 0 4px; }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0; }
   .grid div { background: var(--track); border-radius: 10px; padding: 10px 12px; font-size: 14px; color: var(--ink-2); }
@@ -136,20 +141,31 @@
     list.unshift({ c: tw.c, k: tw.k, n: tw.n, lat: tw.lat, lon: tw.lon });
     localStorage.setItem(KEY, JSON.stringify(list.slice(0, 20)));
   };
-  // Stored only in this browser. Shows what the latest satellite screening found for each place.
+  // Stored only in this browser. Shows the latest weekly nationwide screening for each place (plus the pilot hazard screening if flagged).
   const renderWatch = () => {
     const list = watched();
     if (!list.length) { $('watchBox').innerHTML = ''; return; }
     const alerts = (window.__alerts && window.__alerts.items) || [];
-    $('watchBox').innerHTML = `<div class="card"><p class="big">我關注的地點</p>` + list.map((w) => {
-      const hit = alerts.find((a) => String(a.c) === String(w.c));
-      const s = stats && stats[String(w.c)];
-      const msg = hit ? `<b>有新變化</b>：新裸露地 ${hit.haBare} 公頃，植被減少 ${hit.haLoss} 公頃` : '最近一次篩選沒有標示';
-      return `<div class="row" style="justify-content:space-between;margin:10px 0"><span><b>${esc(w.k)}${esc(w.n)}</b><br><span class="note">${msg}</span></span><a href="index.html#${[w.lat.toFixed(4), w.lon.toFixed(4), 5, 'year', 2018, 2025].join(',')}">看地圖</a></div>`;
-    }).join('') + `<div class="note">這份清單只存在這台裝置的瀏覽器裡，不會上傳。</div></div>`;
+    const wk = window.__weekly, thr = (wk && wk.thresholdHa) || 8;
+    const byC = new Map(((wk && wk.all) || []).map((a) => [String(a.c), a]));
+    $('watchBox').innerHTML = `<div class="card"><p class="big">我關注的地點</p>${wk && wk.generated ? `<p class="note" style="margin:0 0 6px">${wk.generated.slice(0, 10)} 每週篩選：最近 120 天和一年前比</p>` : ''}` + list.map((w) => {
+      const hit = alerts.find((a) => String(a.c) === String(w.c)), a = byC.get(String(w.c));
+      const tot = a ? a.haBare + a.haLoss : null;
+      const msg = hit ? `<b style="color:var(--hot-ink)">災害初篩有標示</b>：新裸露地 ${hit.haBare} 公頃`
+        : a ? `${tot >= thr ? '<b style="color:var(--hot-ink)">變化較大</b>：' : ''}新裸露地 ${a.haBare}・植被減少 ${a.haLoss} 公頃` : '還沒有每週資料';
+      return `<div class="wrow"><img src="cache/towns/${w.c}/thumb.jpg" alt="" width="44" height="44" loading="lazy">
+        <span class="wtx"><a href="town.html?c=${w.c}"><b>${esc(w.k)}${esc(w.n)}</b></a><br><span class="note">${msg}</span></span>
+        <button class="wrm" data-c="${w.c}" aria-label="移除 ${esc(w.k + w.n)}">移除</button></div>`;
+    }).join('') + `<div class="note" style="margin-top:8px">這份清單只存在這台裝置的瀏覽器裡，不會上傳。首頁也會顯示前 4 個。</div></div>`;
+    $('watchBox').querySelectorAll('.wrm').forEach((b) => { b.onclick = () => {
+      localStorage.setItem(KEY, JSON.stringify(watched().filter((x) => String(x.c) !== b.dataset.c))); renderWatch();
+    }; });
   };
   loadData().catch(() => {});
-  fetch('data/alerts.json', { cache: 'no-cache' }).then((r) => r.json()).then((d) => { window.__alerts = d; renderWatch(); }).catch(() => renderWatch());
+  Promise.all([
+    fetch('data/alerts.json', { cache: 'no-cache' }).then((r) => r.json()).catch(() => null),
+    fetch('data/weekly.json', { cache: 'no-cache' }).then((r) => r.json()).catch(() => null),
+  ]).then(([al, wk]) => { window.__alerts = al; window.__weekly = wk; renderWatch(); });
 
   $('gps').onclick = () => {
     if (!navigator.geolocation) { $('out').innerHTML = '<p class="note">這個瀏覽器不支援定位。</p>'; return; }
