@@ -1,15 +1,27 @@
-// Shared top navigation for the sub-pages, plus the brand fonts.
+// Shared navigation for the sub-pages, plus the brand fonts.
+// Wide screens: one top bar with every page. Phones: a slim top bar and a bottom tab bar with a "more" sheet.
 (function () {
   const here = location.pathname.split('/').pop() || 'index.html';
+  const I = {
+    map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/>',
+    home: '<path d="M4 11 12 4l8 7"/><path d="M6 10v10h12V10"/><circle cx="12" cy="14" r="2"/>',
+    rank: '<path d="M5 20V11M12 20V5M19 20v-6"/>',
+    hazard: '<path d="M3 19c3-1 4-5 7-6s4 2 7 1 3-4 4-6"/><path d="M3 15c2-1 3-3 5-3"/><circle cx="17" cy="18" r="1.5"/>',
+    more: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
+  };
+  const svg = (k) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k]}</svg>`;
   const links = [
-    ['find.html', '查我家'],
-    ['town.html', '鄉鎮報告'],
-    ['rank.html', '全台排行'],
-    ['weekly.html', '本週變化'],
-    ['hazard.html', '土石流'],
-    ['alerts.html', '災害初篩'],
-    ['verify.html', '驗證案例'],
+    ['find.html', '查我家', '輸入地址或用定位'],
+    ['town.html', '鄉鎮報告', '排名、前後對照、比較'],
+    ['rank.html', '全台排行', '鄉鎮與縣市比一比'],
+    ['weekly.html', '本週變化', '最近 120 天變最多'],
+    ['hazard.html', '土石流', '家附近潛勢溪流、坡地變動'],
+    ['alerts.html', '災害初篩', '花蓮、南投疑似變化'],
+    ['verify.html', '驗證案例', '抓得到真的崩塌嗎'],
   ];
+  const tabs = [['index.html', '地圖', 'map'], ['find.html', '查我家', 'home'], ['rank.html', '排行', 'rank'], ['hazard.html', '土石流', 'hazard']];
+  const inTabs = tabs.some((t) => t[0] === here);
+
   const head = document.head;
   if (!document.querySelector('link[href*="fonts.googleapis"]')) {
     head.insertAdjacentHTML('beforeend', '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
@@ -17,24 +29,82 @@
   }
   const st = document.createElement('style');
   st.textContent = `
+  @view-transition { navigation: auto; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .18s; }
+  @media (prefers-reduced-motion: reduce) { ::view-transition-old(root), ::view-transition-new(root) { animation: none; } }
   .ed-nav { position: sticky; top: 0; z-index: 50; background: color-mix(in srgb, var(--paper, #10212c) 88%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--rule, #25404f); }
   .ed-nav-in { max-width: 980px; margin: 0 auto; display: flex; align-items: center; gap: 2px; padding: 0 12px; overflow-x: auto; scrollbar-width: none; }
   .ed-nav-in::-webkit-scrollbar { display: none; }
-  .ed-nav a { color: var(--ink-2, #8ea6b4); text-decoration: none; font: 500 14px/1 var(--sans, system-ui); padding: 15px 10px 13px; white-space: nowrap; border-bottom: 2px solid transparent; }
-  .ed-nav a.brand { color: var(--ink, #e3ecf0); font: 800 17px/1 var(--wide, system-ui); font-stretch: 112%; margin-right: 10px; padding-left: 0; letter-spacing: .01em; }
-  .ed-nav a[aria-current="page"] { color: var(--ink, #e3ecf0); border-bottom-color: var(--scan, #7cc4ff); }
-  .ed-nav a:hover { color: var(--ink, #e3ecf0); }
-  .ed-nav a:focus-visible { outline: 2px solid var(--scan, #7cc4ff); outline-offset: -2px; }
-  h1 { font-family: var(--wide, inherit); }`;
+  .ed-nav a { color: var(--ink-2); text-decoration: none; font: 500 14px/1 var(--sans, system-ui); padding: 15px 10px 13px; white-space: nowrap; border-bottom: 2px solid transparent; }
+  .ed-nav a.brand { color: var(--ink); font: 800 17px/1 var(--wide, system-ui); font-stretch: 112%; margin-right: 10px; padding-left: 0; letter-spacing: .01em; }
+  .ed-nav a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--scan); }
+  .ed-nav a:hover { color: var(--ink); }
+  .ed-nav a:focus-visible, .ed-tabs a:focus-visible, .ed-tabs button:focus-visible, .ed-sheet a:focus-visible { outline: 2px solid var(--scan); outline-offset: -2px; }
+  .ed-nav .here { display: none; color: var(--ink-2); font-size: 14px; margin-left: auto; white-space: nowrap; }
+  h1 { font-family: var(--wide, inherit); }
+  .leaflet-container { isolation: isolate; }
+  .ed-tabs, .ed-sheet, .ed-scrim { display: none; }
+  @media (max-width: 720px) {
+    .ed-nav .pg { display: none; }
+    .ed-nav .here { display: block; }
+    body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+    .ed-tabs { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 1000; padding: 4px 4px env(safe-area-inset-bottom);
+      background: color-mix(in srgb, var(--paper) 92%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--rule); }
+    .ed-tabs a, .ed-tabs button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 0 6px; color: var(--ink-2); text-decoration: none; font: 500 11.5px/1.2 var(--sans); background: none; border: 0; cursor: pointer; border-radius: 10px; }
+    .ed-tabs [aria-current="page"], .ed-tabs button[aria-expanded="true"] { color: var(--scan); }
+    .ed-tabs a:active, .ed-tabs button:active { background: var(--track); }
+    .ed-scrim { display: block; position: fixed; inset: 0; z-index: 1001; background: rgba(0,0,0,.45); opacity: 0; pointer-events: none; transition: opacity .2s; }
+    .ed-sheet { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 1002; background: var(--paper); border-radius: 18px 18px 0 0; border-top: 1px solid var(--rule);
+      padding: 8px 12px calc(16px + env(safe-area-inset-bottom)); transform: translateY(105%); transition: transform .24s cubic-bezier(.2,.8,.2,1); max-height: 80vh; overflow-y: auto; }
+    .ed-sheet::before { content: ""; display: block; width: 40px; height: 4px; border-radius: 2px; background: var(--rule); margin: 4px auto 10px; }
+    .ed-open .ed-scrim { opacity: 1; pointer-events: auto; }
+    .ed-open .ed-sheet { transform: none; }
+    .ed-sheet a { display: flex; flex-direction: column; padding: 12px 10px; border-radius: 12px; color: var(--ink); text-decoration: none; }
+    .ed-sheet a b { font-size: 16px; }
+    .ed-sheet a span { font-size: 13px; color: var(--ink-2); }
+    .ed-sheet a[aria-current="page"] { background: var(--track); }
+    .ed-sheet a:active { background: var(--track); }
+    .toast { bottom: calc(76px + env(safe-area-inset-bottom)); }
+  }
+  @media (max-width: 720px) and (prefers-reduced-motion: reduce) { .ed-sheet, .ed-scrim { transition: none; } }`;
   head.appendChild(st);
+
+  const cur = links.find((l) => l[0] === here);
   const nav = document.createElement('nav');
   nav.className = 'ed-nav';
   nav.setAttribute('aria-label', '主要頁面');
   nav.innerHTML = `<div class="ed-nav-in"><a class="brand" href="index.html">Earth Diff</a>${links.map(([h, l]) =>
-    `<a href="${h}"${h === here ? ' aria-current="page"' : ''}>${l}</a>`).join('')}</div>`;
+    `<a class="pg" href="${h}"${h === here ? ' aria-current="page"' : ''}>${l}</a>`).join('')}${cur ? `<span class="here">${cur[1]}</span>` : ''}</div>`;
   document.body.prepend(nav);
-  // Bring the current page's link into view only when it is off-screen, so the brand stays visible otherwise.
-  const cur = nav.querySelector('[aria-current]'), box = nav.firstElementChild;
-  if (cur && cur.offsetLeft + cur.offsetWidth > box.clientWidth) box.scrollLeft = cur.offsetLeft - box.clientWidth / 2 + cur.offsetWidth / 2;
+  const box = nav.firstElementChild, curA = nav.querySelector('.pg[aria-current]');
+  if (curA && curA.offsetParent && curA.offsetLeft + curA.offsetWidth > box.clientWidth) box.scrollLeft = curA.offsetLeft - box.clientWidth / 2 + curA.offsetWidth / 2;
+
+  const bar = document.createElement('nav');
+  bar.className = 'ed-tabs';
+  bar.setAttribute('aria-label', '快速切換');
+  bar.innerHTML = tabs.map(([h, l, k]) => `<a href="${h}"${h === here ? ' aria-current="page"' : ''}>${svg(k)}${l}</a>`).join('')
+    + `<button type="button" aria-expanded="false" aria-controls="edSheet"${!inTabs ? ' aria-current="page"' : ''}>${svg('more')}更多</button>`;
+  const scrim = document.createElement('div'); scrim.className = 'ed-scrim';
+  const sheet = document.createElement('div'); sheet.className = 'ed-sheet'; sheet.id = 'edSheet';
+  sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-label', '所有功能');
+  sheet.innerHTML = links.map(([h, l, d]) => `<a href="${h}"${h === here ? ' aria-current="page"' : ''}><b>${l}</b><span>${d}</span></a>`).join('')
+    + '<a href="index.html"><b>回到地圖</b><span>自己選地點、任兩個時間比對</span></a>';
+  document.body.append(bar, scrim, sheet);
+  const btn = bar.querySelector('button');
+  const setOpen = (on) => {
+    document.documentElement.classList.toggle('ed-open', on);
+    btn.setAttribute('aria-expanded', String(on));
+    sheet.inert = !on;
+    if (on) sheet.querySelector('a')?.focus({ preventScroll: true });
+  };
+  sheet.inert = true;
+  btn.onclick = () => setOpen(!document.documentElement.classList.contains('ed-open'));
+  scrim.onclick = () => setOpen(false);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setOpen(false); });
+  // Swipe the sheet down to close it.
+  let y0 = null;
+  sheet.addEventListener('touchstart', (e) => { y0 = sheet.scrollTop <= 0 ? e.touches[0].clientY : null; }, { passive: true });
+  sheet.addEventListener('touchend', (e) => { if (y0 != null && e.changedTouches[0].clientY - y0 > 60) setOpen(false); y0 = null; }, { passive: true });
+
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

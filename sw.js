@@ -1,7 +1,7 @@
 // Earth Diff service worker.
 // Pages, scripts and data: network first, so updates show at once; the cached copy is used only when offline.
 // Precomputed township images (cache/towns/…) and vendor files never change: cache first.
-const VERSION = 'ed-v1';
+const VERSION = 'ed-v2';
 const SHELL = ['./', 'index.html', 'style.css', 'sub.css', 'nav.js', 'edlib.js', 'favicon.svg', 'manifest.webmanifest',
   'find.html', 'town.html', 'rank.html', 'weekly.html', 'hazard.html', 'alerts.html', 'verify.html'];
 

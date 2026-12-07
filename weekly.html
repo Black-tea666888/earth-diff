@@ -58,7 +58,7 @@
     <input id="q" placeholder="搜尋鄉鎮，例如：秀林、板橋" autocomplete="off" aria-label="搜尋鄉鎮">
     <select id="k" aria-label="縣市"><option value="">全部縣市</option></select>
   </div>
-  <ol id="list"></ol>
+  <ol id="list"><li class="skel" style="height:64px;margin-bottom:8px;list-style:none"></li><li class="skel" style="height:64px;margin-bottom:8px;list-style:none"></li><li class="skel" style="height:64px;margin-bottom:8px;list-style:none"></li><li class="skel" style="height:64px;margin-bottom:8px;list-style:none"></li><li class="skel" style="height:64px;margin-bottom:8px;list-style:none"></li></ol>
   <button class="btn ghost more" id="more" hidden>顯示更多</button>
   <p class="note" style="margin-top:16px">衛星初篩，只代表可能有明顯變化，請以實地查證為準。比較的是最近 120 天與一年前同期，每週一更新。「看這段變化」會用同樣的兩段日期在地圖上重新計算。</p>
 </main>
@@ -147,6 +147,6 @@
   }).catch(() => { $('meta').textContent = '無法讀取資料。'; });
 })();
 </script>
-<script src="nav.js?v=6"></script>
+<script src="nav.js?v=7"></script>
 </body>
 </html>

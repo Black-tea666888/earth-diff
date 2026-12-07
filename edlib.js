@@ -48,5 +48,60 @@
     if (navigator.share) { try { await navigator.share({ title, url: full }); return 'shared'; } catch (e) { return 'cancel'; } }
     try { await navigator.clipboard.writeText(full); return 'copied'; } catch (e) { prompt('複製這個連結', full); return 'copied'; }
   }
-  window.ED = { METRICS, esc, km, load, value, fmt, mapLink, townLink, watched, isWatched, toggleWatch, share };
+  // Township search box with a suggestion list (replaces <datalist>, which is awkward on iPhone).
+  // combo(input, towns, onPick): typing shows up to 8 matches with thumbnails; arrows + Enter or a tap picks one.
+  let comboCss = false;
+  function combo(input, towns, onPick) {
+    if (!comboCss) {
+      comboCss = true;
+      const st = document.createElement('style');
+      st.textContent = `.ed-combo { position: relative; flex: 1; min-width: 0; }
+        .ed-combo input { width: 100%; }
+        .ed-combo ul { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 70; list-style: none; margin: 0; padding: 4px; background: var(--paper); border: 1px solid var(--rule); border-radius: 12px; box-shadow: 0 12px 30px rgba(0,0,0,.28); max-height: 340px; overflow-y: auto; }
+        .ed-combo li { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 8px; cursor: pointer; font-size: 15px; }
+        .ed-combo li img { width: 34px; height: 34px; border-radius: 6px; object-fit: cover; background: var(--track); flex: none; }
+        .ed-combo li small { color: var(--ink-2); font-size: 12.5px; margin-left: auto; }
+        .ed-combo li[aria-selected="true"], .ed-combo li:hover { background: var(--track); }
+        .ed-combo mark { background: none; color: var(--scan); font-weight: 700; }`;
+      document.head.appendChild(st);
+    }
+    const wrap = document.createElement('div'); wrap.className = 'ed-combo';
+    input.parentNode.insertBefore(wrap, input); wrap.appendChild(input);
+    const ul = document.createElement('ul'); ul.hidden = true; ul.setAttribute('role', 'listbox');
+    ul.id = `${input.id || 'combo'}-list`; wrap.appendChild(ul);
+    input.setAttribute('role', 'combobox'); input.setAttribute('aria-autocomplete', 'list');
+    input.setAttribute('aria-controls', ul.id); input.setAttribute('aria-expanded', 'false');
+    input.removeAttribute('list'); input.autocomplete = 'off';
+    let items = [], act = -1;
+    const norm = (s) => s.replace(/台/g, '臺');
+    const hl = (s, q) => { const i = norm(s).indexOf(norm(q)); return i < 0 ? esc(s) : esc(s.slice(0, i)) + `<mark>${esc(s.slice(i, i + q.length))}</mark>` + esc(s.slice(i + q.length)); };
+    const close = () => { ul.hidden = true; act = -1; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); };
+    const pick = (t) => { input.value = t.k + t.n; close(); onPick(t); };
+    const render = () => {
+      const q = input.value.trim();
+      if (!q) { close(); return; }
+      const nq = norm(q);
+      items = towns.filter((t) => norm(t.k + t.n).includes(nq) || (t.en || '').toLowerCase().includes(q.toLowerCase()))
+        .sort((a, b) => (norm(a.n).startsWith(nq) ? 0 : 1) - (norm(b.n).startsWith(nq) ? 0 : 1)).slice(0, 8);
+      ul.innerHTML = items.length ? items.map((t, i) => `<li role="option" id="${ul.id}-${i}" data-i="${i}" aria-selected="${i === act}">
+          <img src="cache/towns/${t.c}/thumb.jpg" alt="" loading="lazy"><span>${hl(t.n, q)}</span><small>${hl(t.k, q)}</small></li>`).join('')
+        : '<li aria-disabled="true" style="cursor:default;color:var(--ink-2)">找不到這個鄉鎮</li>';
+      ul.hidden = false; input.setAttribute('aria-expanded', 'true');
+      if (act >= 0) input.setAttribute('aria-activedescendant', `${ul.id}-${act}`);
+    };
+    input.addEventListener('input', () => { act = -1; render(); });
+    input.addEventListener('focus', () => { if (input.value.trim()) render(); });
+    input.addEventListener('keydown', (e) => {
+      if (ul.hidden && e.key !== 'Enter') return;
+      if (e.key === 'ArrowDown') { e.preventDefault(); act = Math.min(items.length - 1, act + 1); render(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); act = Math.max(0, act - 1); render(); }
+      else if (e.key === 'Enter') { if (!ul.hidden && items.length) { e.preventDefault(); pick(items[Math.max(0, act)]); } }
+      else if (e.key === 'Escape') close();
+    });
+    ul.addEventListener('pointerdown', (e) => e.preventDefault()); // keep focus so the tap registers
+    ul.addEventListener('click', (e) => { const li = e.target.closest('li[data-i]'); if (li) pick(items[+li.dataset.i]); });
+    input.addEventListener('blur', () => setTimeout(close, 120));
+    return { close };
+  }
+  window.ED = { METRICS, esc, km, load, value, fmt, mapLink, townLink, watched, isWatched, toggleWatch, share, combo };
 })();

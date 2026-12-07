@@ -42,17 +42,27 @@
   .chip:hover { border-color: var(--scan); }
   .chip img { width: 40px; height: 40px; border-radius: 8px; object-fit: cover; flex: none; }
   .cmp { display: flex; gap: 8px; margin-top: 8px; }
+  .jump { position: sticky; top: 49px; z-index: 40; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 18px -16px 0; padding: 8px 16px; background: color-mix(in srgb, var(--ground) 90%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  .jump::-webkit-scrollbar { display: none; }
+  .jump a { flex: none; font-size: 13.5px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--rule); color: var(--ink-2); text-decoration: none; background: var(--surface); }
+  .jump a.on { color: var(--on-scan); background: var(--scan); border-color: var(--scan); }
+  h2[id^="sec-"] { scroll-margin-top: 104px; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
   .cmp input { flex: 1; }
 </style>
 </head>
 <body>
 <main>
-  <div id="app"><p class="note">讀取中…</p></div>
+  <div id="app" aria-busy="true">
+    <div class="skel" style="height:36px;width:60%"></div><div class="skel" style="height:16px;width:80%;margin-top:12px"></div>
+    <div class="skel" style="aspect-ratio:1;margin-top:24px"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px"><div class="skel" style="height:96px"></div><div class="skel" style="height:96px"></div><div class="skel" style="height:96px"></div><div class="skel" style="height:96px"></div></div>
+  </div>
 </main>
 <div class="toast" id="toast" role="status"></div>
-<datalist id="townList"></datalist>
-<script src="nav.js?v=6"></script>
-<script src="edlib.js?v=1"></script>
+<script src="nav.js?v=7"></script>
+<script src="edlib.js?v=2"></script>
 <script>
 (async () => {
   const { METRICS, esc, km, load, value, fmt, mapLink, townLink, isWatched, toggleWatch, share } = ED;
@@ -64,13 +74,14 @@
   let tw = byCode(p.get('c'));
   if (!tw && p.get('q')) tw = towns.find((x) => (x.k + x.n).includes(p.get('q')) || x.n.includes(p.get('q')));
   const vs = byCode(p.get('vs'));
-  $('townList').innerHTML = towns.map((x) => `<option value="${esc(x.k + x.n)}">`).join('');
   const label = (x) => x.k + x.n;
   const findByLabel = (s) => towns.find((x) => label(x) === s) || towns.find((x) => label(x).includes(s) || x.n.includes(s));
 
   if (!tw) {
     $('app').innerHTML = `<h1>鄉鎮地表變化報告</h1><p class="sub">選一個鄉鎮，看它 2018 到 2025 年的完整變化、全台排名和附近比較。</p>
-      <form class="cmp" id="pick"><input id="pickIn" list="townList" placeholder="輸入鄉鎮，例如：秀林、竹北" required><button class="btn">看報告</button></form>`;
+      <form class="cmp" id="pick"><input id="pickIn" placeholder="輸入鄉鎮，例如：秀林、竹北" required><button class="btn">看報告</button></form>`;
+    ED.combo($('pickIn'), towns, (t) => { location.href = townLink(t); });
+    $('app').removeAttribute('aria-busy');
     $('pick').onsubmit = (e) => { e.preventDefault(); const t = findByLabel($('pickIn').value.trim()); if (t) location.href = townLink(t); else toast('找不到這個鄉鎮'); };
     const chip = (x, extra = '') => `<a class="chip" href="${townLink(x)}"><img src="cache/towns/${x.c}/thumb.jpg" alt="" loading="lazy" width="40" height="40"><span>${esc(label(x))}${extra}</span></a>`;
     const mine = ED.watched().map((w) => byCode(w.c)).filter(Boolean);
@@ -139,7 +150,8 @@
       <button class="btn ghost" id="watchBtn">${isWatched(tw.c) ? '已關注' : '加入我的地點'}</button>
       <button class="btn ghost" id="shareBtn">分享這份報告</button>
     </div>
-    <h2>衛星前後對照</h2>
+    <nav class="jump" aria-label="跳到段落"><a href="#sec-ba">前後對照</a><a href="#sec-met">六項變化</a><a href="#sec-hist">每週紀錄</a><a href="#sec-cmp">比較</a><a href="#sec-near">附近</a></nav>
+    <h2 id="sec-ba">衛星前後對照</h2>
     <div class="ba" id="ba" style="--x:50%">
       <img src="cache/towns/${tw.c}/a.jpg" alt="${esc(label(tw))} 2018 年衛星影像" loading="lazy">
       <img class="after" src="cache/towns/${tw.c}/b.jpg" alt="${esc(label(tw))} 2025 年衛星影像" loading="lazy">
@@ -153,15 +165,15 @@
       <span class="note" id="clsHint">左右拖曳比較。按「標出變化」看衛星判斷出的變化位置；點下面任一項變化卡片，只顯示那一種。</span>
     </div>
     <p class="note" id="baDates"></p>
-    <h2>六項變化</h2>
+    <h2 id="sec-met">六項變化</h2>
     <div class="mets">${METRICS.map(metCard).join('')}</div>
     <p class="note" style="margin-top:10px"><a href="rank.html?k=${encodeURIComponent(tw.k)}">看${esc(tw.k)}所有鄉鎮的排行</a>・<a href="rank.html?m=built">全台新開發排行</a></p>
-    <h2>每週衛星篩選紀錄</h2>
+    <h2 id="sec-hist">每週衛星篩選紀錄</h2>
     <div class="card" id="hist"><p class="note" style="margin:0">讀取中…</p></div>
-    <h2>和其他鄉鎮比較</h2>
-    <form class="cmp" id="cmpForm"><input id="cmpIn" list="townList" placeholder="輸入另一個鄉鎮" value="${vs ? esc(label(vs)) : ''}"><button class="btn">比較</button></form>
+    <h2 id="sec-cmp">和其他鄉鎮比較</h2>
+    <form class="cmp" id="cmpForm"><input id="cmpIn" placeholder="輸入另一個鄉鎮" value="${vs ? esc(label(vs)) : ''}"><button class="btn">比較</button></form>
     <div class="card" id="cmpOut" ${vs ? '' : 'hidden'}>${vs ? cmpTable(tw, vs) : ''}</div>
-    <h2>附近鄉鎮</h2>
+    <h2 id="sec-near">附近鄉鎮</h2>
     <div class="card"><ul class="near">${near.map(({ x, d }) => `<li><a href="${townLink(x)}">${esc(label(x))}</a><span>${fmt(value(x, built), built)} 新開發 <span class="d">・${d.toFixed(0)} 公里</span> <a href="${townLink(tw, x)}">比較</a></span></li>`).join('')}</ul></div>
     <p class="note" style="margin-top:20px">數字來自 Sentinel-2 影像的自動分類，是初步估計，不是官方統計。排名 1 代表該項變化面積最大。</p>`;
 
@@ -231,13 +243,25 @@
 
   $('watchBtn').onclick = () => { const on = toggleWatch(tw); $('watchBtn').textContent = on ? '已關注' : '加入我的地點'; toast(on ? '已加入我的地點' : '已移除'); };
   $('shareBtn').onclick = async () => { const r = await share(`${label(tw)}地表變化報告`, townLink(tw, vs)); if (r === 'copied') toast('連結已複製'); };
-  $('cmpForm').onsubmit = (e) => {
-    e.preventDefault();
-    const o = findByLabel($('cmpIn').value.trim());
+  const compare = (o) => {
     if (!o || o.c === tw.c) { toast('請輸入另一個鄉鎮'); return; }
     history.replaceState(null, '', townLink(tw, o));
     $('cmpOut').hidden = false; $('cmpOut').innerHTML = cmpTable(tw, o);
+    $('cmpOut').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   };
+  ED.combo($('cmpIn'), towns, compare);
+  $('cmpForm').onsubmit = (e) => { e.preventDefault(); compare(findByLabel($('cmpIn').value.trim())); };
+  $('app').removeAttribute('aria-busy');
+
+  // Section shortcuts: highlight the section in view.
+  const secs = [...document.querySelectorAll('h2[id^="sec-"]')];
+  const chips = [...document.querySelectorAll('.jump a')];
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((es) => {
+      es.forEach((e) => { if (e.isIntersecting) chips.forEach((a) => a.classList.toggle('on', a.hash === '#' + e.target.id)); });
+    }, { rootMargin: '-45% 0px -50% 0px' });
+    secs.forEach((h) => io.observe(h));
+  }
 })().catch(() => { document.getElementById('app').innerHTML = '<p class="note">資料讀取失敗，請重新整理。</p>'; });
 </script>
 </body>

@@ -56,7 +56,7 @@
       <button aria-pressed="true" data-o="desc">由多到少</button>
       <button aria-pressed="false" data-o="asc">由少到多</button>
     </div>
-    <ol id="list"></ol>
+    <ol id="list"><li class="skel" style="height:64px;margin-bottom:8px;list-style:none"></li><li class="skel" style="height:64px;margin-bottom:8px;list-style:none"></li><li class="skel" style="height:64px;margin-bottom:8px;list-style:none"></li><li class="skel" style="height:64px;margin-bottom:8px;list-style:none"></li><li class="skel" style="height:64px;margin-bottom:8px;list-style:none"></li></ol>
     <button class="btn ghost more" id="more" hidden>顯示更多</button>
     <p style="margin-top:12px"><button class="btn ghost" id="csv">下載全部資料（CSV）</button></p>
   </section>
@@ -66,8 +66,8 @@
   </section>
   <p class="note" style="margin-top:20px">數字來自 Sentinel-2 影像的自動分類，以每個鄉鎮中心 5 公里範圍計算，是初步估計，不是官方統計。</p>
 </main>
-<script src="nav.js?v=6"></script>
-<script src="edlib.js?v=1"></script>
+<script src="nav.js?v=7"></script>
+<script src="edlib.js?v=2"></script>
 <script>
 (async () => {
   const { METRICS, esc, load, value, fmt, townLink } = ED;
