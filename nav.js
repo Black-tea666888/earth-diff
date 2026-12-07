@@ -7,6 +7,7 @@
     ['rank.html', '全台排行'],
     ['weekly.html', '本週變化'],
     ['alerts.html', '災害初篩'],
+    ['verify.html', '驗證案例'],
   ];
   const css = `
   .ed-nav { position: sticky; top: 0; z-index: 50; background: rgba(21,32,43,.94); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }

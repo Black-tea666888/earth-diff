@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>驗證案例：衛星偵測抓得到真的崩塌嗎？ · Earth Diff</title>
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="sub.css?v=1">
+<style>
+  .score { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+  .score div { background: #fff; border: 1px solid #dfe5eb; border-radius: 12px; padding: 12px; text-align: center; font-size: 13px; color: #5b6b7a; }
+  .score b { display: block; font-size: 26px; color: #15202b; font-variant-numeric: tabular-nums; }
+  .case h3 { margin: 0 0 2px; font-size: 18px; }
+  .case .where { color: #5b6b7a; font-size: 14px; margin: 0 0 12px; }
+  .chart { position: relative; margin: 8px 0 4px; }
+  .chart .lane { display: grid; grid-template-columns: 76px 1fr 72px; gap: 8px; align-items: center; font-size: 14px; margin: 6px 0; }
+  .chart .track { position: relative; height: 14px; background: #eef2f5; border-radius: 7px; }
+  .chart .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 7px; }
+  .chart .thr { position: absolute; top: -4px; bottom: -4px; width: 2px; background: #15202b; }
+  .chart .v { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .legend { font-size: 12px; color: #5b6b7a; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 14px; margin: 12px 0; }
+  dt { color: #5b6b7a; }
+  dd { margin: 0; }
+  .verdict { font-weight: 700; }
+  .verdict.pass { color: #166534; }
+  .verdict.fail { color: #9b1c1c; }
+  ol.steps { padding-left: 20px; font-size: 15px; }
+  ol.steps li { margin: 6px 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>驗證案例</h1>
+  <p class="sub">拿已經確認發生過的崩塌，檢查 Earth Diff 的衛星初篩能不能抓到；再找沒有變化的地方當對照，確認它不會亂報。</p>
+  <div class="score" id="score"></div>
+  <div id="cases"></div>
+
+  <h2>怎麼驗證</h2>
+  <div class="card">
+    <ol class="steps">
+      <li>找一個有官方或學術紀錄的崩塌地點，取得公開座標。</li>
+      <li>以這個點為中心取 5 公里範圍，比對事件前、後各一段時間的 Sentinel-2 無雲影像。</li>
+      <li>看新裸露地加植被減少有沒有超過警示門檻（目前 <b id="thr">8</b> 公頃）。</li>
+      <li>同一段時間另找一個沒有事件的地方當對照，數字應該很低。</li>
+    </ol>
+    <p class="note">每個案例都可以按「看前後影像」，在地圖上用同樣的日期重新計算，自己檢查結果。</p>
+  </div>
+
+  <h2>目前的限制</h2>
+  <div class="card">
+    <p class="note" style="margin:0">案例還很少，不能代表整體準確度。雲多的山區、季節性的農地變化都可能造成誤判。結果只供初篩，請以現場查證及主管機關公告為準。知道其他有座標紀錄的崩塌案例，歡迎提供。</p>
+  </div>
+</main>
+<script src="nav.js?v=2"></script>
+<script>
+(async () => {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const d = await fetch('data/validation.json', { cache: 'no-cache' }).then((r) => r.json());
+  const thr = d.threshold;
+  $('thr').textContent = thr;
+  const flagged = (c) => c.haBare + c.haLoss >= thr;
+  const pass = (c) => (c.expected === 'change') === flagged(c);
+  const ev = d.cases.filter((c) => c.expected === 'change'), ctl = d.cases.filter((c) => c.expected !== 'change');
+  $('score').innerHTML = `<div>已知崩塌<b>${ev.filter(pass).length} / ${ev.length}</b>有抓到</div>
+    <div>對照點<b>${ctl.filter(pass).length} / ${ctl.length}</b>沒有誤報</div>
+    <div>門檻<b>${thr}</b>公頃</div>`;
+  const max = Math.max(thr * 1.5, ...d.cases.map((c) => c.haBare + c.haLoss));
+  const pct = (v) => `${Math.min(100, v / max * 100).toFixed(1)}%`;
+  const mapLink = (c) => `index.html#${c.lat.toFixed(4)},${c.lon.toFixed(4)},5,range,${c.before[0]},${c.before[1]},${c.after[0]},${c.after[1]}`;
+  $('cases').innerHTML = d.cases.map((c) => {
+    const tot = c.haBare + c.haLoss, ok = pass(c);
+    return `<div class="card case">
+      <h3>${esc(c.name)}</h3>
+      <p class="where">${esc(c.place)}・${esc(c.event)}</p>
+      <div class="chart">
+        <div class="lane"><span>新裸露地</span><div class="track"><div class="fill" style="width:${pct(c.haBare)};background:#dc2626"></div></div><span class="v">${c.haBare} 公頃</span></div>
+        <div class="lane"><span>植被減少</span><div class="track"><div class="fill" style="width:${pct(c.haLoss)};background:#ca8a04"></div></div><span class="v">${c.haLoss} 公頃</span></div>
+        <div class="lane"><b>合計</b><div class="track"><div class="fill" style="width:${pct(tot)};background:#15202b;opacity:.75"></div><div class="thr" style="left:${pct(thr)};background:#dc2626"></div></div><span class="v">${tot.toFixed(1)} 公頃</span></div>
+        <div class="legend">紅線是 ${thr} 公頃警示門檻，合計超過就會標示</div>
+      </div>
+      <dl>
+        <dt>事件前</dt><dd>${c.before.join(' 到 ')}</dd>
+        <dt>事件後</dt><dd>${c.after.join(' 到 ')}</dd>
+        <dt>預期</dt><dd>${c.expected === 'change' ? '應該標示' : '不該標示'}</dd>
+        <dt>系統結果</dt><dd>合計 ${tot.toFixed(1)} 公頃，${flagged(c) ? '有標示' : '沒有標示'}・<span class="verdict ${ok ? 'pass' : 'fail'}">${ok ? '符合' : '不符合'}</span></dd>
+        <dt>依據</dt><dd>${c.sourceUrl ? `<a href="${esc(c.sourceUrl)}" rel="noopener">${esc(c.source)}</a>` : esc(c.source)}</dd>
+        <dt>座標</dt><dd>${c.lat}, ${c.lon}（${esc(c.coordSource)}）</dd>
+      </dl>
+      <a class="btn ghost" href="${mapLink(c)}">看前後影像</a>
+    </div>`;
+  }).join('');
+})().catch(() => { document.getElementById('cases').innerHTML = '<p class="note">資料讀取失敗，請重新整理。</p>'; });
+</script>
+</body>
+</html>

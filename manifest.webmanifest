@@ -41,6 +41,10 @@
     {
       "name": "災害初篩",
       "url": "alerts.html"
+    },
+    {
+      "name": "驗證案例",
+      "url": "verify.html"
     }
   ]
 }

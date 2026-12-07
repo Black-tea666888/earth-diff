@@ -22,7 +22,7 @@
   <h1>疑似地表變化清單</h1>
   <div class="note">
     這是衛星初篩結果，只代表「這裡的地表可能有明顯變化」，<b>不是已確認的災害</b>。
-    <b>目前只用一個已知案例做過初步驗證</b>：2024 年 0403 地震後崩塌的砂卡礑步道測得新裸露地 19.1 公頃，同期對照點（富里鄉）只有 0.6 公頃。案例太少，整體準確度仍未知。請以現場查證及主管機關公告為準。不指控任何人或業者。
+    <b>目前只用一個已知案例做過初步驗證</b>：2024 年 0403 地震後崩塌的砂卡礑步道測得新裸露地 19.1 公頃，同期對照點（富里鄉）只有 0.6 公頃。案例太少，整體準確度仍未知。<a href="verify.html">看驗證案例</a>。請以現場查證及主管機關公告為準。不指控任何人或業者。
     發現疑似危險，請直接通報：<a href="https://www.moa.gov.tw" rel="noopener">農業部（水土保持相關單位）</a>或當地縣市政府。
   </div>
   <p class="meta" id="meta">讀取中…</p>
@@ -40,6 +40,6 @@
       <div class="nums">新裸露地 ${it.haBare} 公頃｜植被減少 ${it.haLoss} 公頃｜中心 ${it.lat.toFixed(3)}, ${it.lon.toFixed(3)}</div></li>`).join('');
   }).catch(() => { document.getElementById('meta').textContent = '無法讀取清單。'; });
 </script>
-<script src="nav.js?v=1"></script>
+<script src="nav.js?v=2"></script>
 </body>
 </html>

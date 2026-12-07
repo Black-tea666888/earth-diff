@@ -1,0 +1,35 @@
+{
+  "threshold": 8,
+  "cases": [
+    {
+      "id": "shakadang-0403",
+      "name": "砂卡礑步道崩塌",
+      "place": "花蓮縣秀林鄉・太魯閣國家公園",
+      "event": "2024 年 4 月 3 日花蓮地震",
+      "lat": 24.163139, "lon": 121.612667,
+      "before": ["2023-10-01", "2024-03-31"],
+      "after": ["2024-04-10", "2024-09-30"],
+      "haBare": 19.1, "haLoss": 1.3, "datesA": 4, "datesB": 4,
+      "expected": "change",
+      "source": "林業及自然保育署《台灣林業》專論，記錄砂卡礑步道大量落石及大面積崩塌",
+      "sourceUrl": "https://landscape.forest.gov.tw/File/Periodicals/1A-35-13-CE-EA-76-05-E4-35-A6-AD-7B-31-2D-36-68.pdf",
+      "coordSource": "維基百科 Shakadang Trail 條目座標",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": "fuli-control",
+      "name": "對照點：富里鄉",
+      "place": "花蓮縣富里鄉",
+      "event": "同一段時間，沒有已知崩塌",
+      "lat": 23.1798, "lon": 121.2483,
+      "before": ["2023-10-01", "2024-03-31"],
+      "after": ["2024-04-10", "2024-09-30"],
+      "haBare": 0.6, "haLoss": 0.1, "datesA": null, "datesB": null,
+      "expected": "none",
+      "source": "用來確認系統不會把正常地區誤報成變化",
+      "sourceUrl": "",
+      "coordSource": "鄉鎮中心點",
+      "checked": "2026-12-07"
+    }
+  ]
+}
