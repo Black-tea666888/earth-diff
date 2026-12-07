@@ -647,7 +647,7 @@ button:active, .preset:active, .cat:active, .isle:active, .rank-list button:acti
   display: grid; grid-template-columns: minmax(300px, 30rem) minmax(320px, 560px); justify-content: center; align-items: center;
   gap: 56px; padding: 6vh 6vw;
 }
-.splash[hidden] { display: none; }
+.splash[hidden] { display: none !important; }
 .splash-title { font-size: clamp(32px, 3.6vw, 52px); line-height: 1.2; font-weight: 700; letter-spacing: 0.01em; }
 .splash-sub { margin-top: 18px; font-size: 17px; line-height: 1.8; color: var(--ink-2); max-width: 30em; }
 .splash-fact { margin-top: 14px; font-size: 17px; line-height: 1.7; }
@@ -1032,3 +1032,22 @@ html, body { overflow-x: hidden; overflow-x: clip; max-width: 100%; }
   .splash.has-globe .splash-copy a,
   .splash.has-globe .splash-copy .region-slider { pointer-events: auto; }
 }
+
+/* ---------- entry points to the other pages ---------- */
+.splash-tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 26px; }
+.splash-tools a { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 12px; color: var(--ink); text-decoration: none; background: color-mix(in srgb, var(--ground) 70%, transparent); transition: border-color .15s, transform .12s; }
+.splash-tools a b { font-size: 15px; }
+.splash-tools a span { font-size: 12.5px; color: var(--ink-2); line-height: 1.4; }
+.splash-tools a:hover { border-color: var(--scan); }
+.splash-tools a:active { transform: scale(0.97); }
+.splash-tools a:focus-visible { outline: 2px solid var(--scan); outline-offset: 2px; }
+@media (max-width: 520px) { .splash-tools { grid-template-columns: 1fr 1fr; } }
+.tools-menu { position: relative; }
+.tools-menu > summary { list-style: none; cursor: pointer; }
+.tools-menu > summary::-webkit-details-marker { display: none; }
+.tools-pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 2000; min-width: 170px; display: grid; padding: 6px; border: 1px solid var(--rule); border-radius: 12px; background: var(--ground); box-shadow: 0 10px 30px rgba(0,0,0,.18); }
+.tools-pop a { padding: 9px 12px; border-radius: 8px; color: var(--ink); text-decoration: none; font-size: 14.5px; white-space: nowrap; }
+.tools-pop a:hover, .tools-pop a:focus-visible { background: color-mix(in srgb, var(--scan) 16%, transparent); outline: none; }
+@media (prefers-reduced-motion: reduce) { .splash-tools a { transition: none; } }
+.bar-actions .btn, .tools-menu > summary { white-space: nowrap; }
+@media (max-width: 520px) { .bar-actions { flex-wrap: wrap; justify-content: flex-end; } .bar-clock { display: none; } }

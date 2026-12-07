@@ -2316,3 +2316,7 @@ new MutationObserver((muts) => {
   }
 }).observe(document.body, { childList: true, subtree: true });
 import './fx.js';
+
+// Close the "more tools" menu when tapping elsewhere or pressing Escape.
+document.addEventListener('click', (e) => { const m = document.querySelector('.tools-menu[open]'); if (m && !m.contains(e.target)) m.open = false; });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { const m = document.querySelector('.tools-menu[open]'); if (m) m.open = false; } });
