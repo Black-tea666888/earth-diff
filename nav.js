@@ -2,6 +2,7 @@
 // Wide screens: one top bar with every page. Phones: a slim top bar and a bottom tab bar with a "more" sheet.
 (function () {
   const here = location.pathname.split('/').pop() || 'index.html';
+  const tabsOnly = document.body.dataset.nav === 'tabs';
   const I = {
     map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/>',
     home: '<path d="M4 11 12 4l8 7"/><path d="M6 10v10h12V10"/><circle cx="12" cy="14" r="2"/>',
@@ -20,7 +21,7 @@
     ['verify.html', '驗證案例', '抓得到真的崩塌嗎'],
   ];
   const tabs = [['index.html', '地圖', 'map'], ['find.html', '查我家', 'home'], ['rank.html', '排行', 'rank'], ['hazard.html', '土石流', 'hazard']];
-  const inTabs = tabs.some((t) => t[0] === here);
+  const inTabs = tabs.some((t) => t[0] === here || (t[0] === 'index.html' && here === 'hk.html'));
 
   const head = document.head;
   if (!document.querySelector('link[href*="fonts.googleapis"]')) {
@@ -65,11 +66,14 @@
     .ed-sheet a[aria-current="page"] { background: var(--track); }
     .ed-sheet a:active { background: var(--track); }
     .toast { bottom: calc(76px + env(safe-area-inset-bottom)); }
+    body:has(#splash:not([hidden])) .ed-tabs { display: none; }
+    body:has(#splash:not([hidden])) { padding-bottom: 0; }
   }
   @media (max-width: 720px) and (prefers-reduced-motion: reduce) { .ed-sheet, .ed-scrim { transition: none; } }`;
   head.appendChild(st);
 
   const cur = links.find((l) => l[0] === here);
+  if (!tabsOnly) {
   const nav = document.createElement('nav');
   nav.className = 'ed-nav';
   nav.setAttribute('aria-label', '主要頁面');
@@ -78,11 +82,12 @@
   document.body.prepend(nav);
   const box = nav.firstElementChild, curA = nav.querySelector('.pg[aria-current]');
   if (curA && curA.offsetParent && curA.offsetLeft + curA.offsetWidth > box.clientWidth) box.scrollLeft = curA.offsetLeft - box.clientWidth / 2 + curA.offsetWidth / 2;
+  }
 
   const bar = document.createElement('nav');
   bar.className = 'ed-tabs';
   bar.setAttribute('aria-label', '快速切換');
-  bar.innerHTML = tabs.map(([h, l, k]) => `<a href="${h}"${h === here ? ' aria-current="page"' : ''}>${svg(k)}${l}</a>`).join('')
+  bar.innerHTML = tabs.map(([h, l, k]) => `<a href="${h}"${h === here || (h === 'index.html' && here === 'hk.html') ? ' aria-current="page"' : ''}>${svg(k)}${l}</a>`).join('')
     + `<button type="button" aria-expanded="false" aria-controls="edSheet"${!inTabs ? ' aria-current="page"' : ''}>${svg('more')}更多</button>`;
   const scrim = document.createElement('div'); scrim.className = 'ed-scrim';
   const sheet = document.createElement('div'); sheet.className = 'ed-sheet'; sheet.id = 'edSheet';
