@@ -17,6 +17,10 @@ on:
         description: "Counties, space separated"
         required: true
         default: "花蓮縣"
+      point:
+        description: "Optional single place name,lat,lon (overrides counties), e.g. 砂卡礑,24.163139,121.612667"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -37,6 +41,7 @@ jobs:
           ALERT_B: ${{ inputs.b_window }}
           ALERT_OUT: out/validate.json
           ALERT_HA: "0"
+          ALERT_POINT: ${{ inputs.point }}
         run: |
           mkdir -p out
           node tools/alerts.mjs ${{ inputs.counties }}
