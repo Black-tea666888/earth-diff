@@ -26,9 +26,10 @@ jobs:
           python-version: "3.12"
       - run: pip install pyshp pyproj shapely
       - run: python tools/debris.py ${{ inputs.dataset || '172537' }}
+      - run: node tools/debris-summary.mjs
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/debris-streams.geojson
+          git add data/debris-streams.geojson data/debris-by-town.json
           git diff --cached --quiet || git commit -m "Update debris-flow potential streams"
           for i in 1 2 3 4 5; do git pull --rebase -q && git push && break; sleep $((i*5)); done

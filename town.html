@@ -109,10 +109,10 @@
   const [alerts, weekly, debris] = await Promise.all([
     fetch('data/alerts.json', { cache: 'no-cache' }).then((r) => r.json()).catch(() => null),
     fetch('data/weekly.json', { cache: 'no-cache' }).then((r) => r.json()).catch(() => null),
-    fetch('data/debris-streams.geojson').then((r) => r.json()).catch(() => null),
+    fetch('data/debris-by-town.json').then((r) => r.json()).catch(() => null),
   ]);
-  const ds = debris ? debris.features.filter((f) => f.properties.k === tw.k && f.properties.t === tw.n).map((f) => f.properties) : [];
-  const dsHi = ds.filter((p) => p.r === '高').length;
+  const dsRow = debris && debris.towns[tw.k + tw.n];
+  const ds = { length: dsRow ? dsRow[0] : 0 }, dsHi = dsRow ? dsRow[1] : 0;
   const flag = alerts && (alerts.items || []).find((a) => String(a.c) === String(tw.c));
   const wk = weekly && (weekly.all || []).find((a) => String(a.c) === String(tw.c));
   const wkRank = wk ? 1 + weekly.all.filter((a) => (a.haBare + a.haLoss) > (wk.haBare + wk.haLoss)).length : null;
