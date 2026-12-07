@@ -6,33 +6,32 @@
 <title>土石流與坡地變動 · Earth Diff</title>
 <link rel="icon" href="favicon.svg">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="sub.css?v=1">
+<link rel="stylesheet" href="sub.css?v=2">
 <style>
   main { max-width: 900px; }
-  #map { height: 62vh; min-height: 360px; border-radius: 14px; border: 1px solid #dfe5eb; margin-top: 12px; }
+  #map { height: 62vh; min-height: 360px; border-radius: 14px; border: 1px solid var(--rule); margin-top: 12px; }
   .find { display: flex; gap: 8px; margin-top: 8px; }
   .find input { flex: 1; }
   .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 14px; }
   .legend label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
   .legend i { width: 18px; height: 4px; border-radius: 2px; display: inline-block; }
   .near { list-style: none; padding: 0; margin: 0; }
-  .near li { padding: 10px 0; border-bottom: 1px solid #eef2f5; display: flex; gap: 10px; align-items: flex-start; }
+  .near li { padding: 10px 0; border-bottom: 1px solid var(--track); display: flex; gap: 10px; align-items: flex-start; }
   .near li:last-child { border-bottom: 0; }
   .near .d { min-width: 64px; font-weight: 700; font-variant-numeric: tabular-nums; }
   .near .info { flex: 1; font-size: 14px; }
-  .near button { font: inherit; font-size: 13px; padding: 6px 10px; border: 1px solid #c9d2db; background: #fff; border-radius: 8px; cursor: pointer; white-space: nowrap; }
+  .near button { font: inherit; font-size: 13px; padding: 6px 10px; border: 1px solid var(--rule); background: var(--surface); border-radius: 8px; cursor: pointer; white-space: nowrap; }
   .risk { display: inline-block; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 999px; color: #fff; }
   table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
-  th, td { padding: 8px 6px; border-bottom: 1px solid #eef2f5; text-align: right; }
+  th, td { padding: 8px 6px; border-bottom: 1px solid var(--track); text-align: right; }
   th:first-child, td:first-child { text-align: left; }
   .wrap { overflow-x: auto; }
   .summary { font-size: 15px; margin: 0 0 8px; }
-  .warn { background: #fff7e6; border-color: #f5d79e; }
   .wl { list-style: none; padding: 4px 16px; }
-  .wl li { padding: 11px 0; border-bottom: 1px solid #eef2f5; }
+  .wl li { padding: 11px 0; border-bottom: 1px solid var(--track); }
   .wl li:last-child { border-bottom: 0; }
   .wt { font-size: 16px; font-weight: 600; }
-  .wn { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 13.5px; color: #3a4a5a; margin-top: 3px; }
+  .wn { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 13.5px; color: var(--ink-2); margin-top: 3px; }
   .leaflet-popup-content { font: 14px/1.5 system-ui, "Noto Sans TC", sans-serif; }
 </style>
 </head>
@@ -54,7 +53,7 @@
 
   <h2>山區鄉鎮最近的地表變化</h2>
   <div class="card warn">
-    <p class="note" style="margin:0 0 8px;color:#6b4a00">衛星只能看到「地表從植被變成裸露地」，分不出是崩塌、合法施工、整地還是違規開挖，<b>不代表違規</b>。列在這裡的意思是：這個鄉鎮有土石流潛勢溪流，最近 120 天又出現較多新裸露地，值得查證。</p>
+    <p class="note" style="margin:0 0 8px">衛星只能看到「地表從植被變成裸露地」，分不出是崩塌、合法施工、整地還是違規開挖，<b>不代表違規</b>。列在這裡的意思是：這個鄉鎮有土石流潛勢溪流，最近 120 天又出現較多新裸露地，值得查證。</p>
   </div>
   <p class="summary" id="watchSum"></p>
   <ul class="card wl" id="watch"></ul>
@@ -71,7 +70,7 @@
 </main>
 <div class="toast" id="toast" role="status"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="nav.js?v=3"></script>
+<script src="nav.js?v=5"></script>
 <script src="edlib.js?v=1"></script>
 <script>
 (async () => {

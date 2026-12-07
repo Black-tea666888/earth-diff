@@ -4,27 +4,31 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>本週台灣地表變化榜 · Earth Diff</title>
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="sub.css?v=2">
 <style>
-  body { font-family: system-ui, "Noto Sans TC", sans-serif; margin: 0; background: #f6f8fa; color: #15202b; line-height: 1.5; }
   main { max-width: 680px; margin: 0 auto; padding: 28px 18px 60px; }
   h1 { font-size: 24px; margin: 0 0 4px; }
-  .sub { color: #5b6b7a; font-size: 14px; margin: 0 0 16px; }
+  .sub { color: var(--ink-2); font-size: 14px; margin: 0 0 16px; }
   .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
-  .tabs button { flex: 1; font: inherit; padding: 10px; border: 1px solid #c9d2db; background: #fff; border-radius: 10px; cursor: pointer; }
-  .tabs button[aria-pressed="true"] { background: #15202b; color: #fff; border-color: #15202b; }
-  input { width: 100%; box-sizing: border-box; font: inherit; padding: 11px 13px; border: 1px solid #c9d2db; border-radius: 10px; margin-bottom: 12px; }
+  .tabs button { flex: 1; font: inherit; padding: 10px; border: 1px solid var(--rule); background: var(--surface); border-radius: 10px; cursor: pointer; }
+  .tabs button[aria-pressed="true"] { background: var(--scan); color: var(--on-scan); border-color: var(--scan); }
+  input { width: 100%; box-sizing: border-box; font: inherit; padding: 11px 13px; border: 1px solid var(--rule); border-radius: 10px; margin-bottom: 12px; }
   ol { list-style: none; padding: 0; margin: 0; }
-  li { background: #fff; border: 1px solid #dfe5eb; border-radius: 12px; padding: 12px 14px; margin-bottom: 8px; display: flex; align-items: center; gap: 12px; }
-  .rank { font-size: 20px; font-weight: 700; color: #5b6b7a; min-width: 30px; }
+  li { background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 12px 14px; margin-bottom: 8px; display: flex; align-items: center; gap: 12px; }
+  .rank { font-size: 20px; font-weight: 700; color: var(--ink-2); min-width: 30px; }
   .name { flex: 1; min-width: 0; }
   .name b { font-size: 16px; }
-  .nums { font-size: 13px; color: #3a4a5a; }
-  .bar { height: 6px; background: #eef2f5; border-radius: 3px; margin-top: 6px; overflow: hidden; }
+  .nums { font-size: 13px; color: var(--ink-2); }
+  .bar { height: 6px; background: var(--track); border-radius: 3px; margin-top: 6px; overflow: hidden; }
   .bar i { display: block; height: 100%; background: #dc2626; }
   .bar.gain i { background: #16a34a; }
-  a.go { font-size: 14px; color: #0b63c5; white-space: nowrap; }
-  .note { color: #5b6b7a; font-size: 13px; margin-top: 16px; }
-  .empty { color: #5b6b7a; padding: 20px 0; }
+  a.go { font-size: 14px; color: var(--scan); white-space: nowrap; }
+  .note { color: var(--ink-2); font-size: 13px; margin-top: 16px; }
+  .empty { color: var(--ink-2); padding: 20px 0; }
+  .dl { font-size: 12px; color: var(--ink-2); margin-left: 6px; }
+  .dl.up { color: var(--hot-ink); }
+  .dl.down { color: var(--ok-ink); }
 </style>
 </head>
 <body>
@@ -42,7 +46,13 @@
 </main>
 <script>
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-  let rows = [], mode = 'loss';
+  let rows = [], mode = 'loss', prev = null;
+  const delta = (r) => {
+    const p = prev && prev.get(String(r.c)); if (!p) return '';
+    const before = mode === 'loss' ? (p[1] || 0) + (p[2] || 0) : (p[3] || 0), d = score(r) - before;
+    if (Math.abs(d) < 0.5) return ' <span class="dl">與上週差不多</span>';
+    return ` <span class="dl ${d > 0 ? 'up' : 'down'}">${d > 0 ? '▲' : '▼'} ${Math.abs(d).toFixed(1)}（比上週）</span>`;
+  };
   const score = (r) => (mode === 'loss' ? r.haBare + r.haLoss : r.haGain);
   const link = (r) => `index.html#${[r.lat.toFixed(4), r.lon.toFixed(4), 5, 'year', 2018, 2025].join(',')}`;
   function draw() {
@@ -55,7 +65,7 @@
       const v = score(r);
       return `<li><span class="rank">${i + 1}</span>
         <div class="name"><b>${esc(r.k)}${esc(r.n)}</b>
-          <div class="nums">${mode === 'loss' ? `新裸露地 ${r.haBare} 公頃｜植被減少 ${r.haLoss} 公頃` : `植被增加 ${r.haGain} 公頃`}</div>
+          <div class="nums">${mode === 'loss' ? `新裸露地 ${r.haBare} 公頃｜植被減少 ${r.haLoss} 公頃` : `植被增加 ${r.haGain} 公頃`}${delta(r)}</div>
           <div class="bar ${mode === 'gain' ? 'gain' : ''}"><i style="width:${(v / top * 100).toFixed(1)}%"></i></div></div>
         <a class="go" href="town.html?c=${r.c}">報告</a> <a class="go" href="${link(r)}">看地圖</a></li>`;
     }).join('') : '<p class="empty">找不到符合的鄉鎮。</p>';
@@ -75,8 +85,13 @@
       ? `更新於 ${d.generated.slice(0, 10)}｜共 ${rows.length} 個鄉鎮`
       : '第一次更新尚未完成，請稍後再來。';
     draw();
+    fetch('data/weekly-history/index.json', { cache: 'no-cache' }).then((r) => r.json()).then((idx) => {
+      const day = d.generated && d.generated.slice(0, 10), older = idx.filter((x) => x < day);
+      if (!older.length) return;
+      return fetch(`data/weekly-history/${older[older.length - 1]}.json`).then((r) => r.json()).then((w) => { prev = new Map(w.rows.map((x) => [String(x[0]), x])); draw(); });
+    }).catch(() => {});
   }).catch(() => { document.getElementById('meta').textContent = '無法讀取資料。'; });
 </script>
-<script src="nav.js?v=3"></script>
+<script src="nav.js?v=5"></script>
 </body>
 </html>

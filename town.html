@@ -5,23 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>鄉鎮地表變化報告 · Earth Diff</title>
 <link rel="icon" href="favicon.svg">
-<link rel="stylesheet" href="sub.css?v=1">
+<link rel="stylesheet" href="sub.css?v=2">
 <style>
   .green { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; margin-top: 12px; font-size: 14px; }
   .green .bar { height: 10px; position: relative; }
   .green .bar i { background: #16a34a; }
   .mets { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 10px; margin-top: 10px; }
-  .met { background: #fff; border: 1px solid #dfe5eb; border-radius: 12px; padding: 12px 14px; border-left: 5px solid var(--c); }
-  .met .lab { font-size: 14px; color: #3a4a5a; }
+  .met { cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+  .met[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--c); }
+  .met { background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 12px 14px; border-left: 5px solid var(--c); }
+  .met .lab { font-size: 14px; color: var(--ink-2); }
   .met .val { font-size: clamp(18px, 5vw, 24px); font-weight: 700; margin: 2px 0 4px; font-variant-numeric: tabular-nums; }
-  .met .rk { font-size: 13px; color: #5b6b7a; }
-  .met .rk b { color: #15202b; }
+  .met .rk { font-size: 13px; color: var(--ink-2); }
+  .met .rk b { color: var(--ink); }
   .near { list-style: none; padding: 0; margin: 0; }
-  .near li { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid #eef2f5; font-size: 15px; }
+  .near li { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--track); font-size: 15px; }
   .near li:last-child { border-bottom: 0; }
-  .near .d { color: #5b6b7a; font-size: 13px; }
+  .near .d { color: var(--ink-2); font-size: 13px; }
   table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
-  th, td { padding: 8px 6px; text-align: right; border-bottom: 1px solid #eef2f5; }
+  th, td { padding: 8px 6px; text-align: right; border-bottom: 1px solid var(--track); }
   th:first-child, td:first-child { text-align: left; }
   td.win { font-weight: 700; }
   .status { margin-top: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
@@ -35,7 +37,7 @@
 </main>
 <div class="toast" id="toast" role="status"></div>
 <datalist id="townList"></datalist>
-<script src="nav.js?v=3"></script>
+<script src="nav.js?v=5"></script>
 <script src="edlib.js?v=1"></script>
 <script>
 (async () => {
@@ -82,7 +84,7 @@
     const nr = rankIn(towns, m, tw), cr = rankIn(county, m, tw), ca = avg(county, m);
     const ratio = m.id !== 'green' && ca > 0 ? v / ca : null;
     const cmpTxt = ratio == null ? `${tw.k}平均 ${fmt(ca, m)}` : ratio >= 1.15 ? `是${tw.k}平均的 ${ratio.toFixed(1)} 倍` : ratio <= 0.85 ? `低於${tw.k}平均` : `和${tw.k}平均差不多`;
-    return `<div class="met" style="--c:${m.color}"><div class="lab">${m.zh}</div><div class="val">${fmt(v, m)}</div>
+    return `<div class="met" role="button" tabindex="0" aria-pressed="false" data-m="${m.id}" style="--c:${m.color}"><div class="lab">${m.zh}</div><div class="val">${fmt(v, m)}</div>
       <div class="rk">全台第 <b>${nr}</b> / ${towns.length}・${esc(tw.k)}第 <b>${cr}</b> / ${county.length}</div><div class="rk">${cmpTxt}</div></div>`;
   };
 
@@ -109,14 +111,94 @@
       <button class="btn ghost" id="watchBtn">${isWatched(tw.c) ? '已關注' : '加入我的地點'}</button>
       <button class="btn ghost" id="shareBtn">分享這份報告</button>
     </div>
+    <h2>衛星前後對照</h2>
+    <div class="ba" id="ba" style="--x:50%">
+      <img src="cache/towns/${tw.c}/a.jpg" alt="${esc(label(tw))} 2018 年衛星影像" loading="lazy">
+      <img class="after" src="cache/towns/${tw.c}/b.jpg" alt="${esc(label(tw))} 2025 年衛星影像" loading="lazy">
+      <canvas class="cls" id="clsCv" width="500" height="500" aria-hidden="true"></canvas>
+      <span class="lab l">2018</span><span class="lab r">2025</span>
+      <div class="handle"></div>
+      <input type="range" id="baRange" min="0" max="100" value="50" aria-label="左右拖曳比較 2018 和 2025 年">
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn ghost" id="clsBtn" aria-pressed="false">標出變化</button>
+      <span class="note" id="clsHint">左右拖曳比較。按「標出變化」看衛星判斷出的變化位置；點下面任一項變化卡片，只顯示那一種。</span>
+    </div>
+    <p class="note" id="baDates"></p>
     <h2>六項變化</h2>
     <div class="mets">${METRICS.map(metCard).join('')}</div>
+    <h2>每週衛星篩選紀錄</h2>
+    <div class="card" id="hist"><p class="note" style="margin:0">讀取中…</p></div>
     <h2>和其他鄉鎮比較</h2>
     <form class="cmp" id="cmpForm"><input id="cmpIn" list="townList" placeholder="輸入另一個鄉鎮" value="${vs ? esc(label(vs)) : ''}"><button class="btn">比較</button></form>
     <div class="card" id="cmpOut" ${vs ? '' : 'hidden'}>${vs ? cmpTable(tw, vs) : ''}</div>
     <h2>附近鄉鎮</h2>
     <div class="card"><ul class="near">${near.map(({ x, d }) => `<li><a href="${townLink(x)}">${esc(label(x))}</a><span>${fmt(value(x, built), built)} 新開發 <span class="d">・${d.toFixed(0)} 公里</span> <a href="${townLink(tw, x)}">比較</a></span></li>`).join('')}</ul></div>
     <p class="note" style="margin-top:20px">數字來自 Sentinel-2 影像的自動分類，是初步估計，不是官方統計。排名 1 代表該項變化面積最大。</p>`;
+
+  // Before/after slider and the change overlay from the precomputed classes (grey value / 40 = class; class k is metric i = k-1).
+  const ba = $('ba');
+  $('baRange').oninput = (e) => ba.style.setProperty('--x', e.target.value + '%');
+  let clsPx = null, only = null;
+  const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const drawCls = () => {
+    if (!clsPx) return;
+    const cv = $('clsCv'), ctx = cv.getContext('2d'), out = ctx.createImageData(cv.width, cv.height);
+    const cols = METRICS.filter((m) => m.i != null).map((m) => ({ k: m.i + 1, id: m.id, rgb: hex(m.color) }));
+    for (let i = 0; i < out.data.length; i += 4) {
+      const k = Math.min(5, Math.round(clsPx[i] / 40)); if (!k) continue;
+      const c = cols.find((x) => x.k === k); if (!c || (only && c.id !== only)) continue;
+      out.data[i] = c.rgb[0]; out.data[i + 1] = c.rgb[1]; out.data[i + 2] = c.rgb[2]; out.data[i + 3] = 235;
+    }
+    ctx.putImageData(out, 0, 0);
+  };
+  const loadCls = () => new Promise((res) => {
+    if (clsPx) return res();
+    const im = new Image();
+    im.onload = () => { const c = document.createElement('canvas'); c.width = 500; c.height = 500; const x = c.getContext('2d'); x.drawImage(im, 0, 0, 500, 500); clsPx = x.getImageData(0, 0, 500, 500).data; res(); };
+    im.onerror = () => res();
+    im.src = `cache/towns/${tw.c}/cls.png`;
+  });
+  const setCls = async (on) => { await loadCls(); drawCls(); ba.classList.toggle('show-cls', on); $('clsBtn').setAttribute('aria-pressed', on); $('clsBtn').textContent = on ? '隱藏變化' : '標出變化'; };
+  $('clsBtn').onclick = () => { only = null; document.querySelectorAll('.met').forEach((x) => x.setAttribute('aria-pressed', 'false')); setCls(!ba.classList.contains('show-cls')); };
+  document.querySelectorAll('.met[data-m]').forEach((el) => {
+    const pick = () => {
+      const id = el.dataset.m;
+      if (id === 'green') { setCls(false); return; }
+      only = only === id ? null : id;
+      document.querySelectorAll('.met').forEach((x) => x.setAttribute('aria-pressed', String(x === el && !!only)));
+      setCls(true); ba.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+    el.onclick = pick; el.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } };
+  });
+  fetch(`cache/towns/${tw.c}/meta.json`).then((r) => r.json()).then((m) => {
+    const span = (d) => d && d.length ? `${d[0].slice(0, 10)} 到 ${d[d.length - 1].slice(0, 10)}，${d.length} 張無雲影像` : '';
+    $('baDates').textContent = `左：${m.a} 年（${span(m.datesA)}）合成；右：${m.b} 年（${span(m.datesB)}）合成。每張約 5 × 5 公里，以鄉鎮中心為準。`;
+  }).catch(() => {});
+
+  // Weekly history: newest 12 weeks of new bare ground + vegetation loss (last 120 days vs a year earlier).
+  (async () => {
+    try {
+      const idx = await fetch('data/weekly-history/index.json', { cache: 'no-cache' }).then((r) => r.json());
+      const days = idx.slice(-12);
+      const weeks = await Promise.all(days.map((d) => fetch(`data/weekly-history/${d}.json`).then((r) => r.json())));
+      const pts = weeks.map((w) => { const r = w.rows.find((x) => String(x[0]) === String(tw.c)); return { day: w.day, bare: r ? r[1] : null, loss: r ? r[2] : null }; });
+      const max = Math.max(8, ...pts.map((p) => (p.bare || 0) + (p.loss || 0)));
+      const W = 100 / Math.max(pts.length, 6);
+      const bars = pts.map((p, i) => {
+        const b = (p.bare || 0) / max * 100, l = (p.loss || 0) / max * 100;
+        return `<g><title>${p.day}：新裸露地 ${p.bare ?? '–'} 公頃、植被減少 ${p.loss ?? '–'} 公頃</title>
+          <rect x="${i * W + W * 0.18}" y="${100 - b}" width="${W * 0.64}" height="${b}" fill="#dc2626" rx="1"/>
+          <rect x="${i * W + W * 0.18}" y="${100 - b - l}" width="${W * 0.64}" height="${l}" fill="#ca8a04" rx="1"/></g>`;
+      }).join('');
+      const thrY = 100 - 8 / max * 100;
+      const last = pts[pts.length - 1];
+      $('hist').innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none" style="width:100%;height:120px;display:block" role="img" aria-label="每週新裸露地與植被減少">
+          <line x1="0" x2="100" y1="${thrY}" y2="${thrY}" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="2 2" vector-effect="non-scaling-stroke"/>${bars}</svg>
+        <div class="row" style="justify-content:space-between;font-size:12px;color:var(--ink-2);margin-top:4px"><span>${pts[0].day}</span><span>${last.day}</span></div>
+        <p class="note" style="margin:8px 0 0"><span style="color:#dc2626">■</span> 新裸露地 <span style="color:#ca8a04">■</span> 植被減少，虛線是 8 公頃警示門檻。最近一次：新裸露地 ${last.bare ?? '–'} 公頃、植被減少 ${last.loss ?? '–'} 公頃。${pts.length < 3 ? '每週一更新，紀錄會一週一週累積。' : ''}</p>`;
+    } catch (e) { $('hist').innerHTML = '<p class="note" style="margin:0">還沒有每週紀錄。</p>'; }
+  })();
 
   $('watchBtn').onclick = () => { const on = toggleWatch(tw); $('watchBtn').textContent = on ? '已關注' : '加入我的地點'; toast(on ? '已加入我的地點' : '已移除'); };
   $('shareBtn').onclick = async () => { const r = await share(`${label(tw)}地表變化報告`, townLink(tw, vs)); if (r === 'copied') toast('連結已複製'); };

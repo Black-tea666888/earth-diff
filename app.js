@@ -909,6 +909,47 @@ function labelMosaic() {
 }
 labelMosaic();
 
+// Official debris-flow potential streams (農業部), off by default, loaded on first use.
+const debris = { on: false, layer: null, loading: null };
+const DEBRIS_RISK = { 高: '#dc2626', 中: '#ea8a00', 低: '#d4b106', 持續觀察: '#8a96a3' };
+async function toggleDebris(btn) {
+  debris.on = !debris.on;
+  btn.setAttribute('aria-pressed', String(debris.on));
+  labelDebris();
+  if (!debris.on) { debris.layer?.remove(); return; }
+  if (!debris.layer) {
+    debris.loading ??= fetch('data/debris-streams.geojson').then((r) => r.json());
+    try {
+      const geo = await debris.loading;
+      const renderer = L.canvas({ padding: 0.3 });
+      debris.layer = L.geoJSON(geo, {
+        renderer,
+        style: (f) => ({ color: DEBRIS_RISK[f.properties.r] || '#8a96a3', weight: f.properties.r === '高' ? 3 : 2, opacity: 0.95 }),
+        onEachFeature: (f, l) => {
+          const p = f.properties;
+          l.bindPopup(`<b>${esc(p.n && p.n !== '-' ? p.n : t('未命名野溪', 'Unnamed stream'))}</b>（${esc(p.r)}${t('風險', ' risk')}）<br>${esc(p.k + p.t + p.v)}<br>${t('保全住戶', 'Households')} ${esc(p.h)}${p.m ? `・${esc(p.m)}` : ''}<br><a href="hazard.html">${t('土石流與坡地頁', 'Debris-flow page')}</a>`);
+        },
+      });
+    } catch { debris.on = false; btn.setAttribute('aria-pressed', 'false'); labelDebris(); status(t('土石流資料讀取失敗。', 'Could not load debris-flow data.'), true); return; }
+  }
+  if (debris.on) debris.layer.addTo(map);
+}
+const debrisCtrl = L.control({ position: 'bottomleft' });
+debrisCtrl.onAdd = () => {
+  const d = L.DomUtil.create('div', 'wb-ctrl leaflet-bar');
+  d.innerHTML = '<button type="button" aria-pressed="false" class="switch"></button>';
+  L.DomEvent.disableClickPropagation(d);
+  d.querySelector('button').addEventListener('click', (e) => toggleDebris(e.currentTarget));
+  return d;
+};
+debrisCtrl.addTo(map);
+function labelDebris() {
+  const b = debrisCtrl.getContainer().querySelector('button');
+  b.innerHTML = `<span class="sw-track" aria-hidden="true"><i></i></span><span>${t('土石流潛勢溪流', 'Debris-flow streams')}</span>`;
+  b.title = t('農業部公告的 1,745 條土石流潛勢溪流，顏色代表風險等級', 'Official debris-flow potential streams, coloured by risk');
+}
+labelDebris();
+
 // The township under the map centre, shown in the headline as you pan.
 function pip(latlng, rings) {
   let inside = false;
@@ -1836,7 +1877,7 @@ function refreshLabels() {
   if (state.last) render();
   renderAccount();
   wayback.labels();
-  labelMosaic(); renderHere();
+  labelMosaic(); labelDebris(); renderHere();
   if (!$('splash').hidden) { splashShow(splashIdx); window.splashFact?.(); }
   fillCounties();
   restyle();
