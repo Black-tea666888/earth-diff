@@ -4,6 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>鄉鎮地表變化報告 · Earth Diff</title>
+<meta name="description" content="每個鄉鎮的衛星前後對照、全台排名、附近比較和土石流潛勢溪流。">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Earth Diff">
+<meta property="og:title" content="鄉鎮地表變化報告｜Earth Diff">
+<meta property="og:description" content="每個鄉鎮的衛星前後對照、全台排名、附近比較和土石流潛勢溪流。">
+<meta property="og:url" content="https://black-tea666888.github.io/earth-diff/town.html">
+<meta property="og:image" content="https://black-tea666888.github.io/earth-diff/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0c1923">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon.svg">
 <link rel="stylesheet" href="sub.css?v=2">
 <style>
@@ -27,6 +37,10 @@
   th:first-child, td:first-child { text-align: left; }
   td.win { font-weight: 700; }
   .status { margin-top: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
+  .chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; }
+  .chip { display: flex; align-items: center; gap: 10px; padding: 6px 10px 6px 6px; background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; color: var(--ink); text-decoration: none; font-size: 14.5px; font-weight: 600; }
+  .chip:hover { border-color: var(--scan); }
+  .chip img { width: 40px; height: 40px; border-radius: 8px; object-fit: cover; flex: none; }
   .cmp { display: flex; gap: 8px; margin-top: 8px; }
   .cmp input { flex: 1; }
 </style>
@@ -58,6 +72,20 @@
     $('app').innerHTML = `<h1>鄉鎮地表變化報告</h1><p class="sub">選一個鄉鎮，看它 2018 到 2025 年的完整變化、全台排名和附近比較。</p>
       <form class="cmp" id="pick"><input id="pickIn" list="townList" placeholder="輸入鄉鎮，例如：秀林、竹北" required><button class="btn">看報告</button></form>`;
     $('pick').onsubmit = (e) => { e.preventDefault(); const t = findByLabel($('pickIn').value.trim()); if (t) location.href = townLink(t); else toast('找不到這個鄉鎮'); };
+    const chip = (x, extra = '') => `<a class="chip" href="${townLink(x)}"><img src="cache/towns/${x.c}/thumb.jpg" alt="" loading="lazy" width="40" height="40"><span>${esc(label(x))}${extra}</span></a>`;
+    const mine = ED.watched().map((w) => byCode(w.c)).filter(Boolean);
+    const wk = await fetch('data/weekly.json', { cache: 'no-cache' }).then((r) => r.json()).catch(() => null);
+    const hot = wk && wk.all ? wk.all.slice().sort((a, b) => (b.haBare + b.haLoss) - (a.haBare + a.haLoss)).slice(0, 6).map((a) => byCode(a.c)).filter(Boolean) : [];
+    const counties = [...new Set(towns.map((x) => x.k))];
+    $('app').insertAdjacentHTML('beforeend', `
+      ${mine.length ? `<h2>我的地點</h2><div class="chips">${mine.map((x) => chip(x)).join('')}</div>` : ''}
+      ${hot.length ? `<h2>本週變化最大</h2><div class="chips">${hot.map((x) => chip(x)).join('')}</div>` : ''}
+      <h2>依縣市找</h2>
+      <div class="row"><select id="kSel" aria-label="縣市">${counties.map((k) => `<option>${esc(k)}</option>`).join('')}</select><select id="tSel" aria-label="鄉鎮"></select><a class="btn" id="tGo" href="#">看報告</a></div>
+      <p style="margin-top:18px"><button class="btn ghost" id="rnd">隨機看一個鄉鎮</button></p>`);
+    const fillT = () => { const l = towns.filter((x) => x.k === $('kSel').value); $('tSel').innerHTML = l.map((x) => `<option value="${x.c}">${esc(x.n)}</option>`).join(''); $('tGo').href = townLink(l[0]); };
+    $('kSel').onchange = fillT; $('tSel').onchange = () => { $('tGo').href = `town.html?c=${$('tSel').value}`; }; fillT();
+    $('rnd').onclick = () => { location.href = townLink(towns[Math.floor(Math.random() * towns.length)]); };
     return;
   }
   document.title = `${label(tw)}地表變化報告 · Earth Diff`;

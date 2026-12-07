@@ -1051,3 +1051,18 @@ html, body { overflow-x: hidden; overflow-x: clip; max-width: 100%; }
 @media (prefers-reduced-motion: reduce) { .splash-tools a { transition: none; } }
 .bar-actions .btn, .tools-menu > summary { white-space: nowrap; }
 @media (max-width: 520px) { .bar-actions { flex-wrap: wrap; justify-content: flex-end; } .bar-clock { display: none; } }
+
+/* ---------- "this week" card on the intro ---------- */
+.splash-week { margin-top: 24px; padding: 14px 14px 10px; border: 1px solid var(--rule); border-radius: 14px; background: color-mix(in srgb, var(--surface) 70%, transparent); }
+.splash-week[hidden] { display: none; }
+.sw-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-bottom: 6px; }
+.sw-head b { font-size: 16px; }
+.sw-head span { font-size: 12.5px; color: var(--ink-2); }
+.splash-week ol { list-style: none; margin: 0; padding: 0; }
+.splash-week li a { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; align-items: center; padding: 7px 2px; color: var(--ink); text-decoration: none; border-top: 1px solid var(--rule); }
+.splash-week li:first-child a { border-top: 0; }
+.splash-week li a:hover .sw-t { color: var(--scan); }
+.sw-n { font-weight: 700; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.sw-t { font-weight: 600; }
+.sw-v { font-variant-numeric: tabular-nums; font-weight: 700; color: #e05252; }
+.sw-more { display: inline-block; margin-top: 6px; font-size: 13.5px; color: var(--scan); }

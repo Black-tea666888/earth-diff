@@ -2361,3 +2361,15 @@ import './fx.js';
 // Close the "more tools" menu when tapping elsewhere or pressing Escape.
 document.addEventListener('click', (e) => { const m = document.querySelector('.tools-menu[open]'); if (m && !m.contains(e.target)) m.open = false; });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { const m = document.querySelector('.tools-menu[open]'); if (m) m.open = false; } });
+
+// "This week" on the intro: the three townships with the most new bare ground + vegetation loss in the latest weekly screening.
+fetch('data/weekly.json', { cache: 'no-cache' }).then((r) => r.json()).then((w) => {
+  const el = $('splashWeek');
+  if (!el || !w.generated || !w.all?.length) return;
+  const top = w.all.filter((a) => a.haBare != null).sort((a, b) => (b.haBare + b.haLoss) - (a.haBare + a.haLoss)).slice(0, 3);
+  const flagged = w.all.filter((a) => a.haBare + a.haLoss >= (w.thresholdHa || 8)).length;
+  el.innerHTML = `<div class="sw-head"><b>${t('本週重點', 'This week')}</b><span>${t(`更新於 ${w.generated.slice(0, 10)}・${flagged} 個鄉鎮變化超過門檻`, `Updated ${w.generated.slice(0, 10)} · ${flagged} townships above threshold`)}</span></div>`
+    + `<ol>${top.map((a, i) => `<li><a href="town.html?c=${a.c}"><span class="sw-n">${i + 1}</span><span class="sw-t">${esc(a.k + a.n)}</span><span class="sw-v">${Math.round(a.haBare + a.haLoss)} ${t('公頃', 'ha')}</span></a></li>`).join('')}</ol>`
+    + `<a class="sw-more" href="weekly.html">${t('看完整本週變化榜', 'Full weekly ranking')}</a>`;
+  el.hidden = false;
+}).catch(() => {});
