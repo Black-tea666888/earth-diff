@@ -25,6 +25,7 @@
   button { font: inherit; padding: 12px 16px; border: 0; border-radius: 10px; background: var(--scan); color: var(--on-scan); cursor: pointer; }
   button:disabled { opacity: .5; cursor: default; }
   .card { background: var(--surface); border: 1px solid var(--rule); border-radius: 14px; padding: 18px; margin-top: 18px; }
+  .debris { font-size: 14px; margin: 12px 0 4px; padding: 10px 12px; border-radius: 10px; background: var(--track); }
   .wrow { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--rule); }
   .wrow img { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; flex: none; background: var(--track); }
   .wtx { flex: 1; min-width: 0; }
@@ -104,13 +105,87 @@
         <button class="ghost" id="card">存成分享圖片</button>
         <button class="ghost" id="watch">加入我的地點</button>
       </div>
+      <p class="debris" id="debrisLine"><span class="note">查詢附近土石流潛勢溪流…</span></p>
       <div class="note">分享圖片會存到你的裝置，可以直接貼到社群。</div>
     </div>`;
+    nearDebris(place);
     $('card').onclick = () => makeCard(tw, built, loss, gain, link);
     $('watch').onclick = () => { watch(tw); $('watch').textContent = '已加入'; renderWatch(); };
   }
 
-  function makeCard(tw, built, loss, gain, link) {
+  // Debris-flow potential streams within 5 km of the searched point (nearest vertex; streams are densely drawn).
+  let debrisP = null;
+  async function nearDebris(place) {
+    const el = $('debrisLine');
+    try {
+      debrisP ??= fetch('data/debris-streams.geojson').then((r) => r.json());
+      const g = await debrisP;
+      const kx = 111.32 * Math.cos(place.lat * Math.PI / 180), ky = 110.57;
+      let n = 0, hi = 0, best = Infinity;
+      for (const f of g.features) {
+        const lines = f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.coordinates;
+        let m = Infinity;
+        for (const ln of lines) for (const [x, y] of ln) m = Math.min(m, Math.hypot((x - place.lon) * kx, (y - place.lat) * ky));
+        if (m <= 5) { n++; if (f.properties.r === '高') hi++; best = Math.min(best, m); }
+      }
+      if (!$('debrisLine') || el !== $('debrisLine')) return;
+      const href = `hazard.html?lat=${place.lat.toFixed(5)}&lon=${place.lon.toFixed(5)}&name=${encodeURIComponent(place.name ? place.name.split(',')[0] : '你查的位置')}`;
+      el.innerHTML = n
+        ? `<b>土石流：</b>方圓 5 公里內有 ${n} 條潛勢溪流${hi ? `，<span style="color:var(--hot-ink)">${hi} 條高風險</span>` : ''}，最近約 ${best < 1 ? Math.round(best * 1000) + ' 公尺' : best.toFixed(1) + ' 公里'}。<a href="${href}">看位置</a>`
+        : `<b>土石流：</b>方圓 5 公里內沒有公告的潛勢溪流。<a href="${href}">看地圖</a>`;
+    } catch (e) { el.innerHTML = ''; }
+  }
+
+  const img = (src) => new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
+  async function makeCard(tw, built, loss, gain, link) {
+    const [A, B] = await Promise.all([img(`cache/towns/${tw.c}/a.jpg`), img(`cache/towns/${tw.c}/b.jpg`)]);
+    if (A && B) return makePhotoCard(tw, built, loss, gain, A, B);
+    return makePlainCard(tw, built, loss, gain, link);
+  }
+  // 1080 × 1350 (4:5, fits phone feeds): title, 2018 and 2025 side by side, three numbers, credit.
+  function makePhotoCard(tw, built, loss, gain, A, B) {
+    const cv = $('cv'); cv.width = 1080; cv.height = 1350;
+    const c = cv.getContext('2d'), F = 'system-ui, "Noto Sans TC", sans-serif';
+    c.fillStyle = '#0c1923'; c.fillRect(0, 0, 1080, 1350);
+    c.fillStyle = '#e3ecf0'; c.font = `bold 78px ${F}`; c.fillText(`${tw.k}${tw.n}`, 60, 130);
+    c.fillStyle = '#8ea6b4'; c.font = `40px ${F}`; c.fillText('2018 → 2025，衛星看到的地表變化', 60, 196);
+    const S = 468, y = 250;
+    [[A, 60, '2018'], [B, 552, '2025']].forEach(([im, x, lab]) => {
+      c.save(); c.beginPath(); c.roundRect(x, y, S, S, 24); c.clip(); c.drawImage(im, x, y, S, S); c.restore();
+      c.fillStyle = 'rgba(12,25,35,.78)'; c.beginPath(); c.roundRect(x + 18, y + 18, 120, 54, 27); c.fill();
+      c.fillStyle = '#fff'; c.font = `bold 34px ${F}`; c.fillText(lab, x + 38, y + 57);
+    });
+    const items = [['新開發', built, '#ef4444'], ['植被減少', loss, '#eab308'], ['植被增加', gain, '#22c55e']];
+    items.forEach(([label, v, col], i) => {
+      const x = 60 + i * 330, yy = 800;
+      c.fillStyle = col; c.fillRect(x, yy, 10, 150);
+      c.fillStyle = '#8ea6b4'; c.font = `38px ${F}`; c.fillText(label, x + 30, yy + 48);
+      c.fillStyle = '#e3ecf0'; c.font = `bold 76px ${F}`; c.fillText(String(v), x + 30, yy + 128);
+      c.fillStyle = '#8ea6b4'; c.font = `32px ${F}`; c.fillText('公頃', x + 30, yy + 172);
+    });
+    const g = stats && stats[String(tw.c)] && stats[String(tw.c)].g;
+    if (g) {
+      const g0 = g[0] * 100, g1 = g[1] * 100;
+      c.fillStyle = '#8ea6b4'; c.font = `36px ${F}`; c.fillText('綠覆率', 60, 1062);
+      c.fillStyle = '#203646'; c.beginPath(); c.roundRect(200, 1038, 460, 26, 13); c.fill();
+      c.fillStyle = '#16a34a'; c.beginPath(); c.roundRect(200, 1038, Math.max(26, 460 * Math.min(1, g1 / 100)), 26, 13); c.fill();
+      c.fillStyle = '#e3ecf0'; c.font = `bold 40px ${F}`; c.fillText(`${g0.toFixed(1)}% → ${g1.toFixed(1)}%`, 690, 1064);
+    }
+    c.fillStyle = '#8ea6b4'; c.font = `32px ${F}`;
+    c.fillText('Sentinel-2 衛星影像・自動分類初估，請以實地查證為準', 60, 1210);
+    c.fillStyle = '#7cc4ff'; c.font = `bold 36px ${F}`; c.fillText('Earth Diff  black-tea666888.github.io/earth-diff', 60, 1270);
+    download(cv, tw);
+  }
+  function download(cv, tw) {
+    cv.toBlob(async (blob) => {
+      const file = new File([blob], `earth-diff-${tw.n}.png`, { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: `${tw.k}${tw.n} 地表變化` }); return; } catch (e) { /* cancelled: fall back to download */ } }
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    }, 'image/png');
+  }
+
+  function makePlainCard(tw, built, loss, gain, link) {
+    $('cv').width = 1080; $('cv').height = 1080;
     const c = $('cv').getContext('2d'), W = 1080;
     c.fillStyle = '#f6f8fa'; c.fillRect(0, 0, W, W);
     c.fillStyle = '#15202b'; c.font = 'bold 84px system-ui, "Noto Sans TC", sans-serif';
