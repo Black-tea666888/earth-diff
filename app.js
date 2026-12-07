@@ -2362,14 +2362,23 @@ import './fx.js';
 document.addEventListener('click', (e) => { const m = document.querySelector('.tools-menu[open]'); if (m && !m.contains(e.target)) m.open = false; });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { const m = document.querySelector('.tools-menu[open]'); if (m) m.open = false; } });
 
-// "This week" on the intro: the three townships with the most new bare ground + vegetation loss in the latest weekly screening.
+// "This week" on the intro: the three townships with the most new bare ground + vegetation loss in the latest weekly screening,
+// then how the places this browser watches did in the same screening.
 fetch('data/weekly.json', { cache: 'no-cache' }).then((r) => r.json()).then((w) => {
   const el = $('splashWeek');
   if (!el || !w.generated || !w.all?.length) return;
   const top = w.all.filter((a) => a.haBare != null).sort((a, b) => (b.haBare + b.haLoss) - (a.haBare + a.haLoss)).slice(0, 3);
-  const flagged = w.all.filter((a) => a.haBare + a.haLoss >= (w.thresholdHa || 8)).length;
-  el.innerHTML = `<div class="sw-head"><b>${t('本週重點', 'This week')}</b><span>${t(`更新於 ${w.generated.slice(0, 10)}・${flagged} 個鄉鎮變化超過門檻`, `Updated ${w.generated.slice(0, 10)} · ${flagged} townships above threshold`)}</span></div>`
-    + `<ol>${top.map((a, i) => `<li><a href="town.html?c=${a.c}"><span class="sw-n">${i + 1}</span><span class="sw-t">${esc(a.k + a.n)}</span><span class="sw-v">${Math.round(a.haBare + a.haLoss)} ${t('公頃', 'ha')}</span></a></li>`).join('')}</ol>`
+  let watched = [];
+  try { watched = JSON.parse(localStorage.getItem('earth-diff-watch')) || []; } catch { /* storage blocked */ }
+  const byC = new Map(w.all.map((a) => [String(a.c), a]));
+  const thr = w.thresholdHa || 8;
+  const mine = watched.slice(0, 4).map((x) => byC.get(String(x.c))).filter(Boolean);
+  const row = (a, lead, hot) => `<li><a href="town.html?c=${a.c}"><span class="sw-n">${lead}</span><span class="sw-t">${esc(a.k + a.n)}</span><span class="sw-v${hot ? '' : ' calm'}">${Math.round(a.haBare + a.haLoss)} ${t('公頃', 'ha')}</span></a></li>`;
+  el.innerHTML = `<div class="sw-head"><b>${t('本週變化最大', 'Most change this week')}</b><span>${t(`${w.generated.slice(0, 10)} 更新・最近 120 天和一年前比`, `Updated ${w.generated.slice(0, 10)} · last 120 days vs a year earlier`)}</span></div>`
+    + `<ol>${top.map((a, i) => row(a, i + 1, true)).join('')}</ol>`
+    + (mine.length ? `<div class="sw-head sw-mine"><b>${t('我關注的地點', 'My places')}</b></div><ol>${mine.map((a) => row(a, a.haBare + a.haLoss >= thr ? '●' : '○', a.haBare + a.haLoss >= thr)).join('')}</ol>` : '')
     + `<a class="sw-more" href="weekly.html">${t('看完整本週變化榜', 'Full weekly ranking')}</a>`;
   el.hidden = false;
 }).catch(() => {});
+
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

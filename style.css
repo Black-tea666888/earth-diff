@@ -1066,3 +1066,5 @@ html, body { overflow-x: hidden; overflow-x: clip; max-width: 100%; }
 .sw-t { font-weight: 600; }
 .sw-v { font-variant-numeric: tabular-nums; font-weight: 700; color: #e05252; }
 .sw-more { display: inline-block; margin-top: 6px; font-size: 13.5px; color: var(--scan); }
+.sw-mine { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--rule); }
+.sw-v.calm { color: var(--ink-2); }

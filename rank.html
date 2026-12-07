@@ -58,6 +58,7 @@
     </div>
     <ol id="list"></ol>
     <button class="btn ghost more" id="more" hidden>顯示更多</button>
+    <p style="margin-top:12px"><button class="btn ghost" id="csv">下載全部資料（CSV）</button></p>
   </section>
   <section id="countyView" hidden>
     <p class="note" style="margin:12px 0">各縣市所有鄉鎮加總，綠覆率為平均變化。點欄位名稱排序。</p>
@@ -65,7 +66,7 @@
   </section>
   <p class="note" style="margin-top:20px">數字來自 Sentinel-2 影像的自動分類，以每個鄉鎮中心 5 公里範圍計算，是初步估計，不是官方統計。</p>
 </main>
-<script src="nav.js?v=5"></script>
+<script src="nav.js?v=6"></script>
 <script src="edlib.js?v=1"></script>
 <script>
 (async () => {
@@ -123,6 +124,14 @@
   $('order').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; order = b.dataset.o; $('order').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); draw(); };
   ['metric', 'county'].forEach((id) => { $(id).onchange = () => { shown = 50; draw(); }; });
   $('q').oninput = draw;
+  // CSV of every township and all six change types, readable in Excel (BOM for Chinese).
+  $('csv').onclick = () => {
+    const head = ['代碼', '縣市', '鄉鎮市區', ...METRICS.map((m) => m.id === 'green' ? '綠覆率變化(百分點)' : `${m.zh}(公頃)`), '綠覆率2018(%)', '綠覆率2025(%)', '影像足夠'];
+    const lines = towns.map((x) => [x.c, x.k, x.n, ...METRICS.map((m) => value(x, m).toFixed(2)), (x.s.g[0] * 100).toFixed(1), (x.s.g[1] * 100).toFixed(1), x.s.r === false ? '否' : '是']);
+    const csv = '\ufeff' + [head, ...lines].map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\r\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = 'earth-diff-townships-2018-2025.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  };
   $('more').onclick = () => { shown += 100; draw(); };
   draw();
 })().catch(() => { document.getElementById('list').innerHTML = '<p class="note">資料讀取失敗，請重新整理。</p>'; });

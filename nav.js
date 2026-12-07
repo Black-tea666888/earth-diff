@@ -36,4 +36,5 @@
   // Bring the current page's link into view only when it is off-screen, so the brand stays visible otherwise.
   const cur = nav.querySelector('[aria-current]'), box = nav.firstElementChild;
   if (cur && cur.offsetLeft + cur.offsetWidth > box.clientWidth) box.scrollLeft = cur.offsetLeft - box.clientWidth / 2 + cur.offsetWidth / 2;
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
