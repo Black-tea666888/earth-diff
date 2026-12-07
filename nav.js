@@ -6,6 +6,7 @@
     ['find.html', '查我家'],
     ['rank.html', '全台排行'],
     ['weekly.html', '本週變化'],
+    ['hazard.html', '土石流'],
     ['alerts.html', '災害初篩'],
     ['verify.html', '驗證案例'],
   ];

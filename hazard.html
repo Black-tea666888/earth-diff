@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>土石流與坡地變動 · Earth Diff</title>
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="sub.css?v=1">
+<style>
+  main { max-width: 900px; }
+  #map { height: 62vh; min-height: 360px; border-radius: 14px; border: 1px solid #dfe5eb; margin-top: 12px; }
+  .find { display: flex; gap: 8px; margin-top: 8px; }
+  .find input { flex: 1; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 14px; }
+  .legend label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  .legend i { width: 18px; height: 4px; border-radius: 2px; display: inline-block; }
+  .near { list-style: none; padding: 0; margin: 0; }
+  .near li { padding: 10px 0; border-bottom: 1px solid #eef2f5; display: flex; gap: 10px; align-items: flex-start; }
+  .near li:last-child { border-bottom: 0; }
+  .near .d { min-width: 64px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .near .info { flex: 1; font-size: 14px; }
+  .near button { font: inherit; font-size: 13px; padding: 6px 10px; border: 1px solid #c9d2db; background: #fff; border-radius: 8px; cursor: pointer; white-space: nowrap; }
+  .risk { display: inline-block; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 999px; color: #fff; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 8px 6px; border-bottom: 1px solid #eef2f5; text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  .wrap { overflow-x: auto; }
+  .summary { font-size: 15px; margin: 0 0 8px; }
+  .warn { background: #fff7e6; border-color: #f5d79e; }
+  .wl { list-style: none; padding: 4px 16px; }
+  .wl li { padding: 11px 0; border-bottom: 1px solid #eef2f5; }
+  .wl li:last-child { border-bottom: 0; }
+  .wt { font-size: 16px; font-weight: 600; }
+  .wn { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 13.5px; color: #3a4a5a; margin-top: 3px; }
+  .leaflet-popup-content { font: 14px/1.5 system-ui, "Noto Sans TC", sans-serif; }
+</style>
+</head>
+<body>
+<main>
+  <h1>土石流與坡地變動</h1>
+  <p class="sub">把官方公布的 1,745 條土石流潛勢溪流，和衛星偵測到的新裸露地放在一起看：家附近有沒有潛勢溪流、哪些山區鄉鎮最近地表變化大、需要多留意。</p>
+
+  <div class="card">
+    <b>我家附近有土石流潛勢溪流嗎？</b>
+    <form class="find" id="f"><input id="addr" placeholder="輸入地址或地名，例如：南投縣信義鄉" required><button class="btn">查詢</button></form>
+    <button type="button" class="btn ghost" id="gps" style="margin-top:8px;width:100%">用我現在的位置</button>
+    <div id="nearOut"></div>
+  </div>
+
+  <div id="map" role="region" aria-label="土石流潛勢溪流地圖"></div>
+  <div class="legend" id="legend"></div>
+  <p class="note" id="srcNote"></p>
+
+  <h2>山區鄉鎮最近的地表變化</h2>
+  <div class="card warn">
+    <p class="note" style="margin:0 0 8px;color:#6b4a00">衛星只能看到「地表從植被變成裸露地」，分不出是崩塌、合法施工、整地還是違規開挖，<b>不代表違規</b>。列在這裡的意思是：這個鄉鎮有土石流潛勢溪流，最近 120 天又出現較多新裸露地，值得查證。</p>
+  </div>
+  <p class="summary" id="watchSum"></p>
+  <ul class="card wl" id="watch"></ul>
+
+  <h2>看到疑似濫挖、整地或棄置土石怎麼辦</h2>
+  <div class="card">
+    <ol style="margin:0;padding-left:20px;line-height:1.8">
+      <li>先確認土地是否屬於山坡地：<a href="https://serv.swcb.gov.tw/" rel="noopener">水保署山坡地範圍查詢</a>。</li>
+      <li>撥打 <b>1999</b> 或向當地縣市政府水土保持主管單位通報，附上地點和照片。</li>
+      <li>颱風豪雨期間的土石流警戒，看 <a href="https://246.swcb.gov.tw" rel="noopener">土石流防災資訊網</a>。</li>
+    </ol>
+    <p class="note" style="margin-top:10px">請以自身安全為優先，不要靠近施工或崩塌現場，也不要和現場人員起衝突。</p>
+  </div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="nav.js?v=3"></script>
+<script src="edlib.js?v=1"></script>
+<script>
+(async () => {
+  const { esc, load, townLink } = ED;
+  const $ = (id) => document.getElementById(id);
+  const toast = (m) => { const t = $('toast'); t.textContent = m; t.classList.add('on'); setTimeout(() => t.classList.remove('on'), 1800); };
+  const RISK = [['高', '#dc2626'], ['中', '#ea8a00'], ['低', '#d4b106'], ['持續觀察', '#8a96a3']];
+  const color = (r) => (RISK.find((x) => x[0] === r) || RISK[3])[1];
+  const riskTag = (r) => `<span class="risk" style="background:${color(r)}">${esc(r || '未分級')}</span>`;
+
+  const map = L.map('map', { preferCanvas: true, zoomControl: true }).setView([23.75, 121.0], 7);
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18, attribution: 'Imagery © Esri' }).addTo(map);
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18 }).addTo(map);
+
+  const [geo, { towns }, weekly] = await Promise.all([
+    fetch('data/debris-streams.geojson').then((r) => r.json()),
+    load(),
+    fetch('data/weekly.json', { cache: 'no-cache' }).then((r) => r.json()).catch(() => null),
+  ]);
+  $('srcNote').textContent = `資料：${geo.source}，${geo.title}。點溪流看詳細資料。`;
+
+  const on = new Set(RISK.map((x) => x[0]));
+  const popup = (p) => `<b>${esc(p.n && p.n !== '-' ? p.n : '未命名野溪')}</b> ${riskTag(p.r)}<br>${esc(p.k + p.t + p.v)}<br>編號 ${esc(p.id)}・保全住戶 ${esc(p.h)}${p.m ? `<br>地標：${esc(p.m)}` : ''}${p.rd ? `<br>鄰近道路：${esc(p.rd)}` : ''}`;
+  const layer = L.geoJSON(geo, {
+    style: (f) => ({ color: color(f.properties.r), weight: f.properties.r === '高' ? 3 : 2, opacity: 0.95 }),
+    filter: (f) => on.has(f.properties.r),
+    onEachFeature: (f, l) => l.bindPopup(popup(f.properties)),
+  }).addTo(map);
+  const counts = {}; geo.features.forEach((f) => { counts[f.properties.r] = (counts[f.properties.r] || 0) + 1; });
+  $('legend').innerHTML = RISK.map(([r, c]) => `<label><input type="checkbox" data-r="${r}" checked><i style="background:${c}"></i>${r}風險 ${counts[r] || 0} 條</label>`).join('').replace('持續觀察風險', '持續觀察');
+  $('legend').onchange = (e) => {
+    const r = e.target.dataset.r; if (!r) return;
+    e.target.checked ? on.add(r) : on.delete(r);
+    layer.clearLayers(); layer.addData(geo);
+  };
+
+  // Distance from a point to each stream (equirectangular, good enough within a few km).
+  const segDist = (px, py, ax, ay, bx, by) => {
+    const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy;
+    let t = l ? ((px - ax) * dx + (py - ay) * dy) / l : 0; t = Math.max(0, Math.min(1, t));
+    const x = ax + t * dx - px, y = ay + t * dy - py; return Math.sqrt(x * x + y * y);
+  };
+  function nearest(lat, lon, km = 5) {
+    const kx = 111.32 * Math.cos(lat * Math.PI / 180), ky = 110.57;
+    const out = [];
+    for (const f of geo.features) {
+      const lines = f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.coordinates;
+      let best = Infinity;
+      for (const ln of lines) for (let i = 0; i < ln.length; i++) {
+        const a = ln[i], b = ln[Math.min(i + 1, ln.length - 1)];
+        best = Math.min(best, segDist(0, 0, (a[0] - lon) * kx, (a[1] - lat) * ky, (b[0] - lon) * kx, (b[1] - lat) * ky));
+      }
+      if (best <= km) out.push({ f, d: best });
+    }
+    return out.sort((a, b) => a.d - b.d);
+  }
+  let marker = null;
+  function showNear(lat, lon, label) {
+    const list = nearest(lat, lon);
+    if (marker) marker.remove();
+    marker = L.circleMarker([lat, lon], { radius: 8, color: '#fff', weight: 3, fillColor: '#0b63c5', fillOpacity: 1 }).addTo(map).bindTooltip(label || '你查的位置');
+    map.setView([lat, lon], 13);
+    const hi = list.filter((x) => x.f.properties.r === '高').length;
+    const head = list.length
+      ? `<p class="summary" style="margin-top:12px">${esc(label || '這個位置')} 方圓 5 公里內有 <b>${list.length}</b> 條土石流潛勢溪流${hi ? `，其中 <b style="color:#dc2626">${hi}</b> 條高風險` : ''}。最近的一條約 <b>${list[0].d < 1 ? Math.round(list[0].d * 1000) + ' 公尺' : list[0].d.toFixed(1) + ' 公里'}</b>。</p>`
+      : `<p class="summary" style="margin-top:12px">${esc(label || '這個位置')} 方圓 5 公里內沒有公告的土石流潛勢溪流。</p><p class="note">沒有公告不代表完全沒有風險，山區野溪很多，豪雨時仍請留意。</p>`;
+    $('nearOut').innerHTML = head + `<ul class="near">${list.slice(0, 8).map(({ f, d }, i) => {
+      const p = f.properties;
+      return `<li><span class="d">${d < 1 ? Math.round(d * 1000) + ' m' : d.toFixed(1) + ' km'}</span><span class="info">${riskTag(p.r)} <b>${esc(p.n && p.n !== '-' ? p.n : '未命名野溪')}</b><br>${esc(p.k + p.t + p.v)}・保全住戶 ${esc(p.h)}${p.m ? `・${esc(p.m)}` : ''}</span><button data-i="${i}">看位置</button></li>`;
+    }).join('')}</ul>`;
+    $('nearOut').querySelectorAll('button[data-i]').forEach((b) => { b.onclick = () => {
+      const f = list[+b.dataset.i].f, g = L.geoJSON(f); map.fitBounds(g.getBounds(), { maxZoom: 15, padding: [30, 30] });
+      L.popup().setLatLng(g.getBounds().getCenter()).setContent(popup(f.properties)).openOn(map);
+      $('map').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }; });
+  }
+  $('f').onsubmit = async (e) => {
+    e.preventDefault();
+    const q = $('addr').value.trim(); if (!q) return;
+    $('nearOut').innerHTML = '<p class="note">查詢中…</p>';
+    try {
+      const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=tw&accept-language=zh-TW&q=${encodeURIComponent(q)}`);
+      const j = await r.json();
+      if (!j.length) { $('nearOut').innerHTML = '<p class="note">找不到這個地址，試試加上縣市和鄉鎮。</p>'; return; }
+      showNear(+j[0].lat, +j[0].lon, q);
+    } catch (err) { $('nearOut').innerHTML = '<p class="note">暫時查不到，請稍後再試。</p>'; }
+  };
+  $('gps').onclick = () => {
+    if (!navigator.geolocation) { toast('這個瀏覽器不支援定位'); return; }
+    $('nearOut').innerHTML = '<p class="note">定位中…（位置只在你的裝置上計算，不會上傳）</p>';
+    navigator.geolocation.getCurrentPosition((p) => showNear(p.coords.latitude, p.coords.longitude, '你現在的位置'),
+      () => { $('nearOut').innerHTML = '<p class="note">沒有取得位置權限，請改用地址查詢。</p>'; }, { timeout: 15000, maximumAge: 600000 });
+  };
+
+  // Townships with debris-flow streams, joined with the weekly satellite screening.
+  const byTown = {};
+  geo.features.forEach((f) => { const k = f.properties.k + f.properties.t; const o = byTown[k] || (byTown[k] = { n: 0, hi: 0, mid: 0 }); o.n++; if (f.properties.r === '高') o.hi++; if (f.properties.r === '中') o.mid++; });
+  const wk = new Map(((weekly && weekly.all) || []).map((a) => [String(a.c), a]));
+  const thr = (weekly && weekly.thresholdHa) || 8;
+  const rows = towns.filter((t) => byTown[t.k + t.n]).map((t) => {
+    const s = byTown[t.k + t.n], w = wk.get(String(t.c));
+    return { t, s, bare: w ? w.haBare : null, loss: w ? w.haLoss : null, longBare: t.s.h[0] };
+  }).sort((a, b) => (b.bare ?? -1) - (a.bare ?? -1));
+  const flagged = rows.filter((r) => r.bare != null && r.bare >= thr && (r.s.hi + r.s.mid) > 0);
+  $('watchSum').innerHTML = weekly && weekly.generated
+    ? `全台 ${rows.length} 個鄉鎮有土石流潛勢溪流。最近 120 天（${weekly.windowB.start} 到 ${weekly.windowB.end}）和一年前比，其中 <b>${flagged.length}</b> 個鄉鎮有中高風險溪流、新裸露地又超過 ${thr} 公頃。`
+    : `全台 ${rows.length} 個鄉鎮有土石流潛勢溪流。每週衛星篩選還沒有資料。`;
+  $('watch').innerHTML = rows.slice(0, 30).map((r) => {
+    const hot = r.bare != null && r.bare >= thr && (r.s.hi + r.s.mid) > 0;
+    return `<li><div class="wt"><a href="${townLink(r.t)}">${esc(r.t.k + r.t.n)}</a>${hot ? ' <span class="tag hot">建議查證</span>' : ''}</div>
+      <div class="wn"><span>近 120 天新裸露地 <b>${r.bare == null ? '–' : r.bare.toFixed(1) + ' 公頃'}</b></span><span>潛勢溪流 <b>${r.s.n}</b> 條${r.s.hi ? `（高風險 ${r.s.hi}）` : ''}</span><span>2018→2025 新開發 ${r.longBare.toFixed(1)} 公頃</span></div></li>`;
+  }).join('');
+
+  const p = new URLSearchParams(location.search);
+  if (p.get('lat') && p.get('lon')) showNear(+p.get('lat'), +p.get('lon'), p.get('name') || '');
+})().catch((e) => { console.error(e); document.getElementById('nearOut').innerHTML = '<p class="note">資料讀取失敗，請重新整理。</p>'; });
+</script>
+</body>
+</html>

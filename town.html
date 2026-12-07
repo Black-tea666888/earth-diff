@@ -35,7 +35,7 @@
 </main>
 <div class="toast" id="toast" role="status"></div>
 <datalist id="townList"></datalist>
-<script src="nav.js?v=2"></script>
+<script src="nav.js?v=3"></script>
 <script src="edlib.js?v=1"></script>
 <script>
 (async () => {
@@ -65,10 +65,13 @@
   const rankIn = (list, m, x) => 1 + list.filter((y) => value(y, m) > value(x, m)).length;
   const avg = (list, m) => list.reduce((a, y) => a + value(y, m), 0) / list.length;
 
-  const [alerts, weekly] = await Promise.all([
+  const [alerts, weekly, debris] = await Promise.all([
     fetch('data/alerts.json', { cache: 'no-cache' }).then((r) => r.json()).catch(() => null),
     fetch('data/weekly.json', { cache: 'no-cache' }).then((r) => r.json()).catch(() => null),
+    fetch('data/debris-streams.geojson').then((r) => r.json()).catch(() => null),
   ]);
+  const ds = debris ? debris.features.filter((f) => f.properties.k === tw.k && f.properties.t === tw.n).map((f) => f.properties) : [];
+  const dsHi = ds.filter((p) => p.r === '高').length;
   const flag = alerts && (alerts.items || []).find((a) => String(a.c) === String(tw.c));
   const wk = weekly && (weekly.all || []).find((a) => String(a.c) === String(tw.c));
   const wkRank = wk ? 1 + weekly.all.filter((a) => (a.haBare + a.haLoss) > (wk.haBare + wk.haLoss)).length : null;
@@ -97,6 +100,7 @@
     <div class="status">
       ${flag ? `<span class="tag hot">最近一次災害初篩：有標示（新裸露地 ${flag.haBare} 公頃）</span>` : alerts ? '<span class="tag ok">最近一次災害初篩：沒有標示</span>' : ''}
       ${wkRank ? `<span class="tag">本週變化榜第 ${wkRank} 名</span>` : ''}
+      ${debris ? (ds.length ? `<a class="tag ${dsHi ? 'hot' : ''}" href="hazard.html?lat=${tw.lat}&lon=${tw.lon}&name=${encodeURIComponent(label(tw))}" style="text-decoration:none">土石流潛勢溪流 ${ds.length} 條${dsHi ? `（高風險 ${dsHi}）` : ''}</a>` : '<span class="tag">沒有公告的土石流潛勢溪流</span>') : ''}
       ${tw.s.r === false ? '<span class="tag">雲多，影像較少，數字僅供參考</span>' : ''}
     </div>
     <div class="green"><span>綠覆率 ${g0.toFixed(1)}%</span><div class="bar"><i style="width:${Math.min(100, g1).toFixed(1)}%"></i></div><span>→ <b>${g1.toFixed(1)}%</b></span></div>
