@@ -256,7 +256,7 @@
     <p class="splash-sub" data-en="Earth Diff compares Sentinel-2 and Landsat satellite images of every township in Taiwan, outlying islands included, and the 18 districts of Hong Kong. It marks what was built, cleared, regrown or flooded.">Earth Diff 比對台灣每個鄉鎮市區（含離島）與香港 18 區的 Sentinel-2 和 Landsat 衛星影像，標出哪裡蓋了房子、整了地、長回植被或多了水面。</p>
     <p class="splash-fact" id="splashFact"></p>
     <div class="splash-cta">
-      <div class="region-slider" id="regionSlider" aria-label="選擇地區，左右滑動" data-en-aria="Choose a region, swipe left or right">
+      <div class="region-slider" id="regionSlider" role="region" tabindex="0" aria-label="選擇地區，左右滑動" data-en-aria="Choose a region, swipe left or right">
         <div class="region-slide" data-region="tw"><div class="region-demo" aria-hidden="true"><img src="cache/towns/1000201/a.jpg" alt=""><img class="later" src="cache/towns/1000201/b.jpg" alt=""></div><b data-en="Taiwan">台灣</b><span data-en="Every township, outlying islands included">每個鄉鎮市區，含離島</span></div>
         <div class="region-slide" data-region="hk"><div class="region-demo" aria-hidden="true"><img src="cache/hk/810100/a.jpg" alt=""><img class="later" src="cache/hk/810100/b.jpg" alt=""></div><b data-en="Hong Kong">香港</b><span data-en="All 18 districts">18 個地區</span></div>
       </div>
@@ -268,7 +268,7 @@
     <nav class="splash-tools" aria-label="更多功能" data-en-aria="More tools"><a href="find.html"><b data-en="Near me">查我家附近</b><span data-en="Address or GPS">輸入地址或用定位</span></a><a href="rank.html"><b data-en="Rankings">全台排行</b><span data-en="Townships and counties">鄉鎮與縣市比一比</span></a><a href="weekly.html"><b data-en="This week">本週變化</b><span data-en="Most change lately">最近 120 天變最多</span></a><a href="town.html"><b data-en="Township report">鄉鎮報告</b><span data-en="Ranks and comparisons">排名、附近、比較</span></a><a href="hazard.html"><b data-en="Debris flows">土石流與坡地</b><span data-en="Streams near you, slope changes">家附近潛勢溪流、坡地變動</span></a><a href="alerts.html"><b data-en="Hazard screening">災害初篩</b><span data-en="Hualien and Nantou">花蓮、南投疑似變化</span></a><a href="verify.html"><b data-en="Validation">驗證案例</b><span data-en="Does it catch landslides?">抓得到真的崩塌嗎</span></a><a href="hk.html"><b data-en="Hong Kong">香港地區</b><span data-en="All 18 districts">18 區地表變化</span></a></nav>
   </div>
   <div class="globe-wrap" id="globeWrap" hidden>
-    <div class="globe" id="globe" aria-label="可以拖曳旋轉的地球，Sentinel-2 和 Landsat 衛星正在繞行" data-en-aria="A draggable globe with Sentinel-2 and Landsat orbiting"></div>
+    <div class="globe" id="globe" role="img" aria-label="可以拖曳旋轉的地球，Sentinel-2 和 Landsat 衛星正在繞行" data-en-aria="A draggable globe with Sentinel-2 and Landsat orbiting"></div>
     <p class="globe-status" id="globeStatus" aria-live="off"></p>
     <p class="globe-clock" id="globeClock" aria-live="off"></p>
     <p class="globe-note" data-en="Blue: the Sentinel-2 pair, 786 km up, imaging a 290 km strip every pass (10 m). Gold: Landsat 8 and 9, 705 km up, a 185 km strip (30 m, since 2013). Altitude and speed are exaggerated: a real Sentinel-2 orbit takes about 100 minutes, shown here about 230 times faster. Day and night follow the current time. Drag to turn the Earth.">藍色是 Sentinel-2 雙星：786 公里高、每次拍 290 公里寬（10 公尺）。金色是 Landsat 8／9：705 公里高、185 公里寬（30 公尺，2013 年起）。高度和速度有放大（衛星實際約 100 分鐘繞一圈，這裡快了約 230 倍）。日夜分界依現在時間。可以拖曳轉動地球。</p>
