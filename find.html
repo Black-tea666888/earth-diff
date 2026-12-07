@@ -71,6 +71,11 @@
     $('out').innerHTML = `<div class="card">
       <p class="big">${esc(tw.k)}${esc(tw.n)}</p>
       <div class="note">你查的地點離這個鄉鎮中心約 ${d} 公里（資料以鄉鎮 5 公里範圍計算）</div>
+      <div class="ba" id="ba" style="--x:50%;margin-top:12px">
+        <img src="cache/towns/${tw.c}/a.jpg" alt="2018 年衛星影像"><img class="after" src="cache/towns/${tw.c}/b.jpg" alt="2025 年衛星影像">
+        <span class="lab l">2018</span><span class="lab r">2025</span><div class="handle"></div>
+        <input type="range" min="0" max="100" value="50" aria-label="左右拖曳比較 2018 和 2025 年" oninput="this.parentNode.style.setProperty('--x', this.value + '%')">
+      </div>
       <div class="grid">
         <div>新開發／裸露地<b>${built} 公頃</b></div>
         <div>植被減少<b>${loss} 公頃</b></div>
