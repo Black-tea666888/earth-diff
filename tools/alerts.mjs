@@ -79,5 +79,5 @@ const out = {
   items,
   all,
 };
-fs.writeFileSync(OUT, JSON.stringify(out, null, 2) + '\n');
+fs.writeFileSync(OUT, OUT.includes('weekly') ? JSON.stringify(out) : JSON.stringify(out, null, 2) + '\n');
 console.log(`${items.length} flagged of ${targets.length}`);
