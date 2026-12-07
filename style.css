@@ -1069,3 +1069,17 @@ html, body { overflow-x: hidden; overflow-x: clip; max-width: 100%; }
 .sw-mine { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--rule); }
 .sw-v.calm { color: var(--ink-2); }
 @media (max-width: 720px) { .tools-menu { display: none; } }
+
+/* ---------- phone: card on the map after tapping a township ---------- */
+.peek { position: fixed; left: 8px; right: 8px; bottom: calc(72px + env(safe-area-inset-bottom)); z-index: 1100; display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 14px;
+  background: var(--paper); border: 1px solid var(--rule); border-radius: 14px; box-shadow: 0 10px 28px rgba(0,0,0,.28); animation: peek-in .22s ease-out; }
+.peek[hidden] { display: none; }
+.peek-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.peek-main b { font-size: 16px; }
+.peek-main span { font-size: 12.5px; color: var(--ink-2); }
+.peek-main em { font-style: normal; font-weight: 700; color: var(--ink); }
+.peek-acts { display: flex; align-items: center; gap: 6px; }
+.peek-acts .btn { text-decoration: none; flex: none; padding: 8px 12px; font-size: 14px; white-space: nowrap; }
+.peek-x { width: 32px; height: 32px; border: 0; border-radius: 50%; background: transparent; color: var(--ink-2); font-size: 22px; line-height: 1; cursor: pointer; }
+@keyframes peek-in { from { transform: translateY(12px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .peek { animation: none; } }

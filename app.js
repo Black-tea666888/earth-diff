@@ -709,6 +709,7 @@ function scanBox() {
   setTimeout(() => el.remove(), 1500);
 }
 function openTown(tw, fromUser = false, { fly = true } = {}) {
+  if (!fromUser) hidePeek();
   state.lat = tw.lat; state.lon = tw.lon; state.place = townName(tw);
   clearPreset(); setSize(TOWN_SIZE); setMode('year');
   $('yA').value = TOWN_A; $('yB').value = TOWN_B;
@@ -723,6 +724,7 @@ function openTown(tw, fromUser = false, { fly = true } = {}) {
   if (fly) { drawTownLine(tw); map.once('moveend', () => scanBox()); } else clearTownLine();
   renderArea(); restyle();
   showTown(tw).then(() => {
+    if (fromUser && !fly && !tour.on) showPeek(tw);
     if (fromUser && fly && !tour.on) $('result').scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
     if (tour.on && !tour.paused) sweepSwipe();
   });
@@ -2382,3 +2384,34 @@ fetch('data/weekly.json', { cache: 'no-cache' }).then((r) => r.json()).then((w) 
 }).catch(() => {});
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+
+// Phones: after tapping a township the results open below the map, out of sight.
+// A small card on the map says what was picked and jumps to the results.
+let peekIO = null;
+function hidePeek() { const el = document.getElementById('peek'); if (el) el.hidden = true; }
+function showPeek(tw) {
+  if (innerWidth > 860) return;
+  let el = document.getElementById('peek');
+  if (!el) {
+    el = document.createElement('div'); el.id = 'peek'; el.className = 'peek'; el.setAttribute('role', 'status');
+    document.querySelector('.map-pane').appendChild(el);
+    el.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-act]'); if (!b) return;
+      if (b.dataset.act === 'go') $('result').scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
+      if (b.dataset.act !== 'report') hidePeek();
+    });
+    if ('IntersectionObserver' in window) {
+      peekIO = new IntersectionObserver((es) => { if (es.some((x) => x.isIntersecting)) hidePeek(); }, { threshold: 0.25 });
+      peekIO.observe($('result'));
+    }
+  }
+  const s = stat(tw), h = s ? s.h : null;
+  const num = (v) => (v >= 100 ? Math.round(v).toLocaleString() : (+v).toFixed(1));
+  const isTw = String(tw.c).length === 7;
+  el.innerHTML = `<div class="peek-main"><b>${esc(townName(tw))}</b>`
+    + (h ? `<span>${t('新開發', 'New development')} <em>${num(h[0])}</em> ${t('公頃', 'ha')}・${t('植被增加', 'Vegetation gain')} ${num(h[2])} ${t('公頃', 'ha')}</span>` : '')
+    + `</div><div class="peek-acts"><button type="button" class="btn primary" data-act="go">${t('看結果', 'Results')}</button>`
+    + (isTw ? `<a class="btn" data-act="report" href="town.html?c=${tw.c}">${t('報告', 'Report')}</a>` : '')
+    + `<button type="button" class="peek-x" data-act="close" aria-label="${t('關閉', 'Close')}">×</button></div>`;
+  el.hidden = false;
+}
