@@ -1,0 +1,34 @@
+name: Debris-flow potential streams (official open data)
+
+# Downloads 農業部農村發展及水土保持署's 土石流潛勢溪流圖 from data.gov.tw
+# and writes data/debris-streams.geojson. Run by hand or once a year.
+on:
+  workflow_dispatch:
+    inputs:
+      dataset:
+        description: "data.gov.tw dataset id"
+        required: true
+        default: "172537"
+  schedule:
+    - cron: "23 4 1 7 *"
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyshp pyproj shapely
+      - run: python tools/debris.py ${{ inputs.dataset || '172537' }}
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/debris-streams.geojson
+          git diff --cached --quiet || git commit -m "Update debris-flow potential streams"
+          for i in 1 2 3 4 5; do git pull --rebase -q && git push && break; sleep $((i*5)); done
