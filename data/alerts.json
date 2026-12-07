@@ -1,12 +1,12 @@
 {
-  "generated": "2026-12-05T08:46:19.029Z",
+  "generated": "2026-12-07T07:34:35.934Z",
   "windowB": {
-    "start": "2026-08-07",
-    "end": "2026-12-05"
+    "start": "2026-08-09",
+    "end": "2026-12-07"
   },
   "windowA": {
-    "start": "2025-08-07",
-    "end": "2025-12-05"
+    "start": "2025-08-09",
+    "end": "2025-12-07"
   },
   "thresholdHa": 8,
   "counties": [
@@ -24,8 +24,8 @@
       "en": "Guangfu Township",
       "lat": 23.66941,
       "lon": 121.42329,
-      "haBare": 189.1,
-      "haLoss": 14
+      "haBare": 202.4,
+      "haLoss": 8.9
     },
     {
       "c": 1001512,
@@ -34,216 +34,320 @@
       "en": "Wanrong Township",
       "lat": 23.71493,
       "lon": 121.411,
-      "haBare": 125.5,
-      "haLoss": 1.4
+      "haBare": 89.3,
+      "haLoss": 2.1
     }
   ],
   "all": [
     {
+      "c": 1000801,
       "k": "南投縣",
       "n": "南投市",
+      "lat": 23.90829,
+      "lon": 120.68388,
       "haBare": 3.3,
       "haLoss": 0.3,
+      "haGain": 36.5,
       "datesA": 4,
       "datesB": 4
     },
     {
+      "c": 1000802,
       "k": "南投縣",
       "n": "埔里鎮",
-      "haBare": 6.9,
-      "haLoss": 0.3,
+      "lat": 23.96643,
+      "lon": 120.96926,
+      "haBare": 6.2,
+      "haLoss": 0.4,
+      "haGain": 49.7,
       "datesA": 4,
       "datesB": 4
     },
     {
+      "c": 1000803,
       "k": "南投縣",
       "n": "草屯鎮",
-      "haBare": 3.6,
+      "lat": 23.97358,
+      "lon": 120.68065,
+      "haBare": 3.5,
       "haLoss": 0.3,
+      "haGain": 15.6,
       "datesA": 4,
       "datesB": 4
     },
     {
+      "c": 1000804,
       "k": "南投縣",
       "n": "竹山鎮",
-      "haBare": 4.3,
+      "lat": 23.7579,
+      "lon": 120.67157,
+      "haBare": 4.4,
       "haLoss": 0.2,
+      "haGain": 80.4,
       "datesA": 4,
       "datesB": 4
     },
     {
+      "c": 1000805,
       "k": "南投縣",
       "n": "集集鎮",
-      "haBare": 3,
-      "haLoss": 0.6,
+      "lat": 23.82834,
+      "lon": 120.78657,
+      "haBare": 4,
+      "haLoss": 0.7,
+      "haGain": 15.6,
       "datesA": 4,
       "datesB": 4
     },
     {
+      "c": 1000806,
       "k": "南投縣",
       "n": "名間鄉",
-      "haBare": 1.7,
+      "lat": 23.83824,
+      "lon": 120.70298,
+      "haBare": 1.8,
       "haLoss": 0.5,
+      "haGain": 70.1,
       "datesA": 4,
       "datesB": 4
     },
     {
+      "c": 1000807,
       "k": "南投縣",
       "n": "鹿谷鄉",
+      "lat": 23.7458,
+      "lon": 120.75331,
       "haBare": 0,
       "haLoss": 0,
+      "haGain": 68.2,
       "datesA": 4,
       "datesB": 4
     },
     {
+      "c": 1000808,
       "k": "南投縣",
       "n": "中寮鄉",
-      "haBare": 1,
+      "lat": 23.87912,
+      "lon": 120.76611,
+      "haBare": 0.9,
       "haLoss": 0.1,
+      "haGain": 22.1,
       "datesA": 4,
       "datesB": 4
     },
     {
+      "c": 1000809,
       "k": "南投縣",
       "n": "魚池鄉",
-      "haBare": 0.6,
-      "haLoss": 0,
+      "lat": 23.89575,
+      "lon": 120.93545,
+      "haBare": 1.5,
+      "haLoss": 0.1,
+      "haGain": 3.4,
       "datesA": 4,
       "datesB": 4
     },
     {
+      "c": 1000810,
       "k": "南投縣",
       "n": "國姓鄉",
-      "haBare": 0.7,
-      "haLoss": 0,
-      "datesA": 4,
-      "datesB": 4
-    },
-    {
-      "k": "南投縣",
-      "n": "水里鄉",
-      "haBare": 1.6,
-      "haLoss": 0.6,
-      "datesA": 4,
-      "datesB": 4
-    },
-    {
-      "k": "南投縣",
-      "n": "信義鄉",
+      "lat": 24.03988,
+      "lon": 120.85758,
       "haBare": 0.8,
       "haLoss": 0,
+      "haGain": 16.5,
       "datesA": 4,
       "datesB": 4
     },
     {
+      "c": 1000811,
+      "k": "南投縣",
+      "n": "水里鄉",
+      "lat": 23.81139,
+      "lon": 120.85607,
+      "haBare": 1.5,
+      "haLoss": 0.6,
+      "haGain": 18.6,
+      "datesA": 4,
+      "datesB": 4
+    },
+    {
+      "c": 1000812,
+      "k": "南投縣",
+      "n": "信義鄉",
+      "lat": 23.69702,
+      "lon": 120.85431,
+      "haBare": 0.3,
+      "haLoss": 0,
+      "haGain": 33.2,
+      "datesA": 4,
+      "datesB": 4
+    },
+    {
+      "c": 1000813,
       "k": "南投縣",
       "n": "仁愛鄉",
+      "lat": 24.02156,
+      "lon": 121.13199,
       "haBare": 0.1,
       "haLoss": 0.1,
+      "haGain": 116.7,
       "datesA": 4,
       "datesB": 4
     },
     {
+      "c": 1001501,
       "k": "花蓮縣",
       "n": "花蓮市",
+      "lat": 23.99638,
+      "lon": 121.60142,
       "haBare": 4.3,
       "haLoss": 0.4,
+      "haGain": 69.4,
       "datesA": 4,
       "datesB": 4
     },
     {
+      "c": 1001502,
       "k": "花蓮縣",
       "n": "鳳林鎮",
-      "haBare": 0.4,
+      "lat": 23.74465,
+      "lon": 121.45184,
+      "haBare": 0,
       "haLoss": 0.1,
+      "haGain": 59,
       "datesA": 4,
       "datesB": 4
     },
     {
+      "c": 1001503,
       "k": "花蓮縣",
       "n": "玉里鎮",
+      "lat": 23.3356,
+      "lon": 121.31519,
       "haBare": 3.6,
       "haLoss": 0.1,
+      "haGain": 54.1,
       "datesA": 4,
       "datesB": 4
     },
     {
+      "c": 1001504,
       "k": "花蓮縣",
       "n": "新城鄉",
+      "lat": 24.03942,
+      "lon": 121.60447,
       "haBare": 3.8,
       "haLoss": 2,
+      "haGain": 121.9,
       "datesA": 4,
       "datesB": 4
     },
     {
+      "c": 1001505,
       "k": "花蓮縣",
       "n": "吉安鄉",
-      "haBare": 1,
-      "haLoss": 0,
-      "datesA": 4,
-      "datesB": 4
-    },
-    {
-      "k": "花蓮縣",
-      "n": "壽豐鄉",
-      "haBare": 1.5,
-      "haLoss": 0,
-      "datesA": 4,
-      "datesB": 4
-    },
-    {
-      "k": "花蓮縣",
-      "n": "光復鄉",
-      "haBare": 189.1,
-      "haLoss": 14,
-      "datesA": 4,
-      "datesB": 4
-    },
-    {
-      "k": "花蓮縣",
-      "n": "豐濱鄉",
-      "haBare": 0.6,
-      "haLoss": 0,
-      "datesA": 4,
-      "datesB": 4
-    },
-    {
-      "k": "花蓮縣",
-      "n": "瑞穗鄉",
-      "haBare": 0.4,
-      "haLoss": 0,
-      "datesA": 4,
-      "datesB": 4
-    },
-    {
-      "k": "花蓮縣",
-      "n": "富里鄉",
-      "haBare": 6.7,
-      "haLoss": 0.1,
-      "datesA": 4,
-      "datesB": 4
-    },
-    {
-      "k": "花蓮縣",
-      "n": "秀林鄉",
+      "lat": 23.97289,
+      "lon": 121.56366,
       "haBare": 1.1,
       "haLoss": 0,
+      "haGain": 155.3,
       "datesA": 4,
       "datesB": 4
     },
     {
+      "c": 1001506,
+      "k": "花蓮縣",
+      "n": "壽豐鄉",
+      "lat": 23.87032,
+      "lon": 121.5089,
+      "haBare": 1.6,
+      "haLoss": 0.1,
+      "haGain": 73.1,
+      "datesA": 4,
+      "datesB": 4
+    },
+    {
+      "c": 1001507,
+      "k": "花蓮縣",
+      "n": "光復鄉",
+      "lat": 23.66941,
+      "lon": 121.42329,
+      "haBare": 202.4,
+      "haLoss": 8.9,
+      "haGain": 59.9,
+      "datesA": 4,
+      "datesB": 4
+    },
+    {
+      "c": 1001508,
+      "k": "花蓮縣",
+      "n": "豐濱鄉",
+      "lat": 23.60117,
+      "lon": 121.52106,
+      "haBare": 0.7,
+      "haLoss": 0,
+      "haGain": 3.5,
+      "datesA": 4,
+      "datesB": 4
+    },
+    {
+      "c": 1001509,
+      "k": "花蓮縣",
+      "n": "瑞穗鄉",
+      "lat": 23.51572,
+      "lon": 121.40735,
+      "haBare": 0.4,
+      "haLoss": 0,
+      "haGain": 20.7,
+      "datesA": 4,
+      "datesB": 4
+    },
+    {
+      "c": 1001510,
+      "k": "花蓮縣",
+      "n": "富里鄉",
+      "lat": 23.17951,
+      "lon": 121.25033,
+      "haBare": 6.7,
+      "haLoss": 0.1,
+      "haGain": 14,
+      "datesA": 4,
+      "datesB": 4
+    },
+    {
+      "c": 1001511,
+      "k": "花蓮縣",
+      "n": "秀林鄉",
+      "lat": 24.11859,
+      "lon": 121.62485,
+      "haBare": 0.4,
+      "haLoss": 0,
+      "haGain": 65.3,
+      "datesA": 4,
+      "datesB": 4
+    },
+    {
+      "c": 1001512,
       "k": "花蓮縣",
       "n": "萬榮鄉",
-      "haBare": 125.5,
-      "haLoss": 1.4,
+      "lat": 23.71493,
+      "lon": 121.411,
+      "haBare": 89.3,
+      "haLoss": 2.1,
+      "haGain": 60.4,
       "datesA": 4,
       "datesB": 4
     },
     {
+      "c": 1001513,
       "k": "花蓮縣",
       "n": "卓溪鄉",
-      "haBare": 2.6,
+      "lat": 23.34643,
+      "lon": 121.30347,
+      "haBare": 2.4,
       "haLoss": 0.1,
+      "haGain": 24.8,
       "datesA": 4,
       "datesB": 4
     }
