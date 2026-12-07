@@ -15,92 +15,137 @@
 <meta name="theme-color" content="#0c1923">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="sub.css?v=2">
 <style>
-  main { max-width: 680px; margin: 0 auto; padding: 28px 18px 60px; }
-  h1 { font-size: 24px; margin: 0 0 4px; }
-  .sub { color: var(--ink-2); font-size: 14px; margin: 0 0 16px; }
-  .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
-  .tabs button { flex: 1; font: inherit; padding: 10px; border: 1px solid var(--rule); background: var(--surface); border-radius: 10px; cursor: pointer; }
+  #map { height: 46vh; min-height: 300px; border-radius: 14px; border: 1px solid var(--rule); margin: 4px 0 6px; background: var(--track); }
+  .legend { font-size: 12.5px; color: var(--ink-2); margin: 0 0 14px; }
+  .tabs { display: flex; gap: 6px; margin: 10px 0 12px; }
+  .tabs button { flex: 1; font: inherit; font-weight: 600; padding: 10px; border: 1px solid var(--rule); background: var(--surface); color: var(--ink); border-radius: 10px; cursor: pointer; }
   .tabs button[aria-pressed="true"] { background: var(--scan); color: var(--on-scan); border-color: var(--scan); }
-  input { width: 100%; box-sizing: border-box; font: inherit; padding: 11px 13px; border: 1px solid var(--rule); border-radius: 10px; margin-bottom: 12px; }
+  .find { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-bottom: 12px; }
   ol { list-style: none; padding: 0; margin: 0; }
-  li { background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 12px 14px; margin-bottom: 8px; display: flex; align-items: center; gap: 12px; }
-  .rank { font-size: 20px; font-weight: 700; color: var(--ink-2); min-width: 30px; }
+  li.it { background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 12px 14px; margin-bottom: 8px; display: flex; align-items: center; gap: 12px; }
+  li.it.sel { border-color: var(--scan); box-shadow: 0 0 0 1px var(--scan); }
+  .rank { font-size: 20px; font-weight: 700; color: var(--ink-2); min-width: 30px; font-variant-numeric: tabular-nums; }
   .name { flex: 1; min-width: 0; }
   .name b { font-size: 16px; }
   .nums { font-size: 13px; color: var(--ink-2); }
-  .bar { height: 6px; background: var(--track); border-radius: 3px; margin-top: 6px; overflow: hidden; }
-  .bar i { display: block; height: 100%; background: #dc2626; }
+  .bar { margin-top: 6px; }
+  .bar i { background: #dc2626; }
   .bar.gain i { background: #16a34a; }
+  .acts { display: flex; flex-direction: column; gap: 4px; align-items: flex-end; }
   a.go { font-size: 14px; color: var(--scan); white-space: nowrap; }
-  .note { color: var(--ink-2); font-size: 13px; margin-top: 16px; }
   .empty { color: var(--ink-2); padding: 20px 0; }
   .dl { font-size: 12px; color: var(--ink-2); margin-left: 6px; }
   .dl.up { color: var(--hot-ink); }
   .dl.down { color: var(--ok-ink); }
+  .more { width: 100%; margin-top: 4px; }
+  .leaflet-popup-content { font: 14px/1.5 var(--sans); }
 </style>
 </head>
 <body>
 <main>
   <h1>本週台灣地表變化榜</h1>
   <p class="sub" id="meta">讀取中…</p>
-  <div class="tabs">
+  <div id="map" role="region" aria-label="本週各鄉鎮變化地圖"></div>
+  <p class="legend" id="legend">圓越大、顏色越深，代表變化面積越大。點圓圈看鄉鎮。</p>
+  <div class="tabs" role="group" aria-label="排行項目">
     <button id="tLoss" aria-pressed="true">變化最大</button>
     <button id="tGain" aria-pressed="false">植被增加最多</button>
   </div>
-  <input id="q" placeholder="搜尋鄉鎮，例如：秀林、板橋" autocomplete="off">
+  <div class="find">
+    <input id="q" placeholder="搜尋鄉鎮，例如：秀林、板橋" autocomplete="off" aria-label="搜尋鄉鎮">
+    <select id="k" aria-label="縣市"><option value="">全部縣市</option></select>
+  </div>
   <ol id="list"></ol>
-  <p class="note">衛星初篩，只代表可能有明顯變化，請以實地查證為準。比較的是最近 120 天與一年前同期，每週更新一次。</p>
-  <p class="note"><a href="find.html">查我家附近</a> · <a href="alerts.html">疑似地表變化清單</a> · <a href="./">回到 Earth Diff</a></p>
+  <button class="btn ghost more" id="more" hidden>顯示更多</button>
+  <p class="note" style="margin-top:16px">衛星初篩，只代表可能有明顯變化，請以實地查證為準。比較的是最近 120 天與一年前同期，每週一更新。「看這段變化」會用同樣的兩段日期在地圖上重新計算。</p>
 </main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
+(() => {
+  const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-  let rows = [], mode = 'loss', prev = null;
+  let rows = [], mode = 'loss', prev = null, d = null, shown = 40, sel = null;
+  const score = (r) => (mode === 'loss' ? (r.haBare || 0) + (r.haLoss || 0) : (r.haGain || 0));
   const delta = (r) => {
     const p = prev && prev.get(String(r.c)); if (!p) return '';
-    const before = mode === 'loss' ? (p[1] || 0) + (p[2] || 0) : (p[3] || 0), d = score(r) - before;
-    if (Math.abs(d) < 0.5) return ' <span class="dl">與上週差不多</span>';
-    return ` <span class="dl ${d > 0 ? 'up' : 'down'}">${d > 0 ? '▲' : '▼'} ${Math.abs(d).toFixed(1)}（比上週）</span>`;
+    const before = mode === 'loss' ? (p[1] || 0) + (p[2] || 0) : (p[3] || 0), x = score(r) - before;
+    if (Math.abs(x) < 0.5) return ' <span class="dl">與上週差不多</span>';
+    return ` <span class="dl ${x > 0 ? 'up' : 'down'}">${x > 0 ? '▲' : '▼'} ${Math.abs(x).toFixed(1)}（比上週）</span>`;
   };
-  const score = (r) => (mode === 'loss' ? r.haBare + r.haLoss : r.haGain);
-  const link = (r) => `index.html#${[r.lat.toFixed(4), r.lon.toFixed(4), 5, 'year', 2018, 2025].join(',')}`;
+  // Map link that recomputes the same two windows the weekly screening compared.
+  const link = (r) => d && d.windowA && d.windowB
+    ? `index.html#${r.lat.toFixed(4)},${r.lon.toFixed(4)},5,range,${d.windowA.start},${d.windowA.end},${d.windowB.start},${d.windowB.end}`
+    : `index.html#${r.lat.toFixed(4)},${r.lon.toFixed(4)},5,year,2018,2025`;
+
+  const map = L.map('map', { preferCanvas: true, scrollWheelZoom: false }).setView([23.7, 121], 7);
+  const base = matchMedia('(prefers-color-scheme: light)').matches ? 'World_Light_Gray_Base' : 'World_Dark_Gray_Base';
+  L.tileLayer(`https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/${base}/MapServer/tile/{z}/{y}/{x}`, { maxZoom: 13, attribution: 'Tiles © Esri' }).addTo(map);
+  const dots = L.layerGroup().addTo(map);
+
+  function list() {
+    const q = $('q').value.trim(), k = $('k').value;
+    const all = rows.slice().sort((a, b) => score(b) - score(a));
+    all.forEach((r, i) => { r._rank = i + 1; });
+    return all.filter((r) => (!q || (r.k + r.n).includes(q)) && (!k || r.k === k));
+  }
+  function drawMap(l) {
+    dots.clearLayers();
+    const top = Math.max(1, ...l.map(score));
+    const col = mode === 'loss' ? '#ef4444' : '#22c55e';
+    l.slice().reverse().forEach((r) => {
+      const v = score(r), f = Math.sqrt(v / top);
+      L.circleMarker([r.lat, r.lon], { radius: 3 + f * 16, color: col, weight: r.c === sel ? 3 : 1, fillColor: col, fillOpacity: 0.15 + f * 0.6 })
+        .bindPopup(`<b>${esc(r.k + r.n)}</b>（第 ${r._rank} 名）<br>${mode === 'loss' ? `新裸露地 ${r.haBare}・植被減少 ${r.haLoss} 公頃` : `植被增加 ${r.haGain} 公頃`}<br><a href="town.html?c=${r.c}">鄉鎮報告</a>・<a href="${link(r)}">看這段變化</a>`)
+        .on('click', () => { sel = r.c; const el = document.querySelector(`li[data-c="${r.c}"]`); document.querySelectorAll('li.sel').forEach((x) => x.classList.remove('sel')); if (el) el.classList.add('sel'); })
+        .addTo(dots);
+    });
+  }
   function draw() {
-    const q = document.getElementById('q').value.trim();
-    let list = rows.filter((r) => !q || (r.k + r.n).includes(q));
-    list = list.slice().sort((a, b) => score(b) - score(a));
-    const top = Math.max(1, ...list.map(score));
-    const shown = list.slice(0, 40);
-    document.getElementById('list').innerHTML = shown.length ? shown.map((r, i) => {
+    const l = list();
+    drawMap(l);
+    const top = Math.max(1, ...l.map(score));
+    $('list').innerHTML = l.length ? l.slice(0, shown).map((r) => {
       const v = score(r);
-      return `<li><span class="rank">${i + 1}</span>
+      return `<li class="it${r.c === sel ? ' sel' : ''}" data-c="${r.c}"><span class="rank">${r._rank}</span>
         <div class="name"><b>${esc(r.k)}${esc(r.n)}</b>
           <div class="nums">${mode === 'loss' ? `新裸露地 ${r.haBare} 公頃｜植被減少 ${r.haLoss} 公頃` : `植被增加 ${r.haGain} 公頃`}${delta(r)}</div>
           <div class="bar ${mode === 'gain' ? 'gain' : ''}"><i style="width:${(v / top * 100).toFixed(1)}%"></i></div></div>
-        <a class="go" href="town.html?c=${r.c}">報告</a> <a class="go" href="${link(r)}">看地圖</a></li>`;
+        <span class="acts"><a class="go" href="town.html?c=${r.c}">報告</a><a class="go" href="${link(r)}">看這段變化</a></span></li>`;
     }).join('') : '<p class="empty">找不到符合的鄉鎮。</p>';
+    $('more').hidden = l.length <= shown;
   }
   function setMode(m) {
-    mode = m;
-    document.getElementById('tLoss').setAttribute('aria-pressed', String(m === 'loss'));
-    document.getElementById('tGain').setAttribute('aria-pressed', String(m === 'gain'));
+    mode = m; shown = 40;
+    $('tLoss').setAttribute('aria-pressed', String(m === 'loss'));
+    $('tGain').setAttribute('aria-pressed', String(m === 'gain'));
     draw();
   }
-  document.getElementById('tLoss').onclick = () => setMode('loss');
-  document.getElementById('tGain').onclick = () => setMode('gain');
-  document.getElementById('q').addEventListener('input', draw);
-  fetch('data/weekly.json', { cache: 'no-cache' }).then((r) => r.json()).then((d) => {
-    rows = d.all || [];
-    document.getElementById('meta').textContent = d.generated
-      ? `更新於 ${d.generated.slice(0, 10)}｜共 ${rows.length} 個鄉鎮`
+  $('tLoss').onclick = () => setMode('loss');
+  $('tGain').onclick = () => setMode('gain');
+  $('q').addEventListener('input', () => { shown = 40; draw(); });
+  $('k').onchange = () => {
+    shown = 40; draw();
+    const l = list(); if ($('k').value && l.length) map.fitBounds(L.latLngBounds(l.map((r) => [r.lat, r.lon])).pad(0.2));
+    else map.setView([23.7, 121], 7);
+  };
+  $('more').onclick = () => { shown += 60; draw(); };
+  fetch('data/weekly.json', { cache: 'no-cache' }).then((r) => r.json()).then((j) => {
+    d = j; rows = (j.all || []).filter((r) => r.haBare != null);
+    $('k').innerHTML += [...new Set(rows.map((r) => r.k))].map((k) => `<option>${esc(k)}</option>`).join('');
+    $('meta').textContent = j.generated
+      ? `${j.generated.slice(0, 10)} 更新・比較 ${j.windowB.start} 到 ${j.windowB.end}，和一年前同期（${j.windowA.start} 到 ${j.windowA.end}）・共 ${rows.length} 個鄉鎮`
       : '第一次更新尚未完成，請稍後再來。';
     draw();
     fetch('data/weekly-history/index.json', { cache: 'no-cache' }).then((r) => r.json()).then((idx) => {
-      const day = d.generated && d.generated.slice(0, 10), older = idx.filter((x) => x < day);
+      const day = j.generated && j.generated.slice(0, 10), older = idx.filter((x) => x < day);
       if (!older.length) return;
       return fetch(`data/weekly-history/${older[older.length - 1]}.json`).then((r) => r.json()).then((w) => { prev = new Map(w.rows.map((x) => [String(x[0]), x])); draw(); });
     }).catch(() => {});
-  }).catch(() => { document.getElementById('meta').textContent = '無法讀取資料。'; });
+  }).catch(() => { $('meta').textContent = '無法讀取資料。'; });
+})();
 </script>
 <script src="nav.js?v=6"></script>
 </body>

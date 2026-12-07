@@ -66,6 +66,7 @@
     <p class="note" style="margin:0 0 8px">衛星只能看到「地表從植被變成裸露地」，分不出是崩塌、合法施工、整地還是違規開挖，<b>不代表違規</b>。列在這裡的意思是：這個鄉鎮有土石流潛勢溪流，最近 120 天又出現較多新裸露地，值得查證。</p>
   </div>
   <p class="summary" id="watchSum"></p>
+  <div class="row"><select id="wk" aria-label="縣市"><option value="">全部縣市（前 30 名）</option></select><label class="note" style="display:inline-flex;gap:6px;align-items:center;font-size:14px"><input type="checkbox" id="wHot">只看「建議查證」</label></div>
   <ul class="card wl" id="watch"></ul>
 
   <h2>看到疑似濫挖、整地或棄置土石怎麼辦</h2>
@@ -188,11 +189,21 @@
   $('watchSum').innerHTML = weekly && weekly.generated
     ? `全台 ${rows.length} 個鄉鎮有土石流潛勢溪流。最近 120 天（${weekly.windowB.start} 到 ${weekly.windowB.end}）和一年前比，其中 <b>${flagged.length}</b> 個鄉鎮有中高風險溪流、新裸露地又超過 ${thr} 公頃。`
     : `全台 ${rows.length} 個鄉鎮有土石流潛勢溪流。每週衛星篩選還沒有資料。`;
-  $('watch').innerHTML = rows.slice(0, 30).map((r) => {
-    const hot = r.bare != null && r.bare >= thr && (r.s.hi + r.s.mid) > 0;
-    return `<li><div class="wt"><a href="${townLink(r.t)}">${esc(r.t.k + r.t.n)}</a>${hot ? ' <span class="tag hot">建議查證</span>' : ''}</div>
-      <div class="wn"><span>近 120 天新裸露地 <b>${r.bare == null ? '–' : r.bare.toFixed(1) + ' 公頃'}</b></span><span>潛勢溪流 <b>${r.s.n}</b> 條${r.s.hi ? `（高風險 ${r.s.hi}）` : ''}</span><span>2018→2025 新開發 ${r.longBare.toFixed(1)} 公頃</span></div></li>`;
-  }).join('');
+  const range = (t) => weekly && weekly.windowA
+    ? `index.html#${(+t.lat).toFixed(4)},${(+t.lon).toFixed(4)},5,range,${weekly.windowA.start},${weekly.windowA.end},${weekly.windowB.start},${weekly.windowB.end}` : ED.mapLink(t);
+  const counties = [...new Set(rows.map((r) => r.t.k))];
+  $('wk').innerHTML += counties.map((k) => `<option>${esc(k)}</option>`).join('');
+  const drawWatch = () => {
+    const k = $('wk').value, only = $('wHot').checked;
+    const l = rows.filter((r) => (!k || r.t.k === k) && (!only || flagged.includes(r)));
+    $('watch').innerHTML = l.slice(0, k ? 200 : 30).map((r) => {
+      const hot = flagged.includes(r);
+      return `<li><div class="wt"><a href="${townLink(r.t)}">${esc(r.t.k + r.t.n)}</a>${hot ? ' <span class="tag hot">建議查證</span>' : ''}</div>
+        <div class="wn"><span>近 120 天新裸露地 <b>${r.bare == null ? '–' : r.bare.toFixed(1) + ' 公頃'}</b></span><span>潛勢溪流 <b>${r.s.n}</b> 條${r.s.hi ? `（高風險 ${r.s.hi}）` : ''}</span><span>2018→2025 新開發 ${r.longBare.toFixed(1)} 公頃</span><a href="${range(r.t)}">看這段變化</a></div></li>`;
+    }).join('') || '<li class="note">沒有符合的鄉鎮。</li>';
+  };
+  $('wk').onchange = drawWatch; $('wHot').onchange = drawWatch;
+  drawWatch();
 
   const p = new URLSearchParams(location.search);
   if (p.get('lat') && p.get('lon')) showNear(+p.get('lat'), +p.get('lon'), p.get('name') || '');
