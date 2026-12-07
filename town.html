@@ -62,7 +62,7 @@
 </main>
 <div class="toast" id="toast" role="status"></div>
 <script src="nav.js?v=8"></script>
-<script src="edlib.js?v=2"></script>
+<script src="edlib.js?v=3"></script>
 <script>
 (async () => {
   const { METRICS, esc, km, load, value, fmt, mapLink, townLink, isWatched, toggleWatch, share } = ED;
@@ -149,6 +149,7 @@
       <a class="btn" href="${mapLink(tw)}">看地圖上的前後影像</a>
       <button class="btn ghost" id="watchBtn">${isWatched(tw.c) ? '已關注' : '加入我的地點'}</button>
       <button class="btn ghost" id="shareBtn">分享這份報告</button>
+      <button class="btn ghost" id="imgBtn">存成分享圖片</button>
     </div>
     <nav class="jump" aria-label="跳到段落"><a href="#sec-ba">前後對照</a><a href="#sec-met">六項變化</a><a href="#sec-hist">每週紀錄</a><a href="#sec-cmp">比較</a><a href="#sec-near">附近</a></nav>
     <h2 id="sec-ba">衛星前後對照</h2>
@@ -242,6 +243,7 @@
   })();
 
   $('watchBtn').onclick = () => { const on = toggleWatch(tw); $('watchBtn').textContent = on ? '已關注' : '加入我的地點'; toast(on ? '已加入我的地點' : '已移除'); };
+  $('imgBtn').onclick = async () => { $('imgBtn').disabled = true; const ok = await ED.photoCard(tw); $('imgBtn').disabled = false; if (!ok) toast('這個鄉鎮沒有衛星圖'); };
   $('shareBtn').onclick = async () => { const r = await share(`${label(tw)}地表變化報告`, townLink(tw, vs)); if (r === 'copied') toast('連結已複製'); };
   const compare = (o) => {
     if (!o || o.c === tw.c) { toast('請輸入另一個鄉鎮'); return; }

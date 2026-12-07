@@ -103,5 +103,42 @@
     input.addEventListener('blur', () => setTimeout(close, 120));
     return { close };
   }
-  window.ED = { METRICS, esc, km, load, value, fmt, mapLink, townLink, watched, isWatched, toggleWatch, share, combo };
+  // 1080 × 1350 share image: 2018 and 2025 satellite photos, three numbers, green cover. Uses the share sheet when the phone supports files.
+  const img = (src) => new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
+  async function photoCard(tw) {
+    const [A, B] = await Promise.all([img(`cache/towns/${tw.c}/a.jpg`), img(`cache/towns/${tw.c}/b.jpg`)]);
+    if (!A || !B) return false;
+    const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1350;
+    const c = cv.getContext('2d'), F = 'system-ui, "Noto Sans TC", sans-serif', h = tw.s.h, g = tw.s.g;
+    const num = (v) => (v >= 100 ? Math.round(v).toLocaleString() : String(+(+v).toFixed(1)));
+    c.fillStyle = '#0c1923'; c.fillRect(0, 0, 1080, 1350);
+    c.fillStyle = '#e3ecf0'; c.font = `bold 78px ${F}`; c.fillText(`${tw.k}${tw.n}`, 60, 130);
+    c.fillStyle = '#8ea6b4'; c.font = `40px ${F}`; c.fillText('2018 → 2025，衛星看到的地表變化', 60, 196);
+    const S = 468, y = 250;
+    [[A, 60, '2018'], [B, 552, '2025']].forEach(([im, x, lab]) => {
+      c.save(); c.beginPath(); c.roundRect(x, y, S, S, 24); c.clip(); c.drawImage(im, x, y, S, S); c.restore();
+      c.fillStyle = 'rgba(12,25,35,.78)'; c.beginPath(); c.roundRect(x + 18, y + 18, 120, 54, 27); c.fill();
+      c.fillStyle = '#fff'; c.font = `bold 34px ${F}`; c.fillText(lab, x + 38, y + 57);
+    });
+    [['新開發', h[0], '#ef4444'], ['植被減少', h[1], '#eab308'], ['植被增加', h[2], '#22c55e']].forEach(([label, v, col], i) => {
+      const x = 60 + i * 330, yy = 800;
+      c.fillStyle = col; c.fillRect(x, yy, 10, 150);
+      c.fillStyle = '#8ea6b4'; c.font = `38px ${F}`; c.fillText(label, x + 30, yy + 48);
+      c.fillStyle = '#e3ecf0'; c.font = `bold 76px ${F}`; c.fillText(num(v), x + 30, yy + 128);
+      c.fillStyle = '#8ea6b4'; c.font = `32px ${F}`; c.fillText('公頃', x + 30, yy + 172);
+    });
+    const g0 = g[0] * 100, g1 = g[1] * 100;
+    c.fillStyle = '#8ea6b4'; c.font = `36px ${F}`; c.fillText('綠覆率', 60, 1062);
+    c.fillStyle = '#203646'; c.beginPath(); c.roundRect(200, 1038, 460, 26, 13); c.fill();
+    c.fillStyle = '#16a34a'; c.beginPath(); c.roundRect(200, 1038, Math.max(26, 460 * Math.min(1, g1 / 100)), 26, 13); c.fill();
+    c.fillStyle = '#e3ecf0'; c.font = `bold 40px ${F}`; c.fillText(`${g0.toFixed(1)}% → ${g1.toFixed(1)}%`, 690, 1064);
+    c.fillStyle = '#8ea6b4'; c.font = `32px ${F}`; c.fillText('Sentinel-2 衛星影像・自動分類初估，請以實地查證為準', 60, 1210);
+    c.fillStyle = '#7cc4ff'; c.font = `bold 36px ${F}`; c.fillText('Earth Diff  black-tea666888.github.io/earth-diff', 60, 1270);
+    const blob = await new Promise((r) => cv.toBlob(r, 'image/png'));
+    const file = new File([blob], `earth-diff-${tw.n}.png`, { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: `${tw.k}${tw.n} 地表變化` }); return true; } catch (e) { /* cancelled: download instead */ } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    return true;
+  }
+  window.ED = { METRICS, esc, km, load, value, fmt, mapLink, townLink, watched, isWatched, toggleWatch, share, combo, photoCard };
 })();
