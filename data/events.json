@@ -6,10 +6,25 @@
       "date": "2026-10-22",
       "title": "薔琵颱風強風農損",
       "detail": "宜蘭一度出現 17 級強陣風，農損逾 1.5 億元，宜蘭縣全品項救助。",
-      "counties": ["宜蘭縣"],
+      "counties": [
+        "宜蘭縣"
+      ],
       "towns": [],
       "source": "中央社",
       "url": "https://cna.com.tw/news/ahel/202610250079.aspx"
+    },
+    {
+      "id": "changbin-xianxi-2026",
+      "date": "2026-06-17",
+      "title": "彰濱產業園區線西區填海造陸",
+      "detail": "線西西 3 區以營建剩餘土石方填地，環差初審補充修正通過；園區持續進行填地與開發。",
+      "counties": [],
+      "towns": [
+        "彰化縣線西鄉",
+        "彰化縣伸港鄉"
+      ],
+      "source": "中央社",
+      "url": "https://www.cna.com.tw/news/ahel/202606170309.aspx"
     },
     {
       "id": "mataian-2025-09",
@@ -17,7 +32,11 @@
       "title": "馬太鞍溪堰塞湖溢流",
       "detail": "洪水與泥沙灌進光復市區，下游鳳林、萬榮部分田區遭泥流掩埋，之後持續清淤與重建。",
       "counties": [],
-      "towns": ["花蓮縣光復鄉", "花蓮縣鳳林鎮", "花蓮縣萬榮鄉"],
+      "towns": [
+        "花蓮縣光復鄉",
+        "花蓮縣鳳林鎮",
+        "花蓮縣萬榮鄉"
+      ],
       "source": "公視新聞網",
       "url": "https://news.pts.org.tw/hotTopic/562"
     },
@@ -27,7 +46,10 @@
       "title": "鳳凰颱風淹水",
       "detail": "宜蘭蘇澳、冬山等鄉鎮發生淹水災情。",
       "counties": [],
-      "towns": ["宜蘭縣蘇澳鎮", "宜蘭縣冬山鄉"],
+      "towns": [
+        "宜蘭縣蘇澳鎮",
+        "宜蘭縣冬山鄉"
+      ],
       "source": "公視新聞網",
       "url": "https://news.pts.org.tw/article/803065"
     },
@@ -37,7 +59,9 @@
       "title": "0403 花蓮地震崩塌",
       "detail": "太魯閣、蘇花公路一帶多處落石與大面積崩塌。",
       "counties": [],
-      "towns": ["花蓮縣秀林鄉"],
+      "towns": [
+        "花蓮縣秀林鄉"
+      ],
       "source": "維基百科",
       "url": "https://en.wikipedia.org/wiki/2024_Hualien_earthquake"
     }
