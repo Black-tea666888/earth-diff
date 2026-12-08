@@ -233,7 +233,7 @@
       const hit = alerts.find((a) => String(a.c) === String(w.c)), a = byC.get(String(w.c));
       const tot = a ? a.haBare + a.haLoss - (a.haGain || 0) : null;
       const msg = hit ? T(`<b style="color:var(--hot-ink)">災害初篩有標示</b>：新裸露地 ${hit.haBare} 公頃`, `<b style="color:var(--hot-ink)">Flagged by hazard screening</b>: ${hit.haBare} ha new bare ground`)
-        : a ? `${tot >= thr ? T('<b style="color:var(--hot-ink)">變化較大</b>：', '<b style="color:var(--hot-ink)">Large change</b>: ') : ''}${T(`新裸露地 ${a.haBare}・植被減少 ${a.haLoss} 公頃`, `${a.haBare} ha new bare, ${a.haLoss} ha veg. loss`)}` : T('還沒有每週資料', 'No weekly data yet');
+        : a ? `${(a.flag !== undefined ? a.flag : tot >= thr) ? T('<b style="color:var(--hot-ink)">變化較大</b>：', '<b style="color:var(--hot-ink)">Large change</b>: ') : ''}${T(`新裸露地 ${a.haBare}・植被減少 ${a.haLoss} 公頃`, `${a.haBare} ha new bare, ${a.haLoss} ha veg. loss`)}` : T('還沒有每週資料', 'No weekly data yet');
       return `<div class="wrow"><img src="cache/towns/${w.c}/thumb.jpg" alt="" width="44" height="44" loading="lazy">
         <span class="wtx"><a href="town.html?c=${w.c}"><b>${esc(towns && towns.find((x) => String(x.c) === String(w.c)) ? ED.label(towns.find((x) => String(x.c) === String(w.c))) : w.k + w.n)}</b></a><br><span class="note">${msg}</span></span>
         <button class="wrm" data-c="${w.c}" aria-label="${T('移除', 'Remove')} ${esc(w.k + w.n)}">${T('移除', 'Remove')}</button></div>`;

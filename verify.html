@@ -46,7 +46,7 @@
 <body>
 <main>
   <h1 data-en="Validation">驗證案例</h1>
-  <p class="sub" data-en="Known, confirmed landslides are used to check whether Earth Diff’s satellite screening catches them; places with no change serve as controls to check it does not raise false alarms.">拿已經確認發生過的崩塌，檢查 Earth Diff 的衛星初篩能不能抓到；再找沒有變化的地方當對照，確認它不會亂報。</p>
+  <p class="sub" data-en="Known, confirmed landslides, floods and large construction projects are used to check whether Earth Diff’s satellite screening catches them; places with no change serve as controls to check it does not raise false alarms.">拿已經確認發生過的崩塌、洪災和大型工程，檢查 Earth Diff 的衛星初篩能不能抓到；再找沒有變化的地方當對照，確認它不會亂報。</p>
   <div class="score" id="score"></div>
   <p class="note" id="ruleNote" style="margin-top:10px"></p>
   <div id="cases"></div>
@@ -56,7 +56,7 @@
     <ol class="steps">
       <li data-en="Find a landslide with an official or academic record and published coordinates.">找一個有官方或學術紀錄的崩塌地點，取得公開座標。</li>
       <li data-en="Take a 5 km box around it and compare clear Sentinel-2 images from before and after the event.">以這個點為中心取 5 公里範圍，比對事件前、後各一段時間的 Sentinel-2 無雲影像。</li>
-      <li data-en="Work out net change (new bare ground plus vegetation loss, minus vegetation gain) and see whether it passes the alert threshold (now 8 ha).">算淨變化：新裸露地加植被減少，再扣掉植被增加，看有沒有超過警示門檻（目前 <b id="thr">8</b> 公頃）。</li>
+      <li data-en="Work out net change (new bare ground plus vegetation loss, minus vegetation gain) and find the 500 m cell where it is most concentrated, then apply the rule above (threshold now 8 ha).">算淨變化：新裸露地加植被減少，再扣掉植被增加，再找出變化最集中的 500 公尺範圍，套用上面的規則（目前門檻 <b id="thr">8</b> 公頃）。</li>
       <li data-en="Over the same period, pick a place with no event as a control; its figure should be low.">同一段時間另找一個沒有事件的地方當對照，數字應該很低。</li>
       <li data-en="Use the same season for both periods where possible (e.g. July to November, a year apart), so seasonal greening or browning is not mistaken for change.">前後兩段盡量選同一個季節（例如都選 7 到 11 月，相隔一年），避免把季節性的變綠、變黃當成變化。</li>
     </ol>
@@ -75,18 +75,23 @@
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const d = await fetch('data/validation.json', { cache: 'no-cache' }).then((r) => r.json());
   const thr = d.threshold;
-  $('thr').textContent = thr;
+  if ($('thr')) $('thr').textContent = thr;
   const net = (c) => c.haBare + c.haLoss - (c.haGain || 0);
-  const flagged = (c) => net(c) >= thr;
+  const sMin = d.spotMin || 3, sBig = d.spotBig || 10;
+  // Current rule, and the two earlier ones for comparison.
+  const flagged = (c) => (net(c) >= thr && (c.top || 0) >= sMin) || (c.top || 0) >= sBig;
+  const netOnly = (c) => net(c) >= thr;
   const oldFlag = (c) => c.haBare + c.haLoss >= thr;
+  const wrong = (f) => d.cases.filter((c) => (c.expected === 'change') !== f(c)).length;
   const pass = (c) => (c.expected === 'change') === flagged(c);
-  const ev = d.cases.filter((c) => c.expected === 'change'), ctl = d.cases.filter((c) => c.expected !== 'change');
-  $('score').innerHTML = `<div>${T('已知崩塌', 'Known events')}<b>${ev.filter(pass).length} / ${ev.length}</b>${T('有抓到', 'caught')}</div>
-    <div>${T('對照點', 'Controls')}<b>${ctl.filter(pass).length} / ${ctl.length}</b>${T('沒有誤報', 'no false alarm')}</div>
-    <div>${T('門檻', 'Threshold')}<b>${thr}</b>${T('公頃', 'ha')}</div>`;
-  const oldWrong = d.cases.filter((c) => (c.expected === 'change') !== oldFlag(c)).length;
-  $('ruleNote').innerHTML = T(`判斷規則：<b>新裸露地 + 植被減少 − 植被增加 ≥ ${thr} 公頃</b>。季節性農地會同時出現植被減少和增加，扣掉後就不會被誤報。舊規則（不扣植被增加）在這 ${d.cases.length} 個案例裡錯了 ${oldWrong} 個。`,
-    `Rule: <b>new bare ground + vegetation loss − vegetation gain ≥ ${thr} ha</b>. Seasonal farmland shows both loss and gain, so subtracting gain stops it being flagged. The old rule (without subtracting gain) got ${oldWrong} of these ${d.cases.length} cases wrong.`);
+  const grp = (k) => d.cases.filter((c) => (c.kind || (c.expected === 'change' ? 'disaster' : 'control')) === k);
+  const dis = grp('disaster'), con = grp('construction'), ctl = grp('control');
+  $('score').innerHTML = `<div>${T('災害事件', 'Disasters')}<b>${dis.filter(pass).length} / ${dis.length}</b>${T('有抓到', 'caught')}</div>
+    <div>${T('大型工程', 'Construction')}<b>${con.filter(pass).length} / ${con.length}</b>${T('有抓到', 'caught')}</div>
+    <div>${T('對照點', 'Controls')}<b>${ctl.filter(pass).length} / ${ctl.length}</b>${T('沒有誤報', 'no false alarm')}</div>`;
+  const oldWrong = wrong(oldFlag), netWrong = wrong(netOnly), nowWrong = wrong(flagged);
+  $('ruleNote').innerHTML = T(`判斷規則：<b>淨變化（新裸露地 + 植被減少 − 植被增加）≥ ${thr} 公頃，而且最集中的 500 公尺範圍至少 ${sMin} 公頃；或任一個 500 公尺範圍淨變化 ≥ ${sBig} 公頃</b>。扣掉植被增加可以排除季節性農地；要求變化集中，可以排除分散的小變化；單一範圍的規則可以抓到被周圍農地抵銷的工程。在這 ${d.cases.length} 個案例裡，最早的規則（不扣植被增加）錯 ${oldWrong} 個、只看淨變化錯 ${netWrong} 個、現在的規則錯 ${nowWrong} 個。注意：現在的門檻是看著這些案例訂的，要用之後的新案例才能真正檢驗。`,
+    `Rule: <b>net change (new bare ground + vegetation loss − vegetation gain) ≥ ${thr} ha with at least ${sMin} ha in the most-changed 500 m cell, or any 500 m cell with net change ≥ ${sBig} ha</b>. Subtracting gain removes seasonal farmland; requiring concentration removes scattered small changes; the single-cell rule catches construction cancelled out by greening farmland around it. On these ${d.cases.length} cases the first rule (no gain subtracted) got ${oldWrong} wrong, net change alone got ${netWrong} wrong, and the current rule gets ${nowWrong} wrong. Note: the current thresholds were set by looking at these cases, so only new cases can truly test them.`);
   const max = Math.min(120, Math.max(thr * 1.5, ...d.cases.map((c) => Math.max(c.haBare + c.haLoss, c.haGain || 0))));
   const pct = (v) => `${Math.min(100, v / max * 100).toFixed(1)}%`;
   const mapLink = (c) => `index.html#${c.lat.toFixed(4)},${c.lon.toFixed(4)},5,range,${c.before[0]},${c.before[1]},${c.after[0]},${c.after[1]}`;
@@ -106,6 +111,7 @@
         <dt>${T('事件前', 'Before')}</dt><dd>${c.before.join(T(' 到 ', ' to '))}</dd>
         <dt>${T('事件後', 'After')}</dt><dd>${c.after.join(T(' 到 ', ' to '))}</dd>
         <dt>${T('預期', 'Expected')}</dt><dd>${c.expected === 'change' ? T('應該標示', 'Flag') : T('不該標示', 'No flag')}</dd>
+        <dt>${T('最集中處', 'Hotspot')}</dt><dd>${c.top ? T(`${c.top} 公頃（500 公尺範圍）`, `${c.top} ha (500 m cell)`) : T('沒有集中的變化', 'No concentrated change')}</dd>
         <dt>${T('系統結果', 'Result')}</dt><dd>${T(`淨變化 ${tot.toFixed(1)} 公頃，`, `Net ${tot.toFixed(1)} ha, `)}${flagged(c) ? T('有標示', 'flagged') : T('沒有標示', 'not flagged')}・<span class="verdict ${ok ? 'pass' : 'fail'}">${ok ? T('符合', 'Correct') : T('不符合', 'Wrong')}</span></dd>
         <dt>${T('依據', 'Source')}</dt><dd>${c.sourceUrl ? `<a href="${esc(c.sourceUrl)}" rel="noopener">${esc(EN && c.source_en || c.source)}</a>` : esc(EN && c.source_en || c.source)}</dd>
         <dt>${T('座標', 'Coordinates')}</dt><dd>${c.lat}, ${c.lon}（${esc(EN && c.coordSource_en || c.coordSource)}）</dd>

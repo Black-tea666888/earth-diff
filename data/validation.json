@@ -30,7 +30,9 @@
       "place_en": "Xiulin, Hualien · Taroko National Park",
       "event_en": "3 April 2024 Hualien earthquake",
       "source_en": "Forestry and Nature Conservation Agency, Taiwan Forestry Journal: heavy rockfall and large slope failure on the Shakadang Trail",
-      "coordSource_en": "Wikipedia coordinates for Shakadang Trail"
+      "coordSource_en": "Wikipedia coordinates for Shakadang Trail",
+      "top": 4.1,
+      "kind": "disaster"
     },
     {
       "id": "chongde-0403",
@@ -61,7 +63,9 @@
       "place_en": "Chongde, Xiulin, Hualien",
       "event_en": "3 April 2024 Hualien earthquake",
       "source_en": "Rockfall and slope failure around Chongde station on Highway 9 closed the road (Wikipedia, 2024 Hualien earthquake)",
-      "coordSource_en": "Wikipedia coordinates for Chongde railway station"
+      "coordSource_en": "Wikipedia coordinates for Chongde railway station",
+      "top": 11.5,
+      "kind": "disaster"
     },
     {
       "id": "guangfu-2025",
@@ -92,7 +96,9 @@
       "place_en": "Guangfu, Hualien",
       "event_en": "23 September 2025 Mataian River barrier-lake overflow",
       "source_en": "PTS News: the overflow destroyed the Mataian River bridge and flood water and mud filled Guangfu town",
-      "coordSource_en": "Wikipedia coordinates for Guangfu railway station"
+      "coordSource_en": "Wikipedia coordinates for Guangfu railway station",
+      "top": 24.1,
+      "kind": "disaster"
     },
     {
       "id": "wanlixi-2026",
@@ -125,7 +131,110 @@
       "event_en": "First spotted 21 June 2026",
       "source_en": "The Landslide Blog (AGU Eos): a large rockslide blocked the Wanli River and formed a barrier lake, monitored around the clock",
       "coordSource_en": "Location published by The Landslide Blog",
-      "note_en": "Comparing spring with summer–autumn (different seasons), seasonal greening of the forest offsets part of the change: net change is only 7.7 ha, just missed. Comparing the same season a year apart gives 15.5 ha. The weekly screening always compares the same season."
+      "note_en": "Comparing spring with summer–autumn (different seasons), seasonal greening of the forest offsets part of the change: net change is only 7.7 ha, just missed. Comparing the same season a year apart gives 15.5 ha. The weekly screening always compares the same season.",
+      "top": 7.8,
+      "kind": "disaster"
+    },
+    {
+      "id": "qiaotou-sp",
+      "kind": "construction",
+      "name": "橋頭科學園區開發",
+      "name_en": "Qiaotou Science Park construction",
+      "place": "高雄市橋頭區",
+      "place_en": "Qiaotou, Kaohsiung",
+      "event": "農地整地開發成科學園區",
+      "event_en": "Farmland cleared for a science park",
+      "lat": 22.765,
+      "lon": 120.325,
+      "before": [
+        "2021-07-01",
+        "2021-11-30"
+      ],
+      "after": [
+        "2025-07-01",
+        "2025-11-30"
+      ],
+      "haBare": 210.3,
+      "haLoss": 5.6,
+      "haGain": 38.4,
+      "top": 13.2,
+      "datesA": 4,
+      "datesB": 4,
+      "expected": "change",
+      "source": "南部科學園區橋頭園區，2021 年後整地開發",
+      "source_en": "Southern Taiwan Science Park, Qiaotou site, developed from 2021",
+      "sourceUrl": "",
+      "coordSource": "Earth Diff 精選地點（依園區位置標定）",
+      "coordSource_en": "Earth Diff featured place (set from the park location)",
+      "checked": "2026-12-08"
+    },
+    {
+      "id": "tsmc-baoshan",
+      "kind": "construction",
+      "name": "台積電寶山廠山坡整地",
+      "name_en": "TSMC Baoshan hillside clearing",
+      "place": "新竹縣寶山鄉",
+      "place_en": "Baoshan, Hsinchu",
+      "event": "山坡整地興建晶圓廠",
+      "event_en": "Hillside cleared for a chip fab",
+      "lat": 24.764,
+      "lon": 121.01,
+      "before": [
+        "2020-07-01",
+        "2020-11-30"
+      ],
+      "after": [
+        "2025-07-01",
+        "2025-11-30"
+      ],
+      "haBare": 96.9,
+      "haLoss": 4.1,
+      "haGain": 47.6,
+      "top": 13.7,
+      "datesA": 4,
+      "datesB": 4,
+      "expected": "change",
+      "source": "竹科寶山用地整地建廠（2 奈米廠）",
+      "source_en": "Hsinchu Science Park Baoshan site, cleared for a 2 nm fab",
+      "sourceUrl": "",
+      "coordSource": "Earth Diff 精選地點（依廠區位置標定）",
+      "coordSource_en": "Earth Diff featured place (set from the site location)",
+      "checked": "2026-12-08"
+    },
+    {
+      "id": "chiayi-sp",
+      "kind": "construction",
+      "name": "嘉義科學園區開發",
+      "name_en": "Chiayi Science Park construction",
+      "place": "嘉義縣太保市",
+      "place_en": "Taibao, Chiayi",
+      "event": "台積電先進封裝廠等園區開發",
+      "event_en": "Park development including a TSMC advanced packaging plant",
+      "lat": 23.465,
+      "lon": 120.31,
+      "before": [
+        "2022-07-01",
+        "2022-11-30"
+      ],
+      "after": [
+        "2025-07-01",
+        "2025-11-30"
+      ],
+      "haBare": 98.8,
+      "haLoss": 5.1,
+      "haGain": 112.6,
+      "top": 19.6,
+      "datesA": 4,
+      "datesB": 4,
+      "expected": "change",
+      "source": "嘉義科學園區 2022 年後整地開發",
+      "source_en": "Chiayi Science Park, developed from 2022",
+      "sourceUrl": "",
+      "coordSource": "Earth Diff 精選地點（依園區位置標定）",
+      "coordSource_en": "Earth Diff featured place (set from the park location)",
+      "checked": "2026-12-08",
+      "note": "整個 5 公里範圍的淨變化是 −8.7 公頃：周圍農地這幾年變得更綠，把園區的開發抵銷掉了。但最集中的 500 公尺範圍有 19.6 公頃，所以「單一範圍 ≥ 10 公頃」這條規則會抓到。",
+      "note_en": "Net change over the whole 5 km box is −8.7 ha: the farmland around it greened up and cancelled out the construction. But the most-changed 500 m cell has 19.6 ha, so the “one cell ≥ 10 ha” rule catches it."
     },
     {
       "id": "fuli-control",
@@ -156,7 +265,9 @@
       "place_en": "Fuli, Hualien",
       "event_en": "Same period, no known landslide",
       "source_en": "Checks that normal areas are not flagged",
-      "coordSource_en": "Township centre"
+      "coordSource_en": "Township centre",
+      "top": 0,
+      "kind": "control"
     },
     {
       "id": "jian-control",
@@ -187,7 +298,9 @@
       "place_en": "Ji’an, Hualien",
       "event_en": "Same period as the 0403 cases, no known landslide",
       "source_en": "Farmland on the plain, to check that seasonal crops are not flagged",
-      "coordSource_en": "Township centre"
+      "coordSource_en": "Township centre",
+      "top": 0,
+      "kind": "control"
     },
     {
       "id": "yuli-control",
@@ -218,7 +331,9 @@
       "place_en": "Yuli, Hualien",
       "event_en": "Same period as the Guangfu case, no known disaster",
       "source_en": "A township in the same rift valley, not affected by the flood",
-      "coordSource_en": "Township centre"
+      "coordSource_en": "Township centre",
+      "top": 0,
+      "kind": "control"
     },
     {
       "id": "ruisui-control",
@@ -249,8 +364,80 @@
       "place_en": "Ruisui, Hualien",
       "event_en": "Same period as the Wanlixi case, no known disaster",
       "source_en": "Farming township in the East Rift Valley",
-      "coordSource_en": "Township centre"
+      "coordSource_en": "Township centre",
+      "top": 0,
+      "kind": "control"
+    },
+    {
+      "id": "daan-control",
+      "kind": "control",
+      "name": "對照點：臺北市大安區",
+      "name_en": "Control: Da’an, Taipei",
+      "place": "臺北市大安區",
+      "place_en": "Da’an, Taipei",
+      "event": "成熟市區，沒有大型開發",
+      "event_en": "Built-up city district, no large development",
+      "lat": 25.01193,
+      "lon": 121.5388,
+      "before": [
+        "2021-07-01",
+        "2021-11-30"
+      ],
+      "after": [
+        "2025-07-01",
+        "2025-11-30"
+      ],
+      "haBare": 11.5,
+      "haLoss": 1.6,
+      "haGain": 8.7,
+      "top": 1.5,
+      "datesA": 4,
+      "datesB": 4,
+      "expected": "none",
+      "source": "都市區對照",
+      "source_en": "Urban control",
+      "sourceUrl": "",
+      "coordSource": "鄉鎮中心點",
+      "coordSource_en": "Township centre",
+      "checked": "2026-12-08"
+    },
+    {
+      "id": "renai-control",
+      "kind": "control",
+      "name": "對照點：南投縣仁愛鄉",
+      "name_en": "Control: Ren’ai, Nantou",
+      "place": "南投縣仁愛鄉",
+      "place_en": "Ren’ai, Nantou",
+      "event": "山區森林，沒有已知大型事件",
+      "event_en": "Mountain forest, no known major event",
+      "lat": 24.02156,
+      "lon": 121.13199,
+      "before": [
+        "2021-07-01",
+        "2021-11-30"
+      ],
+      "after": [
+        "2025-07-01",
+        "2025-11-30"
+      ],
+      "haBare": 24.5,
+      "haLoss": 1.7,
+      "haGain": 2.2,
+      "top": 2.3,
+      "datesA": 4,
+      "datesB": 4,
+      "expected": "none",
+      "source": "山區對照",
+      "source_en": "Mountain control",
+      "sourceUrl": "",
+      "coordSource": "鄉鎮中心點",
+      "coordSource_en": "Township centre",
+      "checked": "2026-12-08",
+      "note": "淨變化有 24 公頃，但分散成很多 2 公頃左右的小塊，可能是山區常見的自然小崩塌，我們無法確認。只看淨變化的舊規則會標示它；現在的規則要求變化要集中，所以不標示。",
+      "note_en": "Net change is 24 ha, but split into many small patches of about 2 ha, possibly the small natural landslides common in the mountains; we cannot confirm. The net-only rule would flag it; the current rule needs the change to be concentrated, so it does not."
     }
   ],
-  "rule": "新裸露地 + 植被減少 − 植被增加 ≥ 門檻"
+  "rule": "淨變化 ≥ 8 公頃且最集中的 500 公尺範圍 ≥ 3 公頃；或單一 500 公尺範圍 ≥ 10 公頃",
+  "spotMin": 3,
+  "spotBig": 10
 }

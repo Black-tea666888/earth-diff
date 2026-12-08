@@ -2372,6 +2372,7 @@ Promise.all([fetch('data/weekly.json', { cache: 'no-cache' }).then((r) => r.json
   const el = $('splashWeek');
   if (!el || !w.generated || !w.all?.length) return;
   const net = (a) => a.haBare + a.haLoss - (a.haGain || 0);
+  const isFlag = (a) => (a.flag !== undefined ? a.flag : net(a) >= (w.thresholdHa || 8));
   const top = w.all.filter((a) => a.haBare != null).sort((a, b) => net(b) - net(a)).slice(0, 3);
   let watched = [];
   try { watched = JSON.parse(localStorage.getItem('earth-diff-watch')) || []; } catch { /* storage blocked */ }
@@ -2382,7 +2383,7 @@ Promise.all([fetch('data/weekly.json', { cache: 'no-cache' }).then((r) => r.json
   const row = (a, lead, hot) => `<li><a href="town.html?c=${a.c}"><span class="sw-n">${lead}</span><span class="sw-t">${esc(a.k + a.n)}${evFor(a) ? `<small class="sw-ev">${t('可能相關', 'Possibly')}：${esc(t(evFor(a).title, evFor(a).title_en || evFor(a).title))}</small>` : ''}</span><span class="sw-v${hot ? '' : ' calm'}">${Math.round(Math.max(0, net(a)))} ${t('公頃', 'ha')}</span></a></li>`;
   el.innerHTML = `<div class="sw-head"><b>${t('本週變化最大', 'Most change this week')}</b><span>${t(`${w.generated.slice(0, 10)} 更新・淨變化（扣掉季節性農地）`, `Updated ${w.generated.slice(0, 10)} · net change, seasonal farmland removed`)}</span></div>`
     + `<ol>${top.map((a, i) => row(a, i + 1, true)).join('')}</ol>`
-    + (mine.length ? `<div class="sw-head sw-mine"><b>${t('我關注的地點', 'My places')}</b></div><ol>${mine.map((a) => row(a, net(a) >= thr ? '●' : '○', net(a) >= thr)).join('')}</ol>` : '')
+    + (mine.length ? `<div class="sw-head sw-mine"><b>${t('我關注的地點', 'My places')}</b></div><ol>${mine.map((a) => row(a, isFlag(a) ? '●' : '○', isFlag(a))).join('')}</ol>` : '')
     + `<a class="sw-more" href="weekly.html">${t('看完整本週變化榜', 'Full weekly ranking')}</a>`;
   el.hidden = false;
 }).catch(() => {});

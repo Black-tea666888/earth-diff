@@ -17,7 +17,7 @@ for (const day of idx.slice(-20)) {
   if (!w) continue;
   const rows = w.rows.map(([c, haBare, haLoss, haGain]) => ({ c, haBare, haLoss, haGain })).filter((r) => r.haBare != null);
   rows.sort((a, b) => net(b) - net(a));
-  const above = rows.filter((r) => net(r) >= 8).length;
+  const above = rows.filter((r) => net(r) >= 8).length; // weekly-history keeps no hotspots, so this counts net change only
   const top = rows.slice(0, 10).map((r, i) => `<li>${i + 1}. <a href="${SITE}town.html?c=${r.c}">${esc(names.get(String(r.c)) || r.c)}</a>：淨變化 ${net(r).toFixed(1)} 公頃</li>`).join('');
   entries.push({
     id: `${SITE}weekly.html#${day}`, updated: `${day}T12:00:00Z`, link: `${SITE}weekly.html`,

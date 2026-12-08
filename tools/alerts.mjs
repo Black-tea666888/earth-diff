@@ -14,6 +14,7 @@ const counties = process.argv[2] === 'all' ? [...new Set(towns.map((t) => t.k))]
 if (!counties.length && !process.env.ALERT_POINT) { console.error('usage: node tools/alerts.mjs 花蓮縣 南投縣'); process.exit(1); }
 // Flag a township when new bare ground + vegetation loss covers at least this many hectares.
 const THRESH_HA = Number(process.env.ALERT_HA || 8);
+const SPOT_MIN = 3, SPOT_BIG = 10; // ha in one 500 m cell
 const WINDOW_DAYS = 120;
 
 const day = (d) => d.toISOString().slice(0, 10);
@@ -80,8 +81,12 @@ for (const t of targets) {
     // A 120-day window cannot give three seasons, so require several clear dates on both sides instead.
     const enough = a.dates.length >= 2 && b.dates.length >= 2;
     const spots = hotspots(ch, grid);
-    all.push({ c: t.c, k: t.k, n: t.n, lat: t.lat, lon: t.lon, haBare: +haBare.toFixed(1), haLoss: +haLoss.toFixed(1), haGain: +(ch.areaHa[3] || 0).toFixed(1), datesA: a.dates.length, datesB: b.dates.length, ...(spots.length ? { spots } : {}) });
-    if (net >= THRESH_HA && enough) {
+    // Flag: large net change that is also concentrated somewhere (a 500 m cell with >= 3 ha), or one heavily changed cell (>= 10 ha).
+    // Scattered small patches alone do not flag. Thresholds set on the validation cases in data/validation.json.
+    const top = spots.length ? spots[0].ha : 0;
+    const flag = enough && ((net >= THRESH_HA && top >= SPOT_MIN) || top >= SPOT_BIG);
+    all.push({ c: t.c, k: t.k, n: t.n, lat: t.lat, lon: t.lon, haBare: +haBare.toFixed(1), haLoss: +haLoss.toFixed(1), haGain: +(ch.areaHa[3] || 0).toFixed(1), datesA: a.dates.length, datesB: b.dates.length, top, flag, ...(spots.length ? { spots } : {}) });
+    if (flag) {
       items.push({
         c: t.c, k: t.k, n: t.n, en: t.en, lat: t.lat, lon: t.lon,
         haBare: +haBare.toFixed(1), haLoss: +haLoss.toFixed(1), haGain: +haGain.toFixed(1), datesA: a.dates.length, datesB: b.dates.length,
@@ -96,10 +101,11 @@ const out = {
   generated: now.toISOString(),
   windowB: B, windowA: A,
   thresholdHa: THRESH_HA,
-  rule: '新裸露地 + 植被減少 − 植被增加 ≥ 門檻（扣掉季節性農地的來回變化）',
+  spotMinHa: SPOT_MIN, spotBigHa: SPOT_BIG,
+  rule: '淨變化（新裸露地 + 植被減少 − 植被增加）≥ 門檻，且最集中的 500 公尺範圍至少 3 公頃；或單一 500 公尺範圍淨變化 ≥ 10 公頃',
   counties,
   checked: targets.length, failed,
-  note: '衛星初篩結果，不是確認的災害。已用 4 個已知事件和 4 個對照點驗證（verify.html），案例仍少，整體準確度未知，請以現場查證及主管機關公告為準。',
+  note: '衛星初篩結果，不是確認的災害。已用已知事件、大型工程和對照點驗證（verify.html），案例仍少，整體準確度未知，請以現場查證及主管機關公告為準。',
   items,
   all,
 };

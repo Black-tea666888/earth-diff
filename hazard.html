@@ -192,9 +192,9 @@
   const thr = (weekly && weekly.thresholdHa) || 8;
   const rows = towns.filter((t) => byTown[t.k + t.n]).map((t) => {
     const s = byTown[t.k + t.n], w = wk.get(String(t.c));
-    return { t, s, bare: w ? w.haBare : null, loss: w ? w.haLoss : null, net: w ? w.haBare + w.haLoss - (w.haGain || 0) : null, longBare: t.s.h[0] };
+    return { t, s, bare: w ? w.haBare : null, loss: w ? w.haLoss : null, net: w ? w.haBare + w.haLoss - (w.haGain || 0) : null, flag: w ? w.flag : undefined, longBare: t.s.h[0] };
   }).sort((a, b) => (b.net ?? -1e9) - (a.net ?? -1e9));
-  const flagged = rows.filter((r) => r.net != null && r.net >= thr && (r.s.hi + r.s.mid) > 0);
+  const flagged = rows.filter((r) => r.net != null && (r.flag !== undefined ? r.flag : r.net >= thr) && (r.s.hi + r.s.mid) > 0);
   $('watchSum').innerHTML = weekly && weekly.generated
     ? T(`全台 ${rows.length} 個鄉鎮有土石流潛勢溪流。最近 120 天（${weekly.windowB.start} 到 ${weekly.windowB.end}）和一年前比，其中 <b>${flagged.length}</b> 個鄉鎮有中高風險溪流、淨變化（扣掉季節性農地）又超過 ${thr} 公頃。`,
         `${rows.length} townships have debris-flow streams. Comparing the last 120 days (${weekly.windowB.start} to ${weekly.windowB.end}) with a year earlier, <b>${flagged.length}</b> of them have medium or high-risk streams and net change (seasonal farmland removed) above ${thr} ha.`)
