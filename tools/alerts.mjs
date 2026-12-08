@@ -35,6 +35,24 @@ globalThis.fetch = async (url, opt) => {
   }
 };
 
+// Where inside the 5 km box the change is concentrated: split it into 500 m cells, score each by
+// net loss (bare + vegetation loss - vegetation gain, in ha) and return up to 3 cells of at least 1 ha,
+// each as the centre of its loss pixels. Lets people zoom straight to the spot instead of the whole box.
+function hotspots(ch, grid, cellM = 500) {
+  const per = Math.max(1, Math.round(cellM / grid.pixelM)), cw = Math.ceil(grid.w / per), chh = Math.ceil(grid.h / per);
+  const pxHa = (grid.pixelM * grid.pixelM) / 10000;
+  const cells = Array.from({ length: cw * chh }, () => ({ net: 0, loss: 0, sx: 0, sy: 0 }));
+  for (let r = 0; r < grid.h; r++) for (let c = 0; c < grid.w; c++) {
+    const k = ch.cls[r * grid.w + c]; if (!k) continue;
+    const cell = cells[Math.floor(r / per) * cw + Math.floor(c / per)];
+    if (k === 1 || k === 2) { cell.net += pxHa; cell.loss++; cell.sx += c; cell.sy += r; } else if (k === 3) cell.net -= pxHa;
+  }
+  return cells.map((x, i) => ({ ...x, i })).filter((x) => x.net >= 1 && x.loss).sort((a, b) => b.net - a.net).slice(0, 3).map((x) => {
+    const cx = x.sx / x.loss + 0.5, cy = x.sy / x.loss + 0.5;
+    return { lat: +(grid.north - (cy / grid.h) * (grid.north - grid.south)).toFixed(5), lon: +(grid.west + (cx / grid.w) * (grid.east - grid.west)).toFixed(5), ha: +x.net.toFixed(1) };
+  });
+}
+
 async function composite(grid, w) {
   const items = await core.searchScenes(grid, w.start, w.end);
   return items.length ? core.buildComposite(items, grid) : null;
@@ -61,11 +79,13 @@ for (const t of targets) {
     console.log(`${t.k}${t.n} bare ${haBare.toFixed(1)} ha, loss ${haLoss.toFixed(1)} ha`);
     // A 120-day window cannot give three seasons, so require several clear dates on both sides instead.
     const enough = a.dates.length >= 2 && b.dates.length >= 2;
-    all.push({ c: t.c, k: t.k, n: t.n, lat: t.lat, lon: t.lon, haBare: +haBare.toFixed(1), haLoss: +haLoss.toFixed(1), haGain: +(ch.areaHa[3] || 0).toFixed(1), datesA: a.dates.length, datesB: b.dates.length });
+    const spots = hotspots(ch, grid);
+    all.push({ c: t.c, k: t.k, n: t.n, lat: t.lat, lon: t.lon, haBare: +haBare.toFixed(1), haLoss: +haLoss.toFixed(1), haGain: +(ch.areaHa[3] || 0).toFixed(1), datesA: a.dates.length, datesB: b.dates.length, ...(spots.length ? { spots } : {}) });
     if (net >= THRESH_HA && enough) {
       items.push({
         c: t.c, k: t.k, n: t.n, en: t.en, lat: t.lat, lon: t.lon,
         haBare: +haBare.toFixed(1), haLoss: +haLoss.toFixed(1), haGain: +haGain.toFixed(1), datesA: a.dates.length, datesB: b.dates.length,
+        ...(spots.length ? { spots } : {}),
       });
     }
   } catch (e) { failed++; console.log(`${t.k}${t.n} FAILED ${e.message}`); }

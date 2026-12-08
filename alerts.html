@@ -33,6 +33,8 @@
   .item h3 { margin: 0 0 4px; font-size: 17px; }
   .item .nums { font-size: 14px; color: var(--ink-2); }
   .item .nums b { color: var(--ink); }
+  .item .spots { font-size: 14px; margin-top: 6px; }
+  .item .spots a { margin-right: 8px; }
   .item .acts { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; font-size: 14px; }
   .leaflet-popup-content { font: 14px/1.5 var(--sans); }
 </style>
@@ -46,7 +48,7 @@
   </div>
   <div class="stats" id="stats"></div>
   <div id="map" role="region" aria-label="初篩結果地圖" data-en-aria="Map of screening results"></div>
-  <div class="legend"><span><i style="background:#dc2626"></i><span data-en="Above threshold">超過門檻</span></span><span><i style="background:#8a96a3"></i><span data-en="Checked, below">已檢查、未超過</span></span><span data-en="Bigger circle, larger change">圓越大，變化面積越大</span></div>
+  <div class="legend"><span><i style="background:#dc2626"></i><span data-en="Above threshold">超過門檻</span></span><span><i style="background:#8a96a3"></i><span data-en="Checked, below">已檢查、未超過</span></span><span data-en="Bigger circle, larger change">圓越大，變化面積越大</span><span><i style="background:#f59e0b"></i><span data-en="Hotspot">變化最集中處</span></span></div>
   <p class="note" style="margin-top:10px" data-en-html="Want new results? &lt;a href=&quot;data/feed.xml&quot;&gt;Subscribe by RSS&lt;/a&gt; and each update appears in your reader.">想收到新的初篩結果？<a href="data/feed.xml">訂閱 RSS</a>，每次更新都會出現在你的閱讀器裡。</p>
   <h2 id="listHead" data-en="Flagged townships">標示的鄉鎮</h2>
   <p class="note" id="meta" data-en="Loading…">讀取中…</p>
@@ -72,6 +74,8 @@
     d.items = (d.items || []).map(fill); d.all = (d.all || []).map(fill);
     if (!d.generated) { $('meta').textContent = T('尚未執行第一次篩選。', 'The first screening has not run yet.'); return; }
     const range = (it) => `index.html#${it.lat.toFixed(4)},${it.lon.toFixed(4)},5,range,${d.windowA.start},${d.windowA.end},${d.windowB.start},${d.windowB.end}`;
+    const spotLink = (s) => `index.html#${s.lat.toFixed(5)},${s.lon.toFixed(5)},2,range,${d.windowA.start},${d.windowA.end},${d.windowB.start},${d.windowB.end}`;
+    const spotsLine = (it) => (it.spots && it.spots.length ? `<div class="spots">${T('變化最集中的地方：', 'Where the change is concentrated: ')}${it.spots.map((s, i) => `<a href="${spotLink(s)}">${'①②③'[i]} ${s.ha} ${T('公頃', 'ha')}</a>`).join(' ')}</div>` : '');
     const hazard = (it) => `hazard.html?lat=${it.lat}&lon=${it.lon}&name=${encodeURIComponent(it.k + it.n)}`;
     const all = (d.all && d.all.length ? d.all : d.items).filter((a) => a.haBare != null && a.lat != null);
     const flagged = new Set(d.items.map((i) => String(i.c)));
@@ -84,12 +88,18 @@
         .bindPopup(`<b>${esc(nm(a))}</b>${hot ? T('（超過門檻）', ' (flagged)') : ''}<br>${T(`新裸露地 ${a.haBare}・植被減少 ${a.haLoss} 公頃`, `New bare ${a.haBare} · veg. loss ${a.haLoss} ha`)}<br><a href="town.html?c=${a.c}">${T('鄉鎮報告', 'Report')}</a>・<a href="${range(a)}">${T('看這段變化', 'This period')}</a>`)
         .addTo(map);
     });
+    // Hotspots of flagged townships: small numbered markers at the exact spots.
+    d.items.forEach((it) => (it.spots || []).forEach((s, i) => {
+      L.circleMarker([s.lat, s.lon], { radius: 6, color: '#fff', weight: 2, fillColor: '#f59e0b', fillOpacity: 1 })
+        .bindPopup(`<b>${esc(nm(it))}</b> ${'①②③'[i]}<br>${T(`淨變化 ${s.ha} 公頃（500 公尺範圍）`, `Net ${s.ha} ha (500 m cell)`)}<br><a href="${spotLink(s)}">${T('看這個位置的前後影像', 'Before and after here')}</a>`).addTo(map);
+    }));
     if (all.length) map.fitBounds(L.latLngBounds(all.map((a) => [a.lat, a.lon])).pad(0.15));
     $('listHead').textContent = d.items.length ? T(`標示的鄉鎮（${d.items.length}）`, `Flagged townships (${d.items.length})`) : T('標示的鄉鎮', 'Flagged townships');
     $('list').innerHTML = d.items.length ? d.items.slice().sort((a, b) => (b.haBare + b.haLoss - (b.haGain || 0)) - (a.haBare + a.haLoss - (a.haGain || 0))).map((it) => `<li class="item">
       <h3>${esc(nm(it))}</h3>
       <div class="nums">${T(`淨變化 <b>${(it.haBare + it.haLoss - (it.haGain || 0)).toFixed(1)}</b> 公頃（新裸露地 ${it.haBare}・植被減少 ${it.haLoss}・植被增加 ${it.haGain ?? '–'}）`, `Net change <b>${(it.haBare + it.haLoss - (it.haGain || 0)).toFixed(1)}</b> ha (bare ${it.haBare} · loss ${it.haLoss} · gain ${it.haGain ?? '–'})`)}${it.datesA ? T(`・影像 ${it.datesA} / ${it.datesB} 張`, ` · ${it.datesA} / ${it.datesB} images`) : ''}</div>
       ${EDEvents.line(EDEvents.match(events, it.k, it.n, d.windowA.start, d.windowB.end))}
+      ${spotsLine(it)}
       <div class="acts"><a href="${range(it)}">${T('看這段變化', 'This period')}</a><a href="town.html?c=${it.c}">${T('鄉鎮報告', 'Report')}</a><a href="${hazard(it)}">${T('附近土石流潛勢溪流', 'Debris-flow streams nearby')}</a></div></li>`).join('')
       : `<li class="card">${T('本次沒有超過門檻的地區。', 'Nothing above the threshold this time.')}</li>`;
   }).catch(() => { $('meta').textContent = T('無法讀取清單。', 'Could not load the list.'); });

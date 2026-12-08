@@ -181,6 +181,7 @@
     <div class="mets">${METRICS.map(metCard).join('')}</div>
     <p class="note" style="margin-top:10px"><a href="rank.html?k=${encodeURIComponent(tw.k)}">${T(`看${esc(tw.k)}所有鄉鎮的排行`, `All townships in ${esc(cty(tw.k))}`)}</a>・<a href="rank.html?m=built">${T('全台新開發排行', 'Taiwan new-development ranking')}</a></p>
     <h2 id="sec-hist">${T('每週衛星篩選紀錄', 'Weekly screening history')}</h2>
+    ${wk && wk.spots && weekly.windowA ? `<p class="note" style="margin:0 0 8px">${T('本週變化最集中的地方（500 公尺範圍）：', 'This week, the change is concentrated at (500 m cells): ')}${wk.spots.map((s, i) => `<a href="index.html#${s.lat.toFixed(5)},${s.lon.toFixed(5)},2,range,${weekly.windowA.start},${weekly.windowA.end},${weekly.windowB.start},${weekly.windowB.end}">${'①②③'[i]} ${s.ha} ${T('公頃', 'ha')}</a>`).join('　')}</p>` : ''}
     <div class="card" id="hist"><p class="note" style="margin:0">${T('讀取中…', 'Loading…')}</p></div>
     <h2 id="sec-cmp">${T('和其他鄉鎮比較', 'Compare with another township')}</h2>
     <form class="cmp" id="cmpForm"><input id="cmpIn" placeholder="${T('輸入另一個鄉鎮', 'Type another township')}" value="${vs ? esc(label(vs)) : ''}"><button class="btn">${T('比較', 'Compare')}</button></form>

@@ -85,6 +85,8 @@
     return ` <span class="dl ${x > 0 ? 'up' : 'down'}">${x > 0 ? '▲' : '▼'} ${Math.abs(x).toFixed(1)}${T('（比上週）', ' vs last week')}</span>`;
   };
   // Map link that recomputes the same two windows the weekly screening compared.
+  // A 2 km view of the spot inside the township where the change is concentrated.
+  const spotLink = (r, s) => `index.html#${s.lat.toFixed(5)},${s.lon.toFixed(5)},2,range,${d.windowA.start},${d.windowA.end},${d.windowB.start},${d.windowB.end}`;
   const link = (r) => d && d.windowA && d.windowB
     ? `index.html#${r.lat.toFixed(4)},${r.lon.toFixed(4)},5,range,${d.windowA.start},${d.windowA.end},${d.windowB.start},${d.windowB.end}`
     : `index.html#${r.lat.toFixed(4)},${r.lon.toFixed(4)},5,year,2018,2025`;
@@ -107,7 +109,7 @@
     l.slice().reverse().forEach((r) => {
       const v = Math.max(0, score(r)), f = Math.sqrt(v / top);
       L.circleMarker([r.lat, r.lon], { radius: 3 + f * 16, color: col, weight: r.c === sel ? 3 : 1, fillColor: col, fillOpacity: 0.15 + f * 0.6 })
-        .bindPopup(`<b>${esc(nm(r))}</b>${T(`（第 ${r._rank} 名）`, ` (#${r._rank})`)}<br>${mode === 'gain' ? T(`植被增加 ${r.haGain} 公頃`, `Vegetation gain ${r.haGain} ha`) : T(`淨變化 ${score(r).toFixed(1)}・新裸露地 ${r.haBare}・植被減少 ${r.haLoss}・植被增加 ${r.haGain} 公頃`, `Net ${score(r).toFixed(1)} · bare ${r.haBare} · loss ${r.haLoss} · gain ${r.haGain} ha`)}<br><a href="town.html?c=${r.c}">${T('鄉鎮報告', 'Report')}</a>・<a href="${link(r)}">${T('看這段變化', 'This period')}</a>`)
+        .bindPopup(`<b>${esc(nm(r))}</b>${T(`（第 ${r._rank} 名）`, ` (#${r._rank})`)}<br>${mode === 'gain' ? T(`植被增加 ${r.haGain} 公頃`, `Vegetation gain ${r.haGain} ha`) : T(`淨變化 ${score(r).toFixed(1)}・新裸露地 ${r.haBare}・植被減少 ${r.haLoss}・植被增加 ${r.haGain} 公頃`, `Net ${score(r).toFixed(1)} · bare ${r.haBare} · loss ${r.haLoss} · gain ${r.haGain} ha`)}<br><a href="town.html?c=${r.c}">${T('鄉鎮報告', 'Report')}</a>・<a href="${link(r)}">${T('看這段變化', 'This period')}</a>${r.spots && mode !== 'gain' ? `・<a href="${spotLink(r, r.spots[0])}">${T('最集中處', 'Hotspot')}</a>` : ''}`)
         .on('click', () => { sel = r.c; const el = document.querySelector(`li[data-c="${r.c}"]`); document.querySelectorAll('li.sel').forEach((x) => x.classList.remove('sel')); if (el) el.classList.add('sel'); })
         .addTo(dots);
     });
@@ -122,7 +124,7 @@
         <div class="name"><b>${esc(nm(r))}</b>
           <div class="nums">${mode === 'gain' ? T(`植被增加 ${r.haGain} 公頃`, `Vegetation gain ${r.haGain} ha`) : mode === 'net' ? T(`淨變化 <b>${score(r).toFixed(1)}</b> 公頃（裸露 ${r.haBare}＋減少 ${r.haLoss}−增加 ${r.haGain}）`, `Net <b>${score(r).toFixed(1)}</b> ha (bare ${r.haBare} + loss ${r.haLoss} − gain ${r.haGain})`) : T(`新裸露地 ${r.haBare} 公頃｜植被減少 ${r.haLoss} 公頃`, `New bare ${r.haBare} ha | veg. loss ${r.haLoss} ha`)}${delta(r)}</div>${d && d.windowA ? EDEvents.line(EDEvents.match(events, r.k, r.n, d.windowA.start, d.windowB.end)) : ''}
           <div class="bar ${mode === 'gain' ? 'gain' : ''}"><i style="width:${(v / top * 100).toFixed(1)}%"></i></div></div>
-        <span class="acts"><a class="go" href="town.html?c=${r.c}">${T('報告', 'Report')}</a><a class="go" href="${link(r)}">${T('看這段變化', 'This period')}</a></span></li>`;
+        <span class="acts"><a class="go" href="town.html?c=${r.c}">${T('報告', 'Report')}</a><a class="go" href="${link(r)}">${T('看這段變化', 'This period')}</a>${r.spots && mode !== 'gain' ? `<a class="go" href="${spotLink(r, r.spots[0])}" title="${T(`變化最集中的 500 公尺範圍，淨變化 ${r.spots[0].ha} 公頃`, `500 m cell with the most change: net ${r.spots[0].ha} ha`)}">${T('最集中處', 'Hotspot')}</a>` : ''}</span></li>`;
     }).join('') : `<p class="empty">${T('找不到符合的鄉鎮。', 'No matching township.')}</p>`;
     $('more').hidden = l.length <= shown;
   }
