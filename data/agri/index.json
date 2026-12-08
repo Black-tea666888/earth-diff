@@ -1,5 +1,20 @@
 [
  {
+  "id": "qiangpi-2026",
+  "name": "薔琵颱風",
+  "name_en": "Typhoon Qiangpi",
+  "start": "2026-10-21",
+  "end": "2026-10-23",
+  "region": [
+   "宜蘭縣"
+  ],
+  "towns": 12,
+  "damagedHa": 3316.9,
+  "damagedPct": 52.7,
+  "baseDamagedPct": 65,
+  "generated": "2026-12-08T08:03:31.327Z"
+ },
+ {
   "id": "danas-2025",
   "name": "丹娜絲颱風",
   "name_en": "Typhoon Danas",
