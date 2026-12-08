@@ -84,6 +84,7 @@ function info() {
     [fmt(t.cropAssessedHa), T('判讀的農地（公頃）', 'Farmland assessed (ha)')],
     [fmt(t.damagedHa), T('受損（公頃，輕中重度）', 'Damaged (ha, all levels)')],
     [t.damagedPct == null ? '–' : fmt(t.damagedPct, 1) + '%', T('受損比例', 'Share damaged')],
+    ...(t.baseDamagedPct != null ? [[`${fmt(t.baseDamagedPct, 1)}%`, T('去年同期比例（季節性）', 'Same dates last year (seasonal)')], [`${t.damagedPct - t.baseDamagedPct > 0 ? '+' : ''}${fmt(t.damagedPct - t.baseDamagedPct, 1)}`, T('高於去年（百分點）', 'Above last year (pts)')]] : []),
     [fmt(t.levelHa[3]), T('重度受損（公頃）', 'Severe (ha)')],
     [fmt(t.cropNoDataHa), T('雲遮無法判讀（公頃）', 'Hidden by cloud (ha)')],
   ].map(([v, l]) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join('');
@@ -99,6 +100,8 @@ const COLS = [
   ['damagedHa', () => T('受損合計', 'Damaged'), (s) => fmt(s.damagedHa)],
   ['damagedPct', () => T('受損比例', 'Share'), (s) => (s.damagedPct == null ? '–' : `${fmt(s.damagedPct, 1)}%`)],
   ['bar', () => '', (s) => bar(s)],
+  ['basePct', () => T('去年同期', 'Same dates last year'), (s, t) => (t.base?.damagedPct == null ? '–' : `${fmt(t.base.damagedPct, 1)}%`)],
+  ['excess', () => T('高於去年', 'Above last year'), (s, t) => { const x = excess(t); return x == null ? '–' : `<b style="color:${x >= 10 ? '#dc2626' : 'inherit'}">${x > 0 ? '+' : ''}${fmt(x, 1)}</b>`; }],
   ['otherDamagedPct', () => T('非農地植被中重度', 'Non-farm veg. mod+sev'), (s) => (s.otherDamagedPct == null ? '–' : `${fmt(s.otherDamagedPct, 1)}%`)],
   ['cropNoDataHa', () => T('雲遮', 'Cloud'), (s) => fmt(s.cropNoDataHa)],
 ];
@@ -106,12 +109,13 @@ function bar(s) {
   if (!s.cropAssessedHa) return '';
   return `<span class="bar">${[1, 2, 3].map((k) => `<i style="width:${(100 * s.levelHa[k]) / s.cropAssessedHa}%;background:rgb(${agri.LEVELS[k].color})"></i>`).join('')}</span>`;
 }
-const sortVal = (t) => (sortKey === 'town' ? 0 : sortKey.startsWith('l') && sortKey.length === 2 ? t.stats.levelHa[+sortKey[1]] : t.stats[sortKey] ?? -1);
+const excess = (t) => (t.base?.damagedPct == null || t.stats.damagedPct == null ? null : +(t.stats.damagedPct - t.base.damagedPct).toFixed(1));
+const sortVal = (t) => (sortKey === 'town' ? 0 : sortKey === 'excess' ? excess(t) ?? -999 : sortKey === 'basePct' ? t.base?.damagedPct ?? -1 : sortKey.startsWith('l') && sortKey.length === 2 ? t.stats.levelHa[+sortKey[1]] : t.stats[sortKey] ?? -1);
 function table() {
   if (!ev) { $('tbl').innerHTML = ''; return; }
   const rows = ev.towns.slice().sort((a, b) => (sortKey === 'town' ? a.c - b.c : sortVal(b) - sortVal(a)));
-  $('tbl').innerHTML = `<thead><tr>${COLS.map(([k, h]) => `<th data-k="${k}" scope="col">${h()}${k === sortKey ? ' ▾' : ''}</th>`).join('')}</tr></thead><tbody>${rows.map((t) => `<tr data-c="${t.c}" class="${t.c === selected ? 'sel' : ''}"><td><a tabindex="0">${esc(tname(t))}</a></td>${COLS.slice(1).map(([, , f]) => `<td>${f(t.stats)}</td>`).join('')}</tr>`).join('')}</tbody>`;
-  $('tnote').textContent = T(`單位：公頃。受損比例 = 輕中重度合計 ÷ 已判讀農地。「非農地植被」是同一鄉鎮內農地以外的植被，用來對照：兩者都高，可能是整片風災或雲影；只有農地高，較可能是農損（也可能是收割）。`, `Hectares. Share = light + moderate + severe ÷ farmland assessed. "Non-farm vegetation" is the rest of the township's vegetation, for comparison: both high suggests a regional effect or haze; only farmland high points to crop damage (or harvest).`);
+  $('tbl').innerHTML = `<thead><tr>${COLS.map(([k, h]) => `<th data-k="${k}" scope="col">${h()}${k === sortKey ? ' ▾' : ''}</th>`).join('')}</tr></thead><tbody>${rows.map((t) => `<tr data-c="${t.c}" class="${t.c === selected ? 'sel' : ''}"><td><a tabindex="0">${esc(tname(t))}</a></td>${COLS.slice(1).map(([, , f]) => `<td>${f(t.stats, t)}</td>`).join('')}</tr>`).join('')}</tbody>`;
+  $('tnote').textContent = T(`單位：公頃。受損比例 = 輕中重度合計 ÷ 已判讀農地。「去年同期」是同樣日期、前一年沒有颱風時的比例，代表收割、翻耕等季節性下降；「高於去年」是兩者差距（百分點），較能反映事件造成的部分。「非農地植被」是鄉鎮內農地以外的植被，用來對照。`, `Hectares. Share = light + moderate + severe ÷ farmland assessed. "Same dates last year" is the share for the same dates a year earlier without the event: seasonal drops from harvest and ploughing. "Above last year" is the gap in percentage points, closer to what the event caused. "Non-farm vegetation" is the rest of the township's vegetation, for comparison.`);
 }
 $('tbl').addEventListener('click', (e) => {
   const th = e.target.closest('th');
@@ -142,7 +146,8 @@ function townPopup(t) {
     <tr><td>${T('農地', 'Farmland')}</td><td>${fmt(s.cropHa)} ${T('公頃', 'ha')}</td></tr>
     <tr><td>${T('已判讀', 'Assessed')}</td><td>${fmt(s.cropAssessedHa)} ${T('公頃', 'ha')}</td></tr>
     ${[1, 2, 3].map((k) => `<tr><td><i style="display:inline-block;width:10px;height:10px;background:rgb(${agri.LEVELS[k].color})"></i> ${T(agri.LEVELS[k].zh, agri.LEVELS[k].en)}</td><td>${fmt(s.levelHa[k])} ${T('公頃', 'ha')}</td></tr>`).join('')}
-    <tr><td><b>${T('受損比例', 'Share damaged')}</b></td><td><b>${s.damagedPct == null ? '–' : fmt(s.damagedPct, 1) + '%'}</b></td></tr></table>`;
+    <tr><td><b>${T('受損比例', 'Share damaged')}</b></td><td><b>${s.damagedPct == null ? '–' : fmt(s.damagedPct, 1) + '%'}</b></td></tr>
+    ${t.base ? `<tr><td>${T('去年同期', 'Same dates last year')}</td><td>${t.base.damagedPct == null ? '–' : fmt(t.base.damagedPct, 1) + '%'}</td></tr><tr><td>${T('高於去年', 'Above last year')}</td><td>${excess(t) == null ? '–' : (excess(t) > 0 ? '+' : '') + fmt(excess(t), 1) + ' ' + T('百分點', 'pts')}</td></tr>` : ''}</table>`;
 }
 map.on('click', async (e) => {
   if (!ev) return;
@@ -184,9 +189,9 @@ function inside(t, x, y) {
 const csvCell = (v) => (/[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v);
 $('csv').addEventListener('click', () => {
   if (!ev) return;
-  const head = [T('縣市', 'County'), T('鄉鎮', 'Township'), T('代碼', 'Code'), T('農地公頃', 'Farmland ha'), T('已判讀公頃', 'Assessed ha'), T('未受損公頃', 'No damage ha'), T('輕度公頃', 'Light ha'), T('中度公頃', 'Moderate ha'), T('重度公頃', 'Severe ha'), T('受損合計公頃', 'Damaged ha'), T('受損比例%', 'Damaged %'), T('中重度比例%', 'Moderate+severe %'), T('雲遮公頃', 'Cloud ha'), T('災前無植生公頃', 'Bare before ha'), T('農地過少未分析公頃', 'Not analysed ha'), T('非農地植被中重度%', 'Non-farm veg mod+sev %'), T('災前影像', 'Before scenes'), T('災後影像', 'After scenes')];
+  const head = [T('縣市', 'County'), T('鄉鎮', 'Township'), T('代碼', 'Code'), T('農地公頃', 'Farmland ha'), T('已判讀公頃', 'Assessed ha'), T('未受損公頃', 'No damage ha'), T('輕度公頃', 'Light ha'), T('中度公頃', 'Moderate ha'), T('重度公頃', 'Severe ha'), T('受損合計公頃', 'Damaged ha'), T('受損比例%', 'Damaged %'), T('中重度比例%', 'Moderate+severe %'), T('雲遮公頃', 'Cloud ha'), T('災前無植生公頃', 'Bare before ha'), T('農地過少未分析公頃', 'Not analysed ha'), T('非農地植被中重度%', 'Non-farm veg mod+sev %'), T('去年同期受損比例%', 'Same dates last year %'), T('高於去年百分點', 'Above last year pts'), T('災前影像', 'Before scenes'), T('災後影像', 'After scenes')];
   const uniq = (t, k) => [...new Set(t.boxes.filter((b) => b[k]).map((b) => `${b[k].date}(${b[k].cloud}%)`))].join(' ');
-  const lines = ev.towns.map((t) => { const s = t.stats; return [t.k, EN ? t.en || t.n : t.n, t.c, s.cropHa, s.cropAssessedHa, ...s.levelHa, s.damagedHa, s.damagedPct ?? '', s.severePct ?? '', s.cropNoDataHa, s.cropNotVegHa, s.skippedCropHa, s.otherDamagedPct ?? '', uniq(t, 'pre'), uniq(t, 'post')]; });
+  const lines = ev.towns.map((t) => { const s = t.stats; return [t.k, EN ? t.en || t.n : t.n, t.c, s.cropHa, s.cropAssessedHa, ...s.levelHa, s.damagedHa, s.damagedPct ?? '', s.severePct ?? '', s.cropNoDataHa, s.cropNotVegHa, s.skippedCropHa, s.otherDamagedPct ?? '', t.base?.damagedPct ?? '', excess(t) ?? '', uniq(t, 'pre'), uniq(t, 'post')]; });
   const meta = [`# ${ev.name} ${ev.start}–${ev.end}`, `# ${T('Earth Diff 衛星初篩，非官方災損查報；方法與限制', 'Earth Diff satellite screening, not an official survey; method and limits')}: https://black-tea666888.github.io/earth-diff/agri-about.html`, `# ${T('門檻', 'thresholds')} ${cfg.thresholds.join(' ')}; minPreNdvi ${cfg.minPreNdvi}; maxCloud ${cfg.maxCloud}%`];
   const csv = '﻿' + [...meta, head.join(','), ...lines.map((l) => l.map(csvCell).join(','))].join('\r\n');
   download(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `earth-diff-agri-${ev.id}.csv`);

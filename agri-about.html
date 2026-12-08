@@ -42,12 +42,13 @@
     <li data-en="Pixels flagged as cloud, cloud shadow, saturated or no data by the Sentinel-2 scene classification, and very dark shadow pixels, are not compared (counted as hidden by cloud).">Sentinel-2 場景分類標為雲、雲影、飽和或無資料的像素，以及很暗的陰影像素，不做比較（計入雲遮）。</li>
     <li data-en="NDVI = (NIR − red) ÷ (NIR + red). Farmland with NDVI below 0.3 before the event (fallow, just harvested, flooded) is not graded.">NDVI =（近紅外 − 紅光）÷（近紅外 + 紅光）。災前 NDVI 低於 0.3 的農地（休耕、剛收割、淹水）不分級。</li>
     <li data-en="Levels from the NDVI change (after − before): ≥ −0.1 none, −0.1 to −0.2 light, −0.2 to −0.35 moderate, below −0.35 severe. Thresholds are in data/agri-config.json.">依 NDVI 差值（災後 − 災前）分四級：≥ −0.1 未受損、−0.1 至 −0.2 輕度、−0.2 至 −0.35 中度、< −0.35 重度。門檻在 data/agri-config.json。</li>
+    <li data-en="Seasonal baseline: the same calendar dates one year earlier are run the same way. Their share is the normal drop from harvest and ploughing; the gap between the event year and that baseline is closer to what the event caused. It is only a guide: planting dates shift from year to year.">季節對照：用前一年同樣日期、同樣方法再算一次，那個比例代表收割、翻耕等平常的下降；事件當年高出的部分較能反映事件造成的影響。這只是參考，每年種植時間會不同。</li>
     <li data-en="Table: every 10 m pixel counts 0.01 ha. The map and table come from the same pixels; the run stops if the four levels do not add up to the area assessed. The map image is shown at 20 m, and a tap shows the 100 m cell average.">統計表：每個 10 公尺像素算 0.01 公頃。地圖與表格出自同一批像素，四級面積加總不等於判讀面積時程式會停止。地圖圖層以 20 公尺顯示，點擊顯示 100 公尺平均值。</li>
   </ol>
 
   <h2 data-en="Limitations">限制</h2>
   <ul>
-    <li data-en="Harvest, ploughing, burning straw and replanting lower NDVI just like damage. July and November are rice harvest months in much of Taiwan.">收割、翻耕、燒稻草、重新插秧都會讓 NDVI 下降，看起來和受損一樣。7 月與 11 月是台灣許多地區的稻作收割期。</li>
+    <li data-en="Harvest, ploughing, burning straw and replanting lower NDVI just like damage. July and November are rice harvest months in much of Taiwan, so read "above last year", not just the share damaged.">收割、翻耕、燒稻草、重新插秧都會讓 NDVI 下降，看起來和受損一樣。7 月與 11 月是台灣許多地區的稻作收割期，所以要看「高於去年」而不只是受損比例。</li>
     <li data-en="Wind damage that leaves plants standing (bruised fruit, fruit drop, broken branches under the canopy) barely changes NDVI from space. Fruit losses can be large while the map shows little.">植株還站著的風害（果實擦傷、落果、樹冠下斷枝）從衛星幾乎看不出 NDVI 變化；果樹損失可能很大，地圖卻不明顯。</li>
     <li data-en="Greenhouses and net houses are seen as their roofs, not the crops inside.">溫室、網室看到的是屋頂，看不到裡面的作物。</li>
     <li data-en="Cloud is common right after typhoons. Hidden fields are reported separately and not counted as damaged or undamaged.">颱風過後常常多雲。被遮住的農地另外列出，不算受損也不算未受損。</li>

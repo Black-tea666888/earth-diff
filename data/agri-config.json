@@ -6,5 +6,6 @@
   "thresholds": [-0.1, -0.2, -0.35],
   "boxKm": 5,
   "minCropHa": 25,
-  "cropClasses": [40]
+  "cropClasses": [40],
+  "baseline": true
 }

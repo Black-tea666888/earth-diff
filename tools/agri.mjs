@@ -57,7 +57,15 @@ for (const t of targets) {
     const { W, H, layers, cells } = r.mosaic;
     for (const k of Object.keys(layers)) await png(layers[k], W, H, path.join(outDir, `${t.c}-${k}.png`));
     fs.writeFileSync(path.join(outDir, `${t.c}.json`), JSON.stringify(agri.packCells(cells)));
-    rows.push({ c: t.c, k: t.k, n: t.n, en: t.en, lat: t.lat, lon: t.lon, bounds: r.lat.bounds.map((v) => +v.toFixed(6)), nx: r.lat.nx, ny: r.lat.ny, wc: r.wc, stats: s, boxes: r.boxes });
+    // Same calendar dates one year earlier, with no event: how much NDVI drop is normal for the season
+    // (harvest, ploughing). The gap between the two is the part more likely caused by the event.
+    let base = null;
+    if (cfg.baseline !== false) {
+      const back = (d) => `${+d.slice(0, 4) - 1}${d.slice(4)}`;
+      try { base = (await agri.analyzeTown(t, geom, { start: back(ev.start), end: back(ev.end) }, cfg, { parallel: 3 })).stats; } catch (e) { console.log(`  baseline failed ${e.message}`); }
+      if (base) console.log(`  same dates a year earlier: ${base.damagedPct}%`);
+    }
+    rows.push({ c: t.c, k: t.k, n: t.n, en: t.en, lat: t.lat, lon: t.lon, bounds: r.lat.bounds.map((v) => +v.toFixed(6)), nx: r.lat.nx, ny: r.lat.ny, wc: r.wc, stats: s, ...(base ? { base } : {}), boxes: r.boxes });
     console.log(`${t.k}${t.n} crop ${s.cropAssessedHa} ha assessed, damaged ${s.damagedHa} ha (${s.damagedPct}%) ${Math.round((Date.now() - t0) / 1000)} s`);
   } catch (e) { console.log(`${t.k}${t.n} FAILED ${e.message}`); }
 }
@@ -68,11 +76,16 @@ const totals = {
   levelHa: [0, 1, 2, 3].map((k) => sumOf((s) => s.levelHa[k])), cropNoDataHa: sumOf((s) => s.cropNoDataHa), skippedCropHa: sumOf((s) => s.skippedCropHa),
 };
 totals.damagedPct = totals.cropAssessedHa ? +((100 * totals.damagedHa) / totals.cropAssessedHa).toFixed(1) : null;
+const bRows = rows.filter((r) => r.base?.cropAssessedHa);
+if (bRows.length) {
+  const a = bRows.reduce((x, r) => x + r.base.cropAssessedHa, 0), dmg = bRows.reduce((x, r) => x + r.base.damagedHa, 0);
+  totals.baseDamagedPct = +((100 * dmg) / a).toFixed(1);
+}
 const out = { ...ev, config: cfg, generated: new Date().toISOString(), towns: rows, totals };
 fs.writeFileSync(path.join(root, 'data', 'agri', `${ev.id}.json`), JSON.stringify(out));
 const idxFile = path.join(root, 'data', 'agri', 'index.json');
 const idx = fs.existsSync(idxFile) ? JSON.parse(fs.readFileSync(idxFile, 'utf8')) : [];
-const entry = { id: ev.id, name: ev.name, name_en: ev.name_en, start: ev.start, end: ev.end, region: ev.region, towns: rows.length, damagedHa: totals.damagedHa, damagedPct: totals.damagedPct, generated: out.generated };
+const entry = { id: ev.id, name: ev.name, name_en: ev.name_en, start: ev.start, end: ev.end, region: ev.region, towns: rows.length, damagedHa: totals.damagedHa, damagedPct: totals.damagedPct, baseDamagedPct: totals.baseDamagedPct ?? null, generated: out.generated };
 fs.writeFileSync(idxFile, JSON.stringify([entry, ...idx.filter((e) => e.id !== ev.id)], null, 1) + '\n');
 console.log(`${rows.length}/${targets.length} townships`);
 if (!rows.length || !totals.cropAssessedHa) { console.error('nothing assessed'); process.exit(1); }

@@ -49,7 +49,6 @@ jobs:
           AGRI_START: ${{ inputs.start }}
           AGRI_END: ${{ inputs.end }}
           AGRI_REGION: ${{ inputs.region }}
-          AGRI_DEBUG: "1"
         run: node tools/agri.mjs "$AGRI_ID"
       - name: Commit
         run: |
