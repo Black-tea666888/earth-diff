@@ -59,6 +59,7 @@ const LEG = {
   diff: () => `${T('NDVI 差值（災後 − 災前）：', 'NDVI change (after − before): ')}<span>-0.5</span><i class="ramp" style="background:linear-gradient(90deg,#ff2626,#fff,#26a626)"></i><span>+0.5</span>`,
   level: () => agri.LEVELS.map((l) => `<span><i style="background:rgb(${l.color})"></i>${T(l.zh, l.en)}</span>`).join('') + `<span><i style="background:rgba(150,150,150,.6)"></i>${T('農地但雲遮或災前無植生', 'Farmland, cloud or bare before')}</span>`,
 };
+LEG.flood = () => `<span><i style="background:rgb(37,99,235)"></i>${T('災後出現積水的農地', 'Farmland with standing water after the event')}</span><span><i style="background:rgba(210,210,210,.7)"></i>${T('其他農地', 'Other farmland')}</span><span class="note">${T('災前沒有水、災後 NDWI > 0', 'no water before, NDWI > 0 after')}</span>`;
 LEG.post = () => LEG.pre().replace(T('災前 NDVI：', 'NDVI before: '), T('災後 NDVI：', 'NDVI after: '));
 const legendText = () => LEG[layer]();
 function drawLegend() {
@@ -86,6 +87,7 @@ function info() {
     [t.damagedPct == null ? '–' : fmt(t.damagedPct, 1) + '%', T('受損比例', 'Share damaged')],
     ...(t.baseDamagedPct != null ? [[`${fmt(t.baseDamagedPct, 1)}%`, T('去年同期比例（季節性）', 'Same dates last year (seasonal)')], [`${t.damagedPct - t.baseDamagedPct > 0 ? '+' : ''}${fmt(t.damagedPct - t.baseDamagedPct, 1)}`, T('高於去年（百分點）', 'Above last year (pts)')]] : []),
     [fmt(t.levelHa[3]), T('重度受損（公頃）', 'Severe (ha)')],
+    ...(t.floodHa != null ? [[fmt(t.floodHa), T('淹水農地（公頃）', 'Flooded farmland (ha)')]] : []),
     [fmt(t.cropNoDataHa), T('雲遮無法判讀（公頃）', 'Hidden by cloud (ha)')],
   ].map(([v, l]) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join('');
 }
@@ -102,10 +104,11 @@ const COLS = [
   ['bar', () => '', (s) => bar(s)],
   ['basePct', () => T('去年同期', 'Same dates last year'), (s, t) => (t.base?.damagedPct == null ? '–' : `${fmt(t.base.damagedPct, 1)}%`)],
   ['excess', () => T('高於去年', 'Above last year'), (s, t) => { const x = excess(t); return x == null ? '–' : `<b style="color:${x >= 10 ? '#dc2626' : 'inherit'}">${x > 0 ? '+' : ''}${fmt(x, 1)}</b>`; }],
+  ['floodHa', () => T('淹水', 'Flooded'), (s) => (s.floodHa == null ? '–' : fmt(s.floodHa))],
   ['otherDamagedPct', () => T('非農地植被中重度', 'Non-farm veg. mod+sev'), (s) => (s.otherDamagedPct == null ? '–' : `${fmt(s.otherDamagedPct, 1)}%`)],
   ['cropNoDataHa', () => T('雲遮', 'Cloud'), (s) => fmt(s.cropNoDataHa)],
 ];
-const HIDE = new Set(['cropHa', 'l1', 'l2', 'l3', 'damagedHa', 'bar', 'otherDamagedPct', 'cropNoDataHa']); // hidden on phones; all columns are in the CSV
+const HIDE = new Set(['cropHa', 'l1', 'l2', 'l3', 'damagedHa', 'bar', 'otherDamagedPct', 'cropNoDataHa', 'floodHa']); // hidden on phones; all columns are in the CSV
 function bar(s) {
   if (!s.cropAssessedHa) return '';
   return `<span class="bar">${[1, 2, 3].map((k) => `<i style="width:${(100 * s.levelHa[k]) / s.cropAssessedHa}%;background:rgb(${agri.LEVELS[k].color})"></i>`).join('')}</span>`;
@@ -147,6 +150,7 @@ function townPopup(t) {
     <tr><td>${T('農地', 'Farmland')}</td><td>${fmt(s.cropHa)} ${T('公頃', 'ha')}</td></tr>
     <tr><td>${T('已判讀', 'Assessed')}</td><td>${fmt(s.cropAssessedHa)} ${T('公頃', 'ha')}</td></tr>
     ${[1, 2, 3].map((k) => `<tr><td><i style="display:inline-block;width:10px;height:10px;background:rgb(${agri.LEVELS[k].color})"></i> ${T(agri.LEVELS[k].zh, agri.LEVELS[k].en)}</td><td>${fmt(s.levelHa[k])} ${T('公頃', 'ha')}</td></tr>`).join('')}
+    ${s.floodHa != null ? `<tr><td><i style="display:inline-block;width:10px;height:10px;background:rgb(37,99,235)"></i> ${T('淹水農地', 'Flooded farmland')}</td><td>${fmt(s.floodHa)} ${T('公頃', 'ha')}</td></tr>` : ''}
     <tr><td><b>${T('受損比例', 'Share damaged')}</b></td><td><b>${s.damagedPct == null ? '–' : fmt(s.damagedPct, 1) + '%'}</b></td></tr>
     ${t.base ? `<tr><td>${T('去年同期', 'Same dates last year')}</td><td>${t.base.damagedPct == null ? '–' : fmt(t.base.damagedPct, 1) + '%'}</td></tr><tr><td>${T('高於去年', 'Above last year')}</td><td>${excess(t) == null ? '–' : (excess(t) > 0 ? '+' : '') + fmt(excess(t), 1) + ' ' + T('百分點', 'pts')}</td></tr>` : ''}</table>`;
 }
@@ -190,9 +194,9 @@ function inside(t, x, y) {
 const csvCell = (v) => (/[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v);
 $('csv').addEventListener('click', () => {
   if (!ev) return;
-  const head = [T('縣市', 'County'), T('鄉鎮', 'Township'), T('代碼', 'Code'), T('農地公頃', 'Farmland ha'), T('已判讀公頃', 'Assessed ha'), T('未受損公頃', 'No damage ha'), T('輕度公頃', 'Light ha'), T('中度公頃', 'Moderate ha'), T('重度公頃', 'Severe ha'), T('受損合計公頃', 'Damaged ha'), T('受損比例%', 'Damaged %'), T('中重度比例%', 'Moderate+severe %'), T('雲遮公頃', 'Cloud ha'), T('災前無植生公頃', 'Bare before ha'), T('農地過少未分析公頃', 'Not analysed ha'), T('非農地植被中重度%', 'Non-farm veg mod+sev %'), T('去年同期受損比例%', 'Same dates last year %'), T('高於去年百分點', 'Above last year pts'), T('災前影像', 'Before scenes'), T('災後影像', 'After scenes')];
+  const head = [T('縣市', 'County'), T('鄉鎮', 'Township'), T('代碼', 'Code'), T('農地公頃', 'Farmland ha'), T('已判讀公頃', 'Assessed ha'), T('未受損公頃', 'No damage ha'), T('輕度公頃', 'Light ha'), T('中度公頃', 'Moderate ha'), T('重度公頃', 'Severe ha'), T('受損合計公頃', 'Damaged ha'), T('受損比例%', 'Damaged %'), T('中重度比例%', 'Moderate+severe %'), T('雲遮公頃', 'Cloud ha'), T('淹水農地公頃', 'Flooded farmland ha'), T('災前無植生公頃', 'Bare before ha'), T('農地過少未分析公頃', 'Not analysed ha'), T('非農地植被中重度%', 'Non-farm veg mod+sev %'), T('去年同期受損比例%', 'Same dates last year %'), T('高於去年百分點', 'Above last year pts'), T('災前影像', 'Before scenes'), T('災後影像', 'After scenes')];
   const uniq = (t, k) => [...new Set(t.boxes.filter((b) => b[k]).map((b) => `${b[k].date}(${b[k].cloud}%)`))].join(' ');
-  const lines = ev.towns.map((t) => { const s = t.stats; return [t.k, EN ? t.en || t.n : t.n, t.c, s.cropHa, s.cropAssessedHa, ...s.levelHa, s.damagedHa, s.damagedPct ?? '', s.severePct ?? '', s.cropNoDataHa, s.cropNotVegHa, s.skippedCropHa, s.otherDamagedPct ?? '', t.base?.damagedPct ?? '', excess(t) ?? '', uniq(t, 'pre'), uniq(t, 'post')]; });
+  const lines = ev.towns.map((t) => { const s = t.stats; return [t.k, EN ? t.en || t.n : t.n, t.c, s.cropHa, s.cropAssessedHa, ...s.levelHa, s.damagedHa, s.damagedPct ?? '', s.severePct ?? '', s.cropNoDataHa, s.floodHa ?? '', s.cropNotVegHa, s.skippedCropHa, s.otherDamagedPct ?? '', t.base?.damagedPct ?? '', excess(t) ?? '', uniq(t, 'pre'), uniq(t, 'post')]; });
   const meta = [`# ${ev.name} ${ev.start}–${ev.end}`, `# ${T('Earth Diff 衛星初篩，非官方災損查報；方法與限制', 'Earth Diff satellite screening, not an official survey; method and limits')}: https://black-tea666888.github.io/earth-diff/agri-about.html`, `# ${T('門檻', 'thresholds')} ${cfg.thresholds.join(' ')}; minPreNdvi ${cfg.minPreNdvi}; maxCloud ${cfg.maxCloud}%`];
   const csv = '﻿' + [...meta, head.join(','), ...lines.map((l) => l.map(csvCell).join(','))].join('\r\n');
   download(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `earth-diff-agri-${ev.id}.csv`);
@@ -330,7 +334,7 @@ $('custom').addEventListener('submit', async (e) => {
 });
 function totalsOf(list) {
   const sum = (f) => +list.reduce((a, t) => a + (f(t.stats) || 0), 0).toFixed(1);
-  const o = { cropHa: sum((s) => s.cropHa), cropAssessedHa: sum((s) => s.cropAssessedHa), damagedHa: sum((s) => s.damagedHa), levelHa: [0, 1, 2, 3].map((k) => sum((s) => s.levelHa[k])), cropNoDataHa: sum((s) => s.cropNoDataHa) };
+  const o = { cropHa: sum((s) => s.cropHa), cropAssessedHa: sum((s) => s.cropAssessedHa), damagedHa: sum((s) => s.damagedHa), levelHa: [0, 1, 2, 3].map((k) => sum((s) => s.levelHa[k])), cropNoDataHa: sum((s) => s.cropNoDataHa), floodHa: sum((s) => s.floodHa) };
   o.damagedPct = o.cropAssessedHa ? +((100 * o.damagedHa) / o.cropAssessedHa).toFixed(1) : null;
   return o;
 }
@@ -348,8 +352,8 @@ function totalsOf(list) {
   try { idx = await (await fetch('data/agri/index.json')).json(); } catch { /* none yet */ }
   $('evsel').innerHTML = idx.map((e) => `<option value="${esc(e.id)}">${esc(EN ? e.name_en || e.name : e.name)}（${esc(e.start.slice(0, 7))}）</option>`).join('') || `<option>${T('尚無已分析事件', 'No analysed events yet')}</option>`;
   $('evsel').addEventListener('change', () => loadEvent($('evsel').value).catch(() => {}));
-  const want = location.hash.slice(1);
+  const [want, wantTown] = decodeURIComponent(location.hash.slice(1)).split('/');
   const first = idx.find((e) => e.id === want) || idx[0];
-  if (first) { $('evsel').value = first.id; await loadEvent(first.id).catch(() => { $('evinfo').textContent = T('事件資料讀取失敗。', 'Could not load the event.'); }); }
+  if (first) { $('evsel').value = first.id; await loadEvent(first.id).then(() => { if (wantTown && ev.towns.some((t) => t.c === +wantTown)) selectTown(+wantTown, true); }).catch(() => { $('evinfo').textContent = T('事件資料讀取失敗。', 'Could not load the event.'); }); }
   else { $('evinfo').innerHTML = `<p class="note">${T('還沒有已分析的事件，可以先用「自訂事件」在瀏覽器裡跑。', 'No analysed events yet. Try "Run my own event" in your browser.')}</p>`; }
 })();

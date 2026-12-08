@@ -13,6 +13,7 @@ export const DEFAULTS = {
   boxKm: 5,
   minCropHa: 25,         // skip a 5 km box with less farmland than this inside the township
   cropClasses: [40],     // ESA WorldCover 2021 class 40 = cropland
+  floodNdwi: 0,          // after-event NDWI above this, where it was below 0 before, counts as flooded farmland
 };
 
 export const LEVELS = [
@@ -121,7 +122,7 @@ export async function pickScene(grid, start, end, side, cfg = DEFAULTS, signal) 
 
 // ---------- one 5 km box ----------
 export function classify(pre, post, inTown, crop, cfg = DEFAULTS) {
-  const n = inTown.length, cls = new Uint8Array(n), ndPre = new Float32Array(n).fill(NaN), ndPost = new Float32Array(n).fill(NaN);
+  const n = inTown.length, cls = new Uint8Array(n), ndPre = new Float32Array(n).fill(NaN), ndPost = new Float32Array(n).fill(NaN), flood = new Uint8Array(n);
   const [t0, t1, t2] = cfg.thresholds;
   for (let i = 0; i < n; i++) {
     if (!inTown[i]) continue;
@@ -130,11 +131,13 @@ export function classify(pre, post, inTown, crop, cfg = DEFAULTS) {
     if (okA) ndPre[i] = nd(pre.nir[i], pre.red[i]);
     if (okB) ndPost[i] = nd(post.nir[i], post.red[i]);
     if (!okA || !okB) { cls[i] = NODATA; continue; }
+    // Standing water after the event where there was none before (NDWI = (green - NIR) / (green + NIR)).
+    if (nd(post.green[i], post.nir[i]) > cfg.floodNdwi && nd(pre.green[i], pre.nir[i]) < 0) flood[i] = 1;
     if (ndPre[i] < cfg.minPreNdvi) { cls[i] = NOTVEG; continue; }
     const d = ndPost[i] - ndPre[i];
     cls[i] = L0 + (d >= t0 ? 0 : d >= t1 ? 1 : d >= t2 ? 2 : 3);
   }
-  return { cls, ndPre, ndPost };
+  return { cls, ndPre, ndPost, flood };
 }
 
 export async function analyzeBox(box, geom, cfg, ev, signal) {
@@ -157,13 +160,13 @@ export async function analyzeBox(box, geom, cfg, ev, signal) {
   ]);
   if (!a || !b) return { ...base, skipped: 'noscene', pre: a?.info, post: b?.info };
   const [A, B] = await Promise.all([core.loadScene(a.item, grid, signal), core.loadScene(b.item, grid, signal)]);
-  const { cls, ndPre, ndPost } = classify(A, B, inTown, crop.mask, cfg);
-  return { ...base, pre: a.info, post: b.info, cls, ndPre, ndPost, crop: crop.mask, grid };
+  const { cls, ndPre, ndPost, flood } = classify(A, B, inTown, crop.mask, cfg);
+  return { ...base, pre: a.info, post: b.info, cls, ndPre, ndPost, flood, crop: crop.mask, grid };
 }
 
 // ---------- township statistics (10 m pixels) ----------
 export function townStats(boxes) {
-  const s = { townHa: 0, cropHa: 0, skippedCropHa: 0, cropAnalyzedHa: 0, cropNoDataHa: 0, cropNotVegHa: 0, cropAssessedHa: 0, levelHa: [0, 0, 0, 0], otherVegHa: 0, otherDamagedHa: 0 };
+  const s = { townHa: 0, cropHa: 0, skippedCropHa: 0, cropAnalyzedHa: 0, cropNoDataHa: 0, cropNotVegHa: 0, cropAssessedHa: 0, levelHa: [0, 0, 0, 0], otherVegHa: 0, otherDamagedHa: 0, floodHa: 0 };
   for (const b of boxes) {
     if (b.empty || b.error) continue;
     s.townHa += b.townHa; s.cropHa += b.cropHa;
@@ -174,6 +177,7 @@ export function townStats(boxes) {
       if (k === OUT) continue;
       if (b.crop[i]) {
         s.cropAnalyzedHa += pxHa;
+        if (b.flood?.[i]) s.floodHa += pxHa;
         if (k === NODATA) s.cropNoDataHa += pxHa;
         else if (k === NOTVEG) s.cropNotVegHa += pxHa;
         else { s.cropAssessedHa += pxHa; s.levelHa[k - L0] += pxHa; }
@@ -191,6 +195,7 @@ export function townStats(boxes) {
     levelHa: s.levelHa.map(r), damagedHa: r(damaged),
     damagedPct: s.cropAssessedHa ? +((100 * damaged) / s.cropAssessedHa).toFixed(1) : null,
     severePct: s.cropAssessedHa ? +((100 * (s.levelHa[2] + s.levelHa[3])) / s.cropAssessedHa).toFixed(1) : null,
+    floodHa: r(s.floodHa),
     otherVegHa: r(s.otherVegHa), otherDamagedPct: s.otherVegHa ? +((100 * s.otherDamagedHa) / s.otherVegHa).toFixed(1) : null,
   };
 }
@@ -210,7 +215,7 @@ const diverge = (d) => { // NDVI change -0.5..+0.5: red -> white -> green
 // Returns RGBA layers for the township's lattice at `scale` (2 = 20 m) and the 100 m cell table.
 export function mosaic(lat, boxes, scale = 2) {
   const bw = 500 / scale, W = lat.nx * bw, H = lat.ny * bw;
-  const layers = { pre: new Uint8ClampedArray(W * H * 4), post: new Uint8ClampedArray(W * H * 4), diff: new Uint8ClampedArray(W * H * 4), level: new Uint8ClampedArray(W * H * 4) };
+  const layers = { pre: new Uint8ClampedArray(W * H * 4), post: new Uint8ClampedArray(W * H * 4), diff: new Uint8ClampedArray(W * H * 4), level: new Uint8ClampedArray(W * H * 4), flood: new Uint8ClampedArray(W * H * 4) };
   const CW = lat.nx * 50, CH = lat.ny * 50;
   const cells = { cw: CW, ch: CH, pre: new Int8Array(CW * CH).fill(-128), post: new Int8Array(CW * CH).fill(-128), d: new Int8Array(CW * CH).fill(-128), crop: new Uint8Array(CW * CH), dmg: new Uint8Array(CW * CH).fill(255) };
   const put = (arr, o, [r, g, b], a = 255) => { arr[o] = r; arr[o + 1] = g; arr[o + 2] = b; arr[o + 3] = a; };
@@ -218,7 +223,7 @@ export function mosaic(lat, boxes, scale = 2) {
     if (!b.cls) continue;
     const n = 500;
     for (let y = 0; y < bw; y++) for (let x = 0; x < bw; x++) {
-      let sp = 0, cp = 0, sq = 0, cq = 0, sd = 0, cd = 0, cnt = [0, 0, 0, 0], crop = 0, inside = 0;
+      let sp = 0, cp = 0, sq = 0, cq = 0, sd = 0, cd = 0, cnt = [0, 0, 0, 0], crop = 0, inside = 0, fl = 0;
       for (let dy = 0; dy < scale; dy++) for (let dx = 0; dx < scale; dx++) {
         const i = (y * scale + dy) * n + x * scale + dx, k = b.cls[i];
         if (k === OUT) continue;
@@ -226,7 +231,7 @@ export function mosaic(lat, boxes, scale = 2) {
         if (b.ndPre[i] === b.ndPre[i]) { sp += b.ndPre[i]; cp++; }
         if (b.ndPost[i] === b.ndPost[i]) { sq += b.ndPost[i]; cq++; }
         if (k >= L0) { sd += b.ndPost[i] - b.ndPre[i]; cd++; }
-        if (b.crop[i]) { crop++; if (k >= L0) cnt[k - L0]++; }
+        if (b.crop[i]) { crop++; if (k >= L0) cnt[k - L0]++; if (b.flood?.[i]) fl++; }
       }
       if (!inside) continue;
       const o = (((b.j * bw + y) * W) + b.i * bw + x) * 4;
@@ -236,6 +241,7 @@ export function mosaic(lat, boxes, scale = 2) {
       const tot = cnt[0] + cnt[1] + cnt[2] + cnt[3];
       if (tot) { let best = 0; for (let q = 1; q < 4; q++) if (cnt[q] >= cnt[best]) best = q; put(layers.level, o, LEVELS[best].color); }
       else if (crop) put(layers.level, o, [150, 150, 150], 110);
+      if (fl) put(layers.flood, o, [37, 99, 235]); else if (crop) put(layers.flood, o, [210, 210, 210], 90);
     }
     // 100 m cells
     for (let cy = 0; cy < 50; cy++) for (let cx = 0; cx < 50; cx++) {

@@ -73,7 +73,7 @@ for (const t of targets) {
 const sumOf = (f) => +rows.reduce((a, r) => a + (f(r.stats) || 0), 0).toFixed(1);
 const totals = {
   cropHa: sumOf((s) => s.cropHa), cropAssessedHa: sumOf((s) => s.cropAssessedHa), damagedHa: sumOf((s) => s.damagedHa),
-  levelHa: [0, 1, 2, 3].map((k) => sumOf((s) => s.levelHa[k])), cropNoDataHa: sumOf((s) => s.cropNoDataHa), skippedCropHa: sumOf((s) => s.skippedCropHa),
+  levelHa: [0, 1, 2, 3].map((k) => sumOf((s) => s.levelHa[k])), cropNoDataHa: sumOf((s) => s.cropNoDataHa), floodHa: sumOf((s) => s.floodHa), skippedCropHa: sumOf((s) => s.skippedCropHa),
 };
 totals.damagedPct = totals.cropAssessedHa ? +((100 * totals.damagedHa) / totals.cropAssessedHa).toFixed(1) : null;
 const bRows = rows.filter((r) => r.base?.cropAssessedHa);
@@ -85,7 +85,7 @@ const out = { ...ev, config: cfg, generated: new Date().toISOString(), towns: ro
 fs.writeFileSync(path.join(root, 'data', 'agri', `${ev.id}.json`), JSON.stringify(out));
 const idxFile = path.join(root, 'data', 'agri', 'index.json');
 const idx = fs.existsSync(idxFile) ? JSON.parse(fs.readFileSync(idxFile, 'utf8')) : [];
-const entry = { id: ev.id, name: ev.name, name_en: ev.name_en, start: ev.start, end: ev.end, region: ev.region, towns: rows.length, damagedHa: totals.damagedHa, damagedPct: totals.damagedPct, baseDamagedPct: totals.baseDamagedPct ?? null, generated: out.generated };
+const entry = { id: ev.id, name: ev.name, name_en: ev.name_en, start: ev.start, end: ev.end, region: ev.region, towns: rows.length, damagedHa: totals.damagedHa, damagedPct: totals.damagedPct, baseDamagedPct: totals.baseDamagedPct ?? null, byTown: Object.fromEntries(rows.map((r) => [r.c, [r.stats.damagedPct, r.base?.damagedPct ?? null, r.stats.floodHa]])), generated: out.generated };
 fs.writeFileSync(idxFile, JSON.stringify([entry, ...idx.filter((e) => e.id !== ev.id)], null, 1) + '\n');
 console.log(`${rows.length}/${targets.length} townships`);
 if (!rows.length || !totals.cropAssessedHa) { console.error('nothing assessed'); process.exit(1); }

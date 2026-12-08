@@ -7,5 +7,6 @@
   "boxKm": 5,
   "minCropHa": 25,
   "cropClasses": [40],
-  "baseline": true
+  "baseline": true,
+  "floodNdwi": 0
 }

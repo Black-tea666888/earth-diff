@@ -111,12 +111,14 @@
   const rankIn = (list, m, x) => 1 + list.filter((y) => value(y, m) > value(x, m)).length;
   const avg = (list, m) => list.reduce((a, y) => a + value(y, m), 0) / list.length;
 
-  const [alerts, weekly, debris, events] = await Promise.all([
+  const [alerts, weekly, debris, events, agriIdx] = await Promise.all([
     fetch('data/alerts.json', { cache: 'no-cache' }).then((r) => r.json()).catch(() => null),
     fetch('data/weekly.json', { cache: 'no-cache' }).then((r) => r.json()).catch(() => null),
     fetch('data/debris-by-town.json').then((r) => r.json()).catch(() => null),
     EDEvents.load(),
+    fetch('data/agri/index.json').then((r) => r.json()).catch(() => []),
   ]);
+  const agriHits = agriIdx.filter((e) => e.byTown && e.byTown[tw.c] && e.byTown[tw.c][0] != null);
   const myEvents = EDEvents.match(events, tw.k, tw.n, '2018-01-01').sort((a, b) => b.date.localeCompare(a.date));
   const dsRow = debris && debris.towns[tw.k + tw.n];
   const ds = { length: dsRow ? dsRow[0] : 0 }, dsHi = dsRow ? dsRow[1] : 0;
@@ -151,6 +153,7 @@
       ${flag ? `<span class="tag hot">${T(`最近一次災害初篩：有標示（新裸露地 ${flag.haBare} 公頃）`, `Latest hazard screening: flagged (${flag.haBare} ha new bare ground)`)}</span>` : alerts ? `<span class="tag ok">${T('最近一次災害初篩：沒有標示', 'Latest hazard screening: not flagged')}</span>` : ''}
       ${wkRank ? `<span class="tag">${T(`本週變化榜第 ${wkRank} 名`, `#${wkRank} this week`)}</span>` : ''}
       ${debris ? (ds.length ? `<a class="tag ${dsHi ? 'hot' : ''}" href="hazard.html?lat=${tw.lat}&lon=${tw.lon}&name=${encodeURIComponent(label(tw))}" style="text-decoration:none">${T(`土石流潛勢溪流 ${ds.length} 條${dsHi ? `（高風險 ${dsHi}）` : ''}`, `${ds.length} debris-flow streams${dsHi ? ` (${dsHi} high risk)` : ''}`)}</a>` : `<span class="tag">${T('沒有公告的土石流潛勢溪流', 'No listed debris-flow streams')}</span>`) : ''}
+      ${agriHits.map((e) => { const [p, b] = e.byTown[tw.c], x = b == null ? null : p - b; return `<a class="tag ${x != null && x >= 10 ? 'hot' : ''}" href="agri.html#${encodeURIComponent(e.id)}/${tw.c}" style="text-decoration:none">${T(`${esc(e.name)}農損：受損 ${p}%${b != null ? `（去年同期 ${b}%）` : ''}`, `${esc(e.name_en || e.name)} crop damage: ${p}%${b != null ? ` (same dates last year ${b}%)` : ''}`)}</a>`; }).join('')}
       ${tw.s.r === false ? `<span class="tag">${T('雲多，影像較少，數字僅供參考', 'Cloudy: few images, treat figures with care')}</span>` : ''}
     </div>
     ${myEvents.length ? `<div class="card" style="margin-top:12px"><b>${T('已知事件', 'Known events')}</b>${myEvents.map((e) => `<p style="margin:6px 0 0;font-size:14px">${esc(e.date.slice(0, 7))}・<b>${esc(EN && e.title_en || e.title)}</b>${T('：', ': ')}${esc(EN && e.detail_en || e.detail)} <a href="${esc(e.url)}" rel="noopener">${esc(EN && e.source_en || e.source)}</a></p>`).join('')}<p class="note" style="margin:6px 0 0">${T('衛星變化不一定都是這些事件造成的。', 'The satellite change is not necessarily caused by these events.')}</p></div>` : ''}
