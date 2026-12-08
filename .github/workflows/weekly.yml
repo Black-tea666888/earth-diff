@@ -28,9 +28,10 @@ jobs:
         env:
           ALERT_OUT: data/weekly.json
       - run: node tools/archive-weekly.mjs
+      - run: node tools/feed.mjs
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/weekly.json data/weekly-history
+          git add data/weekly.json data/weekly-history data/feed.xml
           git diff --cached --quiet || git commit -m "Update weekly change ranking"
           for i in 1 2 3 4 5; do git pull --rebase -q && git push && break; sleep $((i*5)); done
