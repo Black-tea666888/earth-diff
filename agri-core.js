@@ -77,14 +77,17 @@ export async function cropland(grid, cfg = DEFAULTS, signal) {
   const { west: w, south: s, east: e, north: n } = grid;
   const feats = await stac({ collections: ['esa-worldcover'], intersects: { type: 'Polygon', coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] }, limit: 20 }, signal);
   if (!feats.length) throw new Error('no WorldCover tile');
-  const latest = feats.reduce((a, f) => (f.properties.datetime > a ? f.properties.datetime : a), '');
+  // WorldCover items carry start_datetime (datetime may be null); use the newest year (2021).
+  const when = (f) => f.properties.datetime || f.properties.start_datetime || f.id;
+  const latest = feats.reduce((a, f) => (when(f) > a ? when(f) : a), '');
   const out = new Uint8Array(grid.w * grid.h);
-  for (const f of feats.filter((x) => x.properties.datetime === latest)) {
+  const hist = {};
+  for (const f of feats.filter((x) => when(x) === latest)) {
     f.collection ??= 'esa-worldcover';
     const [map] = await core.fetchCrop(f, grid, ['map'], grid.w, signal);
-    for (let i = 0; i < out.length; i++) if (map[i] && cfg.cropClasses.includes(map[i])) out[i] = 1;
+    for (let i = 0; i < out.length; i++) { const v = map[i]; if (v) { hist[v] = (hist[v] || 0) + 1; if (cfg.cropClasses.includes(v)) out[i] = 1; } }
   }
-  return { mask: out, version: latest.slice(0, 4) };
+  return { mask: out, version: String(latest).slice(0, 4), hist, items: feats.length };
 }
 
 // ---------- scene choice: nearest the event, switch when too cloudy ----------
@@ -145,6 +148,7 @@ export async function analyzeBox(box, geom, cfg, ev, signal) {
   for (let i = 0; i < inTown.length; i++) if (inTown[i] && crop.mask[i]) cropPx++;
   const pxHa = (grid.pixelM * grid.pixelM) / 10000;
   const base = { i: box.i, j: box.j, townHa: +(townPx * pxHa).toFixed(2), cropHa: +(cropPx * pxHa).toFixed(2), wc: crop.version };
+  if (globalThis.AGRI_DEBUG) console.log('worldcover', box.i, box.j, crop.items, crop.version, JSON.stringify(crop.hist));
   if (cropPx * pxHa < cfg.minCropHa) return { ...base, skipped: 'farmland' };
   const preEnd = shift(ev.start, -1), postStart = shift(ev.end, 1);
   const [a, b] = await Promise.all([

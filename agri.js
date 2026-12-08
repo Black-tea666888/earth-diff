@@ -55,11 +55,11 @@ function fit() {
 
 // ---------- legend ----------
 const LEG = {
-  pre: () => `${T('災前 NDVI', 'NDVI before')}：<span>-0.1</span><i class="ramp" style="background:linear-gradient(90deg,#8c510a,#dfc27d,#f6e8a0,#a6d96a,#1a9850,#006837)"></i><span>0.9</span>`,
-  diff: () => `${T('NDVI 差值（災後 − 災前）', 'NDVI change (after − before)')}：<span>-0.5</span><i class="ramp" style="background:linear-gradient(90deg,#ff2626,#fff,#26a626)"></i><span>+0.5</span>`,
+  pre: () => `${T('災前 NDVI：', 'NDVI before: ')}<span>-0.1</span><i class="ramp" style="background:linear-gradient(90deg,#8c510a,#dfc27d,#f6e8a0,#a6d96a,#1a9850,#006837)"></i><span>0.9</span>`,
+  diff: () => `${T('NDVI 差值（災後 − 災前）：', 'NDVI change (after − before): ')}<span>-0.5</span><i class="ramp" style="background:linear-gradient(90deg,#ff2626,#fff,#26a626)"></i><span>+0.5</span>`,
   level: () => agri.LEVELS.map((l) => `<span><i style="background:rgb(${l.color})"></i>${T(l.zh, l.en)}</span>`).join('') + `<span><i style="background:rgba(150,150,150,.6)"></i>${T('農地但雲遮或災前無植生', 'Farmland, cloud or bare before')}</span>`,
 };
-LEG.post = () => LEG.pre().replace(T('災前 NDVI', 'NDVI before'), T('災後 NDVI', 'NDVI after'));
+LEG.post = () => LEG.pre().replace(T('災前 NDVI：', 'NDVI before: '), T('災後 NDVI：', 'NDVI after: '));
 const legendText = () => LEG[layer]();
 function drawLegend() {
   const [t0, t1, t2] = cfg.thresholds;
@@ -78,7 +78,7 @@ function info() {
   };
   $('evinfo').innerHTML = `<b style="font-size:17px">${esc(name)}</b>・${esc(ev.start)}${ev.end !== ev.start ? ' – ' + esc(ev.end) : ''}・${ev.towns.length} ${T('個鄉鎮', 'townships')}
     <div class="note">${T('災前影像', 'Before')} ${esc(dates('pre'))}・${T('災後影像', 'After')} ${esc(dates('post'))}${ev.custom ? '・' + T('在瀏覽器計算', 'computed in this browser') : ''}</div>
-    ${ev.official ? `<div class="note" style="margin-top:6px">${T('官方統計對照', 'Official figures')}：${esc(EN ? ev.official_en : ev.official)} ${ev.source ? `<a href="${esc(ev.source)}" target="_blank" rel="noopener">${T('來源', 'Source')}</a>` : ''}</div>` : ''}`;
+    ${ev.official ? `<div class="note" style="margin-top:6px">${T('官方統計對照：', 'Official figures: ')}${esc(EN ? ev.official_en : ev.official)} ${ev.source ? `<a href="${esc(ev.source)}" target="_blank" rel="noopener">${T('來源', 'Source')}</a>` : ''}</div>` : ''}`;
   const t = ev.totals;
   $('kpis').innerHTML = [
     [fmt(t.cropAssessedHa), T('判讀的農地（公頃）', 'Farmland assessed (ha)')],

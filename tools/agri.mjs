@@ -18,6 +18,7 @@ if (!ev && process.env.AGRI_START) {
 }
 if (!ev || !ev.region?.length) { console.error('unknown event; see data/agri-events.json'); process.exit(1); }
 
+globalThis.AGRI_DEBUG = !!process.env.AGRI_DEBUG;
 const rawFetch = globalThis.fetch;
 globalThis.fetch = async (url, opt) => {
   for (let i = 0; ; i++) {
@@ -46,6 +47,10 @@ for (const t of targets) {
   if (!geom) { console.log(`${t.k}${t.n} no polygon`); continue; }
   try {
     const r = await agri.analyzeTown(t, geom, ev, cfg, { parallel: 3 });
+    const errs = r.boxes.filter((b) => b.error);
+    if (errs.length) console.log(`  ${errs.length} box errors, e.g. ${errs[0].error}`);
+    const done = r.boxes.filter((b) => !b.skipped && !b.error).length;
+    console.log(`  boxes: ${done} analysed, ${r.boxes.filter((b) => b.skipped === 'farmland').length} little farmland, ${r.boxes.filter((b) => b.skipped === 'noscene').length} no scene`);
     // Self-check: the table must add up from the same pixels the map shows.
     const s = r.stats, sum = s.levelHa.reduce((a, b) => a + b, 0);
     if (Math.abs(sum - s.cropAssessedHa) > 0.5) throw new Error(`level areas ${sum} != assessed ${s.cropAssessedHa}`);
@@ -70,4 +75,4 @@ const idx = fs.existsSync(idxFile) ? JSON.parse(fs.readFileSync(idxFile, 'utf8')
 const entry = { id: ev.id, name: ev.name, name_en: ev.name_en, start: ev.start, end: ev.end, region: ev.region, towns: rows.length, damagedHa: totals.damagedHa, damagedPct: totals.damagedPct, generated: out.generated };
 fs.writeFileSync(idxFile, JSON.stringify([entry, ...idx.filter((e) => e.id !== ev.id)], null, 1) + '\n');
 console.log(`${rows.length}/${targets.length} townships`);
-if (!rows.length) process.exit(1);
+if (!rows.length || !totals.cropAssessedHa) { console.error('nothing assessed'); process.exit(1); }
