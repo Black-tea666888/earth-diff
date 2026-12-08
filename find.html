@@ -225,7 +225,7 @@
     const byC = new Map(((wk && wk.all) || []).map((a) => [String(a.c), a]));
     $('watchBox').innerHTML = `<div class="card"><p class="big">我關注的地點</p>${wk && wk.generated ? `<p class="note" style="margin:0 0 6px">${wk.generated.slice(0, 10)} 每週篩選：最近 120 天和一年前比</p>` : ''}` + list.map((w) => {
       const hit = alerts.find((a) => String(a.c) === String(w.c)), a = byC.get(String(w.c));
-      const tot = a ? a.haBare + a.haLoss : null;
+      const tot = a ? a.haBare + a.haLoss - (a.haGain || 0) : null;
       const msg = hit ? `<b style="color:var(--hot-ink)">災害初篩有標示</b>：新裸露地 ${hit.haBare} 公頃`
         : a ? `${tot >= thr ? '<b style="color:var(--hot-ink)">變化較大</b>：' : ''}新裸露地 ${a.haBare}・植被減少 ${a.haLoss} 公頃` : '還沒有每週資料';
       return `<div class="wrow"><img src="cache/towns/${w.c}/thumb.jpg" alt="" width="44" height="44" loading="lazy">
@@ -269,6 +269,6 @@
     } finally { $('go').disabled = false; }
   });
 </script>
-<script src="nav.js?v=8"></script>
+<script src="nav.js?v=9"></script>
 </body>
 </html>

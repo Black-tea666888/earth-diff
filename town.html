@@ -61,7 +61,7 @@
   </div>
 </main>
 <div class="toast" id="toast" role="status"></div>
-<script src="nav.js?v=8"></script>
+<script src="nav.js?v=9"></script>
 <script src="edlib.js?v=3"></script>
 <script>
 (async () => {
@@ -86,7 +86,7 @@
     const chip = (x, extra = '') => `<a class="chip" href="${townLink(x)}"><img src="cache/towns/${x.c}/thumb.jpg" alt="" loading="lazy" width="40" height="40"><span>${esc(label(x))}${extra}</span></a>`;
     const mine = ED.watched().map((w) => byCode(w.c)).filter(Boolean);
     const wk = await fetch('data/weekly.json', { cache: 'no-cache' }).then((r) => r.json()).catch(() => null);
-    const hot = wk && wk.all ? wk.all.slice().sort((a, b) => (b.haBare + b.haLoss) - (a.haBare + a.haLoss)).slice(0, 6).map((a) => byCode(a.c)).filter(Boolean) : [];
+    const hot = wk && wk.all ? wk.all.slice().sort((a, b) => (b.haBare + b.haLoss - (b.haGain || 0)) - (a.haBare + a.haLoss - (a.haGain || 0))).slice(0, 6).map((a) => byCode(a.c)).filter(Boolean) : [];
     const counties = [...new Set(towns.map((x) => x.k))];
     $('app').insertAdjacentHTML('beforeend', `
       ${mine.length ? `<h2>我的地點</h2><div class="chips">${mine.map((x) => chip(x)).join('')}</div>` : ''}
@@ -115,7 +115,8 @@
   const ds = { length: dsRow ? dsRow[0] : 0 }, dsHi = dsRow ? dsRow[1] : 0;
   const flag = alerts && (alerts.items || []).find((a) => String(a.c) === String(tw.c));
   const wk = weekly && (weekly.all || []).find((a) => String(a.c) === String(tw.c));
-  const wkRank = wk ? 1 + weekly.all.filter((a) => (a.haBare + a.haLoss) > (wk.haBare + wk.haLoss)).length : null;
+  const netOf = (a) => a.haBare + a.haLoss - (a.haGain || 0);
+  const wkRank = wk ? 1 + weekly.all.filter((a) => netOf(a) > netOf(wk)).length : null;
 
   const g0 = tw.s.g[0] * 100, g1 = tw.s.g[1] * 100;
   const metCard = (m) => {

@@ -49,10 +49,11 @@
   <h1>本週台灣地表變化榜</h1>
   <p class="sub" id="meta">讀取中…</p>
   <div id="map" role="region" aria-label="本週各鄉鎮變化地圖"></div>
-  <p class="legend" id="legend">圓越大、顏色越深，代表變化面積越大。點圓圈看鄉鎮。</p>
+  <p class="legend" id="legend">圓越大、顏色越深，代表數值越大。點圓圈看鄉鎮。</p>
   <div class="tabs" role="group" aria-label="排行項目">
-    <button id="tLoss" aria-pressed="true">變化最大</button>
-    <button id="tGain" aria-pressed="false">植被增加最多</button>
+    <button id="tNet" aria-pressed="true">淨變化最大</button>
+    <button id="tLoss" aria-pressed="false">裸露最多</button>
+    <button id="tGain" aria-pressed="false">植被增加</button>
   </div>
   <div class="find">
     <input id="q" placeholder="搜尋鄉鎮，例如：秀林、板橋" autocomplete="off" aria-label="搜尋鄉鎮">
@@ -60,18 +61,18 @@
   </div>
   <ol id="list"><li class="skel" style="height:64px;margin-bottom:8px;list-style:none"></li><li class="skel" style="height:64px;margin-bottom:8px;list-style:none"></li><li class="skel" style="height:64px;margin-bottom:8px;list-style:none"></li><li class="skel" style="height:64px;margin-bottom:8px;list-style:none"></li><li class="skel" style="height:64px;margin-bottom:8px;list-style:none"></li></ol>
   <button class="btn ghost more" id="more" hidden>顯示更多</button>
-  <p class="note" style="margin-top:16px">衛星初篩，只代表可能有明顯變化，請以實地查證為準。比較的是最近 120 天與一年前同期，每週一更新。「看這段變化」會用同樣的兩段日期在地圖上重新計算。</p>
+  <p class="note" style="margin-top:16px">「淨變化」= 新裸露地 + 植被減少 − 植被增加。季節性農地會同時出現減少和增加，扣掉後比較接近真正的變化（崩塌、淤積、開發），<a href="verify.html">看驗證</a>。衛星初篩，只代表可能有明顯變化，請以實地查證為準。比較的是最近 120 天與一年前同期，每週一更新。「看這段變化」會用同樣的兩段日期在地圖上重新計算。</p>
 </main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-  let rows = [], mode = 'loss', prev = null, d = null, shown = 40, sel = null;
-  const score = (r) => (mode === 'loss' ? (r.haBare || 0) + (r.haLoss || 0) : (r.haGain || 0));
+  let rows = [], mode = 'net', prev = null, d = null, shown = 40, sel = null;
+  const score = (r) => (mode === 'net' ? (r.haBare || 0) + (r.haLoss || 0) - (r.haGain || 0) : mode === 'loss' ? (r.haBare || 0) + (r.haLoss || 0) : (r.haGain || 0));
   const delta = (r) => {
     const p = prev && prev.get(String(r.c)); if (!p) return '';
-    const before = mode === 'loss' ? (p[1] || 0) + (p[2] || 0) : (p[3] || 0), x = score(r) - before;
+    const before = mode === 'net' ? (p[1] || 0) + (p[2] || 0) - (p[3] || 0) : mode === 'loss' ? (p[1] || 0) + (p[2] || 0) : (p[3] || 0), x = score(r) - before;
     if (Math.abs(x) < 0.5) return ' <span class="dl">與上週差不多</span>';
     return ` <span class="dl ${x > 0 ? 'up' : 'down'}">${x > 0 ? '▲' : '▼'} ${Math.abs(x).toFixed(1)}（比上週）</span>`;
   };
@@ -94,11 +95,11 @@
   function drawMap(l) {
     dots.clearLayers();
     const top = Math.max(1, ...l.map(score));
-    const col = mode === 'loss' ? '#ef4444' : '#22c55e';
+    const col = mode === 'gain' ? '#22c55e' : '#ef4444';
     l.slice().reverse().forEach((r) => {
-      const v = score(r), f = Math.sqrt(v / top);
+      const v = Math.max(0, score(r)), f = Math.sqrt(v / top);
       L.circleMarker([r.lat, r.lon], { radius: 3 + f * 16, color: col, weight: r.c === sel ? 3 : 1, fillColor: col, fillOpacity: 0.15 + f * 0.6 })
-        .bindPopup(`<b>${esc(r.k + r.n)}</b>（第 ${r._rank} 名）<br>${mode === 'loss' ? `新裸露地 ${r.haBare}・植被減少 ${r.haLoss} 公頃` : `植被增加 ${r.haGain} 公頃`}<br><a href="town.html?c=${r.c}">鄉鎮報告</a>・<a href="${link(r)}">看這段變化</a>`)
+        .bindPopup(`<b>${esc(r.k + r.n)}</b>（第 ${r._rank} 名）<br>${mode === 'gain' ? `植被增加 ${r.haGain} 公頃` : `淨變化 ${score(r).toFixed(1)}・新裸露地 ${r.haBare}・植被減少 ${r.haLoss}・植被增加 ${r.haGain} 公頃`}<br><a href="town.html?c=${r.c}">鄉鎮報告</a>・<a href="${link(r)}">看這段變化</a>`)
         .on('click', () => { sel = r.c; const el = document.querySelector(`li[data-c="${r.c}"]`); document.querySelectorAll('li.sel').forEach((x) => x.classList.remove('sel')); if (el) el.classList.add('sel'); })
         .addTo(dots);
     });
@@ -108,10 +109,10 @@
     drawMap(l);
     const top = Math.max(1, ...l.map(score));
     $('list').innerHTML = l.length ? l.slice(0, shown).map((r) => {
-      const v = score(r);
+      const v = Math.max(0, score(r));
       return `<li class="it${r.c === sel ? ' sel' : ''}" data-c="${r.c}"><span class="rank">${r._rank}</span>
         <div class="name"><b>${esc(r.k)}${esc(r.n)}</b>
-          <div class="nums">${mode === 'loss' ? `新裸露地 ${r.haBare} 公頃｜植被減少 ${r.haLoss} 公頃` : `植被增加 ${r.haGain} 公頃`}${delta(r)}</div>
+          <div class="nums">${mode === 'gain' ? `植被增加 ${r.haGain} 公頃` : mode === 'net' ? `淨變化 <b>${score(r).toFixed(1)}</b> 公頃（裸露 ${r.haBare}＋減少 ${r.haLoss}−增加 ${r.haGain}）` : `新裸露地 ${r.haBare} 公頃｜植被減少 ${r.haLoss} 公頃`}${delta(r)}</div>
           <div class="bar ${mode === 'gain' ? 'gain' : ''}"><i style="width:${(v / top * 100).toFixed(1)}%"></i></div></div>
         <span class="acts"><a class="go" href="town.html?c=${r.c}">報告</a><a class="go" href="${link(r)}">看這段變化</a></span></li>`;
     }).join('') : '<p class="empty">找不到符合的鄉鎮。</p>';
@@ -119,10 +120,12 @@
   }
   function setMode(m) {
     mode = m; shown = 40;
+    $('tNet').setAttribute('aria-pressed', String(m === 'net'));
     $('tLoss').setAttribute('aria-pressed', String(m === 'loss'));
     $('tGain').setAttribute('aria-pressed', String(m === 'gain'));
     draw();
   }
+  $('tNet').onclick = () => setMode('net');
   $('tLoss').onclick = () => setMode('loss');
   $('tGain').onclick = () => setMode('gain');
   $('q').addEventListener('input', () => { shown = 40; draw(); });
@@ -147,6 +150,6 @@
   }).catch(() => { $('meta').textContent = '無法讀取資料。'; });
 })();
 </script>
-<script src="nav.js?v=8"></script>
+<script src="nav.js?v=9"></script>
 </body>
 </html>

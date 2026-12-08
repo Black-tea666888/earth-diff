@@ -2369,16 +2369,17 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { const m 
 fetch('data/weekly.json', { cache: 'no-cache' }).then((r) => r.json()).then((w) => {
   const el = $('splashWeek');
   if (!el || !w.generated || !w.all?.length) return;
-  const top = w.all.filter((a) => a.haBare != null).sort((a, b) => (b.haBare + b.haLoss) - (a.haBare + a.haLoss)).slice(0, 3);
+  const net = (a) => a.haBare + a.haLoss - (a.haGain || 0);
+  const top = w.all.filter((a) => a.haBare != null).sort((a, b) => net(b) - net(a)).slice(0, 3);
   let watched = [];
   try { watched = JSON.parse(localStorage.getItem('earth-diff-watch')) || []; } catch { /* storage blocked */ }
   const byC = new Map(w.all.map((a) => [String(a.c), a]));
   const thr = w.thresholdHa || 8;
   const mine = watched.slice(0, 4).map((x) => byC.get(String(x.c))).filter(Boolean);
-  const row = (a, lead, hot) => `<li><a href="town.html?c=${a.c}"><span class="sw-n">${lead}</span><span class="sw-t">${esc(a.k + a.n)}</span><span class="sw-v${hot ? '' : ' calm'}">${Math.round(a.haBare + a.haLoss)} ${t('公頃', 'ha')}</span></a></li>`;
-  el.innerHTML = `<div class="sw-head"><b>${t('本週變化最大', 'Most change this week')}</b><span>${t(`${w.generated.slice(0, 10)} 更新・最近 120 天和一年前比`, `Updated ${w.generated.slice(0, 10)} · last 120 days vs a year earlier`)}</span></div>`
+  const row = (a, lead, hot) => `<li><a href="town.html?c=${a.c}"><span class="sw-n">${lead}</span><span class="sw-t">${esc(a.k + a.n)}</span><span class="sw-v${hot ? '' : ' calm'}">${Math.round(Math.max(0, net(a)))} ${t('公頃', 'ha')}</span></a></li>`;
+  el.innerHTML = `<div class="sw-head"><b>${t('本週變化最大', 'Most change this week')}</b><span>${t(`${w.generated.slice(0, 10)} 更新・淨變化（扣掉季節性農地）`, `Updated ${w.generated.slice(0, 10)} · net change, seasonal farmland removed`)}</span></div>`
     + `<ol>${top.map((a, i) => row(a, i + 1, true)).join('')}</ol>`
-    + (mine.length ? `<div class="sw-head sw-mine"><b>${t('我關注的地點', 'My places')}</b></div><ol>${mine.map((a) => row(a, a.haBare + a.haLoss >= thr ? '●' : '○', a.haBare + a.haLoss >= thr)).join('')}</ol>` : '')
+    + (mine.length ? `<div class="sw-head sw-mine"><b>${t('我關注的地點', 'My places')}</b></div><ol>${mine.map((a) => row(a, net(a) >= thr ? '●' : '○', net(a) >= thr)).join('')}</ol>` : '')
     + `<a class="sw-more" href="weekly.html">${t('看完整本週變化榜', 'Full weekly ranking')}</a>`;
   el.hidden = false;
 }).catch(() => {});

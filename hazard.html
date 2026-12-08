@@ -81,7 +81,7 @@
 </main>
 <div class="toast" id="toast" role="status"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="nav.js?v=8"></script>
+<script src="nav.js?v=9"></script>
 <script src="edlib.js?v=3"></script>
 <script>
 (async () => {
@@ -183,11 +183,11 @@
   const thr = (weekly && weekly.thresholdHa) || 8;
   const rows = towns.filter((t) => byTown[t.k + t.n]).map((t) => {
     const s = byTown[t.k + t.n], w = wk.get(String(t.c));
-    return { t, s, bare: w ? w.haBare : null, loss: w ? w.haLoss : null, longBare: t.s.h[0] };
-  }).sort((a, b) => (b.bare ?? -1) - (a.bare ?? -1));
-  const flagged = rows.filter((r) => r.bare != null && r.bare >= thr && (r.s.hi + r.s.mid) > 0);
+    return { t, s, bare: w ? w.haBare : null, loss: w ? w.haLoss : null, net: w ? w.haBare + w.haLoss - (w.haGain || 0) : null, longBare: t.s.h[0] };
+  }).sort((a, b) => (b.net ?? -1e9) - (a.net ?? -1e9));
+  const flagged = rows.filter((r) => r.net != null && r.net >= thr && (r.s.hi + r.s.mid) > 0);
   $('watchSum').innerHTML = weekly && weekly.generated
-    ? `全台 ${rows.length} 個鄉鎮有土石流潛勢溪流。最近 120 天（${weekly.windowB.start} 到 ${weekly.windowB.end}）和一年前比，其中 <b>${flagged.length}</b> 個鄉鎮有中高風險溪流、新裸露地又超過 ${thr} 公頃。`
+    ? `全台 ${rows.length} 個鄉鎮有土石流潛勢溪流。最近 120 天（${weekly.windowB.start} 到 ${weekly.windowB.end}）和一年前比，其中 <b>${flagged.length}</b> 個鄉鎮有中高風險溪流、淨變化（扣掉季節性農地）又超過 ${thr} 公頃。`
     : `全台 ${rows.length} 個鄉鎮有土石流潛勢溪流。每週衛星篩選還沒有資料。`;
   const range = (t) => weekly && weekly.windowA
     ? `index.html#${(+t.lat).toFixed(4)},${(+t.lon).toFixed(4)},5,range,${weekly.windowA.start},${weekly.windowA.end},${weekly.windowB.start},${weekly.windowB.end}` : ED.mapLink(t);
@@ -199,7 +199,7 @@
     $('watch').innerHTML = l.slice(0, k ? 200 : 30).map((r) => {
       const hot = flagged.includes(r);
       return `<li><div class="wt"><a href="${townLink(r.t)}">${esc(r.t.k + r.t.n)}</a>${hot ? ' <span class="tag hot">建議查證</span>' : ''}</div>
-        <div class="wn"><span>近 120 天新裸露地 <b>${r.bare == null ? '–' : r.bare.toFixed(1) + ' 公頃'}</b></span><span>潛勢溪流 <b>${r.s.n}</b> 條${r.s.hi ? `（高風險 ${r.s.hi}）` : ''}</span><span>2018→2025 新開發 ${r.longBare.toFixed(1)} 公頃</span><a href="${range(r.t)}">看這段變化</a></div></li>`;
+        <div class="wn"><span>近 120 天淨變化 <b>${r.net == null ? '–' : Math.max(0, r.net).toFixed(1) + ' 公頃'}</b>（新裸露地 ${r.bare == null ? '–' : r.bare.toFixed(1)}）</span><span>潛勢溪流 <b>${r.s.n}</b> 條${r.s.hi ? `（高風險 ${r.s.hi}）` : ''}</span><span>2018→2025 新開發 ${r.longBare.toFixed(1)} 公頃</span><a href="${range(r.t)}">看這段變化</a></div></li>`;
     }).join('') || '<li class="note">沒有符合的鄉鎮。</li>';
   };
   $('wk').onchange = drawWatch; $('wHot').onchange = drawWatch;

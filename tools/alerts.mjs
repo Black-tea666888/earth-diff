@@ -54,15 +54,18 @@ for (const t of targets) {
     const [a, b] = await Promise.all([composite(grid, A), composite(grid, B)]);
     if (!a || !b) { console.log(`${t.k}${t.n} no clear scene`); continue; }
     const ch = core.detectChange(a, b, grid);
-    const haBare = ch.areaHa[1] || 0, haLoss = ch.areaHa[2] || 0, total = haBare + haLoss;
+    const haBare = ch.areaHa[1] || 0, haLoss = ch.areaHa[2] || 0, haGain = ch.areaHa[3] || 0;
+    // Net loss: farmland that is bare in one season and green in another shows up as both loss and gain,
+    // while a landslide, flood deposit or clearing shows up almost only as loss. Validated on 6 cases (verify.html).
+    const net = haBare + haLoss - haGain;
     console.log(`${t.k}${t.n} bare ${haBare.toFixed(1)} ha, loss ${haLoss.toFixed(1)} ha`);
     // A 120-day window cannot give three seasons, so require several clear dates on both sides instead.
     const enough = a.dates.length >= 2 && b.dates.length >= 2;
     all.push({ c: t.c, k: t.k, n: t.n, lat: t.lat, lon: t.lon, haBare: +haBare.toFixed(1), haLoss: +haLoss.toFixed(1), haGain: +(ch.areaHa[3] || 0).toFixed(1), datesA: a.dates.length, datesB: b.dates.length });
-    if (total >= THRESH_HA && enough) {
+    if (net >= THRESH_HA && enough) {
       items.push({
         c: t.c, k: t.k, n: t.n, en: t.en, lat: t.lat, lon: t.lon,
-        haBare: +haBare.toFixed(1), haLoss: +haLoss.toFixed(1),
+        haBare: +haBare.toFixed(1), haLoss: +haLoss.toFixed(1), haGain: +haGain.toFixed(1), datesA: a.dates.length, datesB: b.dates.length,
       });
     }
   } catch (e) { failed++; console.log(`${t.k}${t.n} FAILED ${e.message}`); }
@@ -73,9 +76,10 @@ const out = {
   generated: now.toISOString(),
   windowB: B, windowA: A,
   thresholdHa: THRESH_HA,
+  rule: '新裸露地 + 植被減少 − 植被增加 ≥ 門檻（扣掉季節性農地的來回變化）',
   counties,
   checked: targets.length, failed,
-  note: '衛星初篩結果，不是確認的災害。目前只用一個已知崩塌案例（砂卡礑步道）初步驗證，整體準確度仍未知，請以現場查證及主管機關公告為準。',
+  note: '衛星初篩結果，不是確認的災害。已用 3 個已知事件和 3 個對照點驗證（verify.html），案例仍少，整體準確度未知，請以現場查證及主管機關公告為準。',
   items,
   all,
 };

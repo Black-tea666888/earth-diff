@@ -56,10 +56,10 @@
     .ed-tabs a:active, .ed-tabs button:active { background: var(--track); }
     .ed-scrim { display: block; position: fixed; inset: 0; z-index: 1001; background: rgba(0,0,0,.45); opacity: 0; pointer-events: none; transition: opacity .2s; }
     .ed-sheet { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 1002; background: var(--paper); border-radius: 18px 18px 0 0; border-top: 1px solid var(--rule);
-      padding: 8px 12px calc(16px + env(safe-area-inset-bottom)); transform: translateY(105%); transition: transform .24s cubic-bezier(.2,.8,.2,1); max-height: 80vh; overflow-y: auto; }
+      padding: 8px 12px calc(16px + env(safe-area-inset-bottom)); transform: translateY(105%); visibility: hidden; transition: transform .24s cubic-bezier(.2,.8,.2,1), visibility 0s linear .24s; max-height: 80vh; overflow-y: auto; }
     .ed-sheet::before { content: ""; display: block; width: 40px; height: 4px; border-radius: 2px; background: var(--rule); margin: 4px auto 10px; }
     .ed-open .ed-scrim { opacity: 1; pointer-events: auto; }
-    .ed-open .ed-sheet { transform: none; }
+    .ed-open .ed-sheet { transform: none; visibility: visible; transition-delay: 0s; }
     .ed-sheet a { display: flex; flex-direction: column; padding: 12px 10px; border-radius: 12px; color: var(--ink); text-decoration: none; }
     .ed-sheet a b { font-size: 16px; }
     .ed-sheet a span { font-size: 13px; color: var(--ink-2); }
