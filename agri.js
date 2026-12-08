@@ -105,6 +105,7 @@ const COLS = [
   ['otherDamagedPct', () => T('非農地植被中重度', 'Non-farm veg. mod+sev'), (s) => (s.otherDamagedPct == null ? '–' : `${fmt(s.otherDamagedPct, 1)}%`)],
   ['cropNoDataHa', () => T('雲遮', 'Cloud'), (s) => fmt(s.cropNoDataHa)],
 ];
+const HIDE = new Set(['cropHa', 'l1', 'l2', 'l3', 'damagedHa', 'bar', 'otherDamagedPct', 'cropNoDataHa']); // hidden on phones; all columns are in the CSV
 function bar(s) {
   if (!s.cropAssessedHa) return '';
   return `<span class="bar">${[1, 2, 3].map((k) => `<i style="width:${(100 * s.levelHa[k]) / s.cropAssessedHa}%;background:rgb(${agri.LEVELS[k].color})"></i>`).join('')}</span>`;
@@ -114,7 +115,7 @@ const sortVal = (t) => (sortKey === 'town' ? 0 : sortKey === 'excess' ? excess(t
 function table() {
   if (!ev) { $('tbl').innerHTML = ''; return; }
   const rows = ev.towns.slice().sort((a, b) => (sortKey === 'town' ? a.c - b.c : sortVal(b) - sortVal(a)));
-  $('tbl').innerHTML = `<thead><tr>${COLS.map(([k, h]) => `<th data-k="${k}" scope="col">${h()}${k === sortKey ? ' ▾' : ''}</th>`).join('')}</tr></thead><tbody>${rows.map((t) => `<tr data-c="${t.c}" class="${t.c === selected ? 'sel' : ''}"><td><a tabindex="0">${esc(tname(t))}</a></td>${COLS.slice(1).map(([, , f]) => `<td>${f(t.stats, t)}</td>`).join('')}</tr>`).join('')}</tbody>`;
+  $('tbl').innerHTML = `<thead><tr>${COLS.map(([k, h]) => `<th data-k="${k}" scope="col"${HIDE.has(k) ? ' class="hm"' : ''}>${h()}${k === sortKey ? ' ▾' : ''}</th>`).join('')}</tr></thead><tbody>${rows.map((t) => `<tr data-c="${t.c}" class="${t.c === selected ? 'sel' : ''}"><td><a tabindex="0">${esc(tname(t))}</a></td>${COLS.slice(1).map(([k, , f]) => `<td${HIDE.has(k) ? ' class="hm"' : ''}>${f(t.stats, t)}</td>`).join('')}</tr>`).join('')}</tbody>`;
   $('tnote').textContent = T(`單位：公頃。受損比例 = 輕中重度合計 ÷ 已判讀農地。「去年同期」是同樣日期、前一年沒有颱風時的比例，代表收割、翻耕等季節性下降；「高於去年」是兩者差距（百分點），較能反映事件造成的部分。「非農地植被」是鄉鎮內農地以外的植被，用來對照。`, `Hectares. Share = light + moderate + severe ÷ farmland assessed. "Same dates last year" is the share for the same dates a year earlier without the event: seasonal drops from harvest and ploughing. "Above last year" is the gap in percentage points, closer to what the event caused. "Non-farm vegetation" is the rest of the township's vegetation, for comparison.`);
 }
 $('tbl').addEventListener('click', (e) => {

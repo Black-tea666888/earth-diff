@@ -51,6 +51,7 @@
   form.ev input, form.ev select { font: inherit; font-size: 15px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); }
   .prog { height: 6px; background: var(--track); border-radius: 3px; overflow: hidden; margin-top: 10px; }
   .prog i { display: block; height: 100%; width: 0; background: var(--scan); transition: width .3s; }
+  @media (max-width: 720px) { .hm { display: none; } }
   .leaflet-popup-content { font: 13.5px/1.5 system-ui, "Noto Sans TC", sans-serif; min-width: 210px; }
   .leaflet-popup-content table td { padding: 2px 4px; border: 0; }
 </style>
@@ -116,6 +117,6 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="nav.js?v=13"></script>
 <script src="edlib.js?v=5"></script>
-<script type="module" src="agri.js?v=2"></script>
+<script type="module" src="agri.js?v=3"></script>
 </body>
 </html>
