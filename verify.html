@@ -55,6 +55,7 @@
       <li>以這個點為中心取 5 公里範圍，比對事件前、後各一段時間的 Sentinel-2 無雲影像。</li>
       <li>算淨變化：新裸露地加植被減少，再扣掉植被增加，看有沒有超過警示門檻（目前 <b id="thr">8</b> 公頃）。</li>
       <li>同一段時間另找一個沒有事件的地方當對照，數字應該很低。</li>
+      <li>前後兩段盡量選同一個季節（例如都選 7 到 11 月，相隔一年），避免把季節性的變綠、變黃當成變化。</li>
     </ol>
     <p class="note">每個案例都可以按「看前後影像」，在地圖上用同樣的日期重新計算，自己檢查結果。</p>
   </div>
@@ -105,6 +106,7 @@
         <dt>依據</dt><dd>${c.sourceUrl ? `<a href="${esc(c.sourceUrl)}" rel="noopener">${esc(c.source)}</a>` : esc(c.source)}</dd>
         <dt>座標</dt><dd>${c.lat}, ${c.lon}（${esc(c.coordSource)}）</dd>
       </dl>
+      ${c.note ? `<p class="note" style="margin:0 0 10px">${esc(c.note)}</p>` : ''}
       <a class="btn ghost" href="${mapLink(c)}">看前後影像</a>
     </div>`;
   }).join('');

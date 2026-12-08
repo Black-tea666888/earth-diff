@@ -80,6 +80,33 @@
       "checked": "2026-12-08"
     },
     {
+      "id": "wanlixi-2026",
+      "name": "萬里溪崩塌與堰塞湖",
+      "place": "花蓮縣萬榮鄉山區",
+      "event": "2026 年 6 月 21 日首次發現",
+      "lat": 23.78859,
+      "lon": 121.27236,
+      "before": [
+        "2025-07-01",
+        "2025-11-30"
+      ],
+      "after": [
+        "2026-07-01",
+        "2026-11-30"
+      ],
+      "haBare": 26.2,
+      "haLoss": 0.1,
+      "haGain": 10.8,
+      "datesA": 4,
+      "datesB": 4,
+      "expected": "change",
+      "source": "The Landslide Blog（AGU Eos）：萬里溪大型岩崩堵塞河道形成堰塞湖，林保署 24 小時監測",
+      "sourceUrl": "https://eos.org/tag/taiwan",
+      "coordSource": "The Landslide Blog 公布的崩塌位置",
+      "checked": "2026-12-08",
+      "note": "如果拿春天和夏秋比（季節不同），森林季節性變綠會抵銷一部分，淨變化只有 7.7 公頃、差一點沒抓到；用同一季節、相隔一年比較才是 15.5 公頃。網站的每週篩選就是用同季節比較。"
+    },
+    {
       "id": "fuli-control",
       "name": "對照點：富里鄉",
       "place": "花蓮縣富里鄉",
@@ -153,6 +180,32 @@
       "datesB": 2,
       "expected": "none",
       "source": "同一條花東縱谷、沒有受洪水影響的鄉鎮",
+      "sourceUrl": "",
+      "coordSource": "鄉鎮中心點",
+      "checked": "2026-12-08"
+    },
+    {
+      "id": "ruisui-control",
+      "name": "對照點：瑞穗鄉",
+      "place": "花蓮縣瑞穗鄉",
+      "event": "和萬里溪案例同一段時間，沒有已知災害",
+      "lat": 23.51572,
+      "lon": 121.40735,
+      "before": [
+        "2025-07-01",
+        "2025-11-30"
+      ],
+      "after": [
+        "2026-07-01",
+        "2026-11-30"
+      ],
+      "haBare": 0.4,
+      "haLoss": 0,
+      "haGain": 17.9,
+      "datesA": 4,
+      "datesB": 4,
+      "expected": "none",
+      "source": "花東縱谷農業鄉鎮",
       "sourceUrl": "",
       "coordSource": "鄉鎮中心點",
       "checked": "2026-12-08"
