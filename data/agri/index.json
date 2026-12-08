@@ -1,0 +1,17 @@
+[
+ {
+  "id": "danas-2025",
+  "name": "丹娜絲颱風",
+  "name_en": "Typhoon Danas",
+  "start": "2025-07-06",
+  "end": "2025-07-08",
+  "region": [
+   "嘉義縣",
+   "臺南市麻豆區"
+  ],
+  "towns": 19,
+  "damagedHa": 12339.1,
+  "damagedPct": 55.5,
+  "generated": "2026-12-08T06:45:15.202Z"
+ }
+]
