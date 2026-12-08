@@ -62,7 +62,7 @@
 </main>
 <div class="toast" id="toast" role="status"></div>
 <script src="nav.js?v=9"></script>
-<script src="edlib.js?v=3"></script>
+<script src="edlib.js?v=4"></script>
 <script src="events.js?v=2"></script>
 <script>
 (async () => {
@@ -79,7 +79,7 @@
   const findByLabel = (s) => towns.find((x) => label(x) === s) || towns.find((x) => label(x).includes(s) || x.n.includes(s));
 
   if (!tw) {
-    $('app').innerHTML = `<h1>鄉鎮地表變化報告</h1><p class="sub">選一個鄉鎮，看它 2018 到 2025 年的完整變化、全台排名和附近比較。</p>
+    $('app').innerHTML = `<h1>鄉鎮地表變化報告</h1><p class="sub">選一個鄉鎮，看它 ${ED.YA} 到 ${ED.YB} 年的完整變化、全台排名和附近比較。</p>
       <form class="cmp" id="pick"><input id="pickIn" placeholder="輸入鄉鎮，例如：秀林、竹北" required><button class="btn">看報告</button></form>`;
     ED.combo($('pickIn'), towns, (t) => { location.href = townLink(t); });
     $('app').removeAttribute('aria-busy');
@@ -136,12 +136,12 @@
 
   const cmpTable = (a, b) => `<table><thead><tr><th></th><th>${esc(label(a))}</th><th>${esc(label(b))}</th></tr></thead><tbody>
     ${METRICS.map((m) => { const va = value(a, m), vb = value(b, m); return `<tr><td>${m.short}</td><td class="${va > vb ? 'win' : ''}">${fmt(va, m)}</td><td class="${vb > va ? 'win' : ''}">${fmt(vb, m)}</td></tr>`; }).join('')}
-    <tr><td>綠覆率 2025</td><td>${(a.s.g[1] * 100).toFixed(1)}%</td><td>${(b.s.g[1] * 100).toFixed(1)}%</td></tr></tbody></table>
+    <tr><td>綠覆率 ${ED.YB}</td><td>${(a.s.g[1] * 100).toFixed(1)}%</td><td>${(b.s.g[1] * 100).toFixed(1)}%</td></tr></tbody></table>
     <p class="note">粗體是兩者中數值較大的一方。</p>`;
 
   $('app').innerHTML = `
     <h1>${esc(label(tw))}</h1>
-    <p class="sub">${esc(tw.en || '')}・2018 → 2025 年衛星地表變化（以鄉鎮中心 5 公里範圍計算）</p>
+    <p class="sub">${esc(tw.en || '')}・${ED.YA} → ${ED.YB} 年衛星地表變化（以鄉鎮中心 5 公里範圍計算）</p>
     <div class="status">
       ${flag ? `<span class="tag hot">最近一次災害初篩：有標示（新裸露地 ${flag.haBare} 公頃）</span>` : alerts ? '<span class="tag ok">最近一次災害初篩：沒有標示</span>' : ''}
       ${wkRank ? `<span class="tag">本週變化榜第 ${wkRank} 名</span>` : ''}
@@ -160,12 +160,12 @@
     <nav class="jump" aria-label="跳到段落"><a href="#sec-ba">前後對照</a><a href="#sec-met">六項變化</a><a href="#sec-hist">每週紀錄</a><a href="#sec-cmp">比較</a><a href="#sec-near">附近</a></nav>
     <h2 id="sec-ba">衛星前後對照</h2>
     <div class="ba" id="ba" style="--x:50%">
-      <img src="cache/towns/${tw.c}/a.jpg" alt="${esc(label(tw))} 2018 年衛星影像" loading="lazy">
-      <img class="after" src="cache/towns/${tw.c}/b.jpg" alt="${esc(label(tw))} 2025 年衛星影像" loading="lazy">
+      <img src="cache/towns/${tw.c}/a.jpg" alt="${esc(label(tw))} ${ED.YA} 年衛星影像" loading="lazy">
+      <img class="after" src="cache/towns/${tw.c}/b.jpg" alt="${esc(label(tw))} ${ED.YB} 年衛星影像" loading="lazy">
       <canvas class="cls" id="clsCv" width="500" height="500" aria-hidden="true"></canvas>
-      <span class="lab l">2018</span><span class="lab r">2025</span>
+      <span class="lab l">${ED.YA}</span><span class="lab r">${ED.YB}</span>
       <div class="handle"></div>
-      <input type="range" id="baRange" min="0" max="100" value="50" aria-label="左右拖曳比較 2018 和 2025 年">
+      <input type="range" id="baRange" min="0" max="100" value="50" aria-label="左右拖曳比較 ${ED.YA} 和 ${ED.YB} 年">
     </div>
     <div class="row" style="margin-top:10px">
       <button class="btn ghost" id="clsBtn" aria-pressed="false">標出變化</button>

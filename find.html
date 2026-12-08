@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>查我家附近的地表變化 · Earth Diff</title>
-<meta name="description" content="輸入地址或用定位，看你住的鄉鎮 2018 到 2025 年的衛星地表變化。">
+<meta name="description" content="輸入地址或用定位，看你住的鄉鎮這幾年的衛星地表變化。">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Earth Diff">
 <meta property="og:title" content="查我家附近這十年變了什麼｜Earth Diff">
-<meta property="og:description" content="輸入地址或用定位，看你住的鄉鎮 2018 到 2025 年的衛星地表變化。">
+<meta property="og:description" content="輸入地址或用定位，看你住的鄉鎮這幾年的衛星地表變化。">
 <meta property="og:url" content="https://black-tea666888.github.io/earth-diff/find.html">
 <meta property="og:image" content="https://black-tea666888.github.io/earth-diff/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
@@ -44,7 +44,7 @@
 <body>
 <main>
   <h1>我家附近這十年變了什麼？</h1>
-  <p class="sub">輸入地址，看這個鄉鎮 2018 年到 2025 年的地表變化。</p>
+  <p class="sub">輸入地址，看這個鄉鎮這幾年的衛星地表變化。</p>
   <form id="f">
     <input id="addr" placeholder="例如：花蓮縣秀林鄉…" autocomplete="street-address" required>
     <button id="go">查詢</button>
@@ -57,11 +57,11 @@
 <script>
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-  let towns = null, stats = null;
+  let towns = null, stats = null, YA = 2018, YB = 2025;
   const loadData = () => Promise.all([
     fetch('data/towns-index.json').then((r) => r.json()),
     fetch('data/town-stats.json').then((r) => r.json()),
-  ]).then(([t, s]) => { towns = t.filter((x) => x.c && String(x.c).length === 7 && x.k !== '香港' && x.k !== '澳門'); stats = s; });
+  ]).then(([t, s]) => { towns = t.filter((x) => x.c && String(x.c).length === 7 && x.k !== '香港' && x.k !== '澳門'); stats = s; if (s._y) [YA, YB] = s._y; });
   const km = (a, b, c, d) => {
     const R = 6371, r = Math.PI / 180, dLat = (c - a) * r, dLon = (d - b) * r;
     const h = Math.sin(dLat / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin(dLon / 2) ** 2;
@@ -76,7 +76,7 @@
     if (!j.length) return null;
     return { lat: +j[0].lat, lon: +j[0].lon, name: j[0].display_name };
   };
-  const shareLink = (tw) => `${location.origin}${location.pathname.replace(/find\.html$/, '')}index.html#${[tw.lat.toFixed(4), tw.lon.toFixed(4), 5, 'year', 2018, 2025].join(',')}`;
+  const shareLink = (tw) => `${location.origin}${location.pathname.replace(/find\.html$/, '')}index.html#${[tw.lat.toFixed(4), tw.lon.toFixed(4), 5, 'year', YA, YB].join(',')}`;
 
   function render(place, tw) {
     const s = stats[String(tw.c)];
@@ -88,9 +88,9 @@
       <p class="big">${esc(tw.k)}${esc(tw.n)}</p>
       <div class="note">你查的地點離這個鄉鎮中心約 ${d} 公里（資料以鄉鎮 5 公里範圍計算）</div>
       <div class="ba" id="ba" style="--x:50%;margin-top:12px">
-        <img src="cache/towns/${tw.c}/a.jpg" alt="2018 年衛星影像"><img class="after" src="cache/towns/${tw.c}/b.jpg" alt="2025 年衛星影像">
-        <span class="lab l">2018</span><span class="lab r">2025</span><div class="handle"></div>
-        <input type="range" min="0" max="100" value="50" aria-label="左右拖曳比較 2018 和 2025 年" oninput="this.parentNode.style.setProperty('--x', this.value + '%')">
+        <img src="cache/towns/${tw.c}/a.jpg" alt="${YA} 年衛星影像"><img class="after" src="cache/towns/${tw.c}/b.jpg" alt="${YB} 年衛星影像">
+        <span class="lab l">${YA}</span><span class="lab r">${YB}</span><div class="handle"></div>
+        <input type="range" min="0" max="100" value="50" aria-label="左右拖曳比較 ${YA} 和 ${YB} 年" oninput="this.parentNode.style.setProperty('--x', this.value + '%')">
       </div>
       <div class="grid">
         <div>新開發／裸露地<b>${built} 公頃</b></div>
@@ -148,9 +148,9 @@
     const c = cv.getContext('2d'), F = 'system-ui, "Noto Sans TC", sans-serif';
     c.fillStyle = '#0c1923'; c.fillRect(0, 0, 1080, 1350);
     c.fillStyle = '#e3ecf0'; c.font = `bold 78px ${F}`; c.fillText(`${tw.k}${tw.n}`, 60, 130);
-    c.fillStyle = '#8ea6b4'; c.font = `40px ${F}`; c.fillText('2018 → 2025，衛星看到的地表變化', 60, 196);
+    c.fillStyle = '#8ea6b4'; c.font = `40px ${F}`; c.fillText(`${YA} → ${YB}，衛星看到的地表變化`, 60, 196);
     const S = 468, y = 250;
-    [[A, 60, '2018'], [B, 552, '2025']].forEach(([im, x, lab]) => {
+    [[A, 60, String(YA)], [B, 552, String(YB)]].forEach(([im, x, lab]) => {
       c.save(); c.beginPath(); c.roundRect(x, y, S, S, 24); c.clip(); c.drawImage(im, x, y, S, S); c.restore();
       c.fillStyle = 'rgba(12,25,35,.78)'; c.beginPath(); c.roundRect(x + 18, y + 18, 120, 54, 27); c.fill();
       c.fillStyle = '#fff'; c.font = `bold 34px ${F}`; c.fillText(lab, x + 38, y + 57);
@@ -191,7 +191,7 @@
     c.fillStyle = '#15202b'; c.font = 'bold 84px system-ui, "Noto Sans TC", sans-serif';
     c.fillText(`${tw.k}${tw.n}`, 80, 160);
     c.font = '46px system-ui, "Noto Sans TC", sans-serif'; c.fillStyle = '#5b6b7a';
-    c.fillText('2018 → 2025 年，衛星看到的地表變化', 80, 230);
+    c.fillText(`${YA} → ${YB} 年，衛星看到的地表變化`, 80, 230);
     const items = [['新開發／裸露地', built, '#dc2626'], ['植被減少', loss, '#ca8a04'], ['植被增加', gain, '#16a34a']];
     items.forEach(([label, v, col], i) => {
       const y = 330 + i * 180;

@@ -6,7 +6,7 @@
     { id: 'veggain', i: 2, zh: '植被增加', short: '植被增加', color: '#16a34a', desc: '重新長出植被' },
     { id: 'watergain', i: 3, zh: '新增水體', short: '新增水體', color: '#2563eb', desc: '多出水面' },
     { id: 'waterloss', i: 4, zh: '水體消失（含光電板）', short: '水體消失', color: '#c026d3', desc: '水面消失，可能是填土或水面光電' },
-    { id: 'green', zh: '綠覆率變化', short: '綠覆率', color: '#0f766e', desc: '2018 到 2025 年綠覆率的百分點變化' },
+    { id: 'green', zh: '綠覆率變化', short: '綠覆率', color: '#0f766e', desc: '綠覆率的百分點變化' },
   ];
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const km = (a, b, c, d) => {
@@ -21,6 +21,7 @@
       fetch('data/towns-index.json').then((r) => r.json()),
       fetch('data/town-stats.json').then((r) => r.json()),
     ]).then(([t, s]) => {
+      if (s._y) { ED.YA = s._y[0]; ED.YB = s._y[1]; }
       const towns = t.filter((x) => x.c && String(x.c).length === 7 && s[String(x.c)])
         .map((x) => ({ ...x, s: s[String(x.c)] }));
       return { towns, stats: s };
@@ -31,7 +32,7 @@
   const fmt = (v, m) => (v == null ? '–'
     : m.id === 'green' ? `${v > 0 ? '+' : ''}${v.toFixed(1)} 個百分點`
     : `${v >= 100 ? Math.round(v).toLocaleString() : (+v).toFixed(1)} 公頃`);
-  const mapLink = (tw) => `index.html#${[(+tw.lat).toFixed(4), (+tw.lon).toFixed(4), 5, 'year', 2018, 2025].join(',')}`;
+  const mapLink = (tw) => `index.html#${[(+tw.lat).toFixed(4), (+tw.lon).toFixed(4), 5, 'year', ED.YA, ED.YB].join(',')}`;
   const townLink = (tw, vs) => `town.html?c=${tw.c}${vs ? `&vs=${vs.c}` : ''}`;
   const KEY = 'earth-diff-watch';
   const watched = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } };
@@ -113,9 +114,9 @@
     const num = (v) => (v >= 100 ? Math.round(v).toLocaleString() : String(+(+v).toFixed(1)));
     c.fillStyle = '#0c1923'; c.fillRect(0, 0, 1080, 1350);
     c.fillStyle = '#e3ecf0'; c.font = `bold 78px ${F}`; c.fillText(`${tw.k}${tw.n}`, 60, 130);
-    c.fillStyle = '#8ea6b4'; c.font = `40px ${F}`; c.fillText('2018 → 2025，衛星看到的地表變化', 60, 196);
+    c.fillStyle = '#8ea6b4'; c.font = `40px ${F}`; c.fillText(`${ED.YA} → ${ED.YB}，衛星看到的地表變化`, 60, 196);
     const S = 468, y = 250;
-    [[A, 60, '2018'], [B, 552, '2025']].forEach(([im, x, lab]) => {
+    [[A, 60, String(ED.YA)], [B, 552, String(ED.YB)]].forEach(([im, x, lab]) => {
       c.save(); c.beginPath(); c.roundRect(x, y, S, S, 24); c.clip(); c.drawImage(im, x, y, S, S); c.restore();
       c.fillStyle = 'rgba(12,25,35,.78)'; c.beginPath(); c.roundRect(x + 18, y + 18, 120, 54, 27); c.fill();
       c.fillStyle = '#fff'; c.font = `bold 34px ${F}`; c.fillText(lab, x + 38, y + 57);
@@ -140,5 +141,5 @@
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     return true;
   }
-  window.ED = { METRICS, esc, km, load, value, fmt, mapLink, townLink, watched, isWatched, toggleWatch, share, combo, photoCard };
+  window.ED = { YA: 2018, YB: 2025, METRICS, esc, km, load, value, fmt, mapLink, townLink, watched, isWatched, toggleWatch, share, combo, photoCard };
 })();

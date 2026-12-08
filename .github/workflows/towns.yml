@@ -1,11 +1,18 @@
 name: Precompute townships
 
-# Computes the 2018 → 2025 comparison for every township (5 km box at its
-# centre) in parallel, one job per county, then commits cache/towns and
-# data/town-stats.json. Run by hand: Actions → Precompute townships.
+# Computes the 2018 → <later year> comparison for every township (5 km box at
+# its centre) in parallel, one job per county, then commits cache/towns and
+# data/town-stats.json. Runs on 6 January each year with last year as the later
+# year, so the site moves to the newest full year by itself. Can also be run by hand.
 on:
+  schedule:
+    - cron: "13 2 6 1 *"
   workflow_dispatch:
     inputs:
+      year_b:
+        description: Later year to compare with 2018 (empty = last year)
+        required: false
+        default: ""
       force:
         description: Recompute towns that already have results
         type: boolean
@@ -33,6 +40,10 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
+      - name: Pick the later year
+        run: echo "TOWN_B=${{ inputs.year_b }}" >> "$GITHUB_ENV"
+      - if: env.TOWN_B == ''
+        run: echo "TOWN_B=$(( $(date -u +%Y) - 1 ))" >> "$GITHUB_ENV"
       - run: node tools/precompute-towns.mjs "${{ matrix.county }}" ${{ inputs.force && '--force' || '' }}
         env:
           TOWNS_OUT: out/towns

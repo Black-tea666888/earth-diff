@@ -22,7 +22,7 @@ const map = L.map('map', { zoomControl: false, attributionControl: true, doubleC
 if (TOUCH) map.dragging.disable();
 map.attributionControl.setPrefix('<a href="https://leafletjs.com/">Leaflet</a>');
 // Required notices for the satellite-derived layers, shown with the map.
-map.attributionControl.addAttribution('Contains modified Copernicus Sentinel data 2017–2025, Landsat: USGS');
+map.attributionControl.addAttribution(`Contains modified Copernicus Sentinel data 2017–${new Date().getFullYear()}, Landsat: USGS`);
 L.control.zoom({ position: 'topright' }).addTo(map); // keeps the bottom edge free for the time-machine bar
 // Zoomed out: a dark canvas so the township colours read like an instrument
 // display. Zoomed in: satellite imagery with place names.
@@ -271,7 +271,8 @@ async function showCached(i) {
 // ---------- townships (every 鄉鎮市區 in Taiwan) ----------
 // Each township has a precomputed 5 km comparison (2018 → 2025) at its centre
 // in cache/towns/<code>/ once the "Precompute townships" workflow has run.
-const TOWN_SIZE = 5, TOWN_A = 2018, TOWN_B = 2025;
+const TOWN_SIZE = 5;
+let TOWN_A = 2018, TOWN_B = 2025; // replaced by the region's stats (_y) once loaded
 // First and last acquisition date in each period, e.g. "2018-01-01 → 2018-12-02 · 2025-02-18 → 2025-12-30".
 function imageSpan(meta) {
   const ends = (d) => (d?.length ? `${d[0].slice(0, 10)} → ${d[d.length - 1].slice(0, 10)}` : '—');
@@ -312,6 +313,7 @@ async function loadRegion(code) {
     REGION_DATA[code] = { towns, stats };
   }
   TOWNS = REGION_DATA[code].towns; TOWN_STATS = REGION_DATA[code].stats;
+  [TOWN_A, TOWN_B] = TOWN_STATS._y || [2018, 2025];
 }
 // Nothing is loaded up front: a shared link to a township still opens Taiwan.
 const townsReady = (location.hash ? loadRegion('tw').then(() => { REGION = 'tw'; }) : Promise.resolve())
@@ -532,8 +534,8 @@ function renderArea() {
       `#${r} of ${totals.length} counties for ${m.en.toLowerCase()}`)}</p>`;
   }
   $('areaCard').innerHTML = ok.length ? `<h3>${esc(k ? countyLabel(k) : t(RG().scopeZh, RG().scopeEn))}</h3>
-    <p class="note">${t(`${list.length} 個${RG().unitZh}，比較 2018 和 2025 年（各${RG().unitZh}周邊 5 × 5 公里）`,
-      `${list.length} townships, 2018 vs 2025 (5 × 5 km around each township office)`)}</p>
+    <p class="note">${t(`${list.length} 個${RG().unitZh}，比較 ${TOWN_A} 和 ${TOWN_B} 年（各${RG().unitZh}周邊 5 × 5 公里）`,
+      `${list.length} townships, ${TOWN_A} vs ${TOWN_B} (5 × 5 km around each township office)`)}</p>
     <dl class="figs">
       <div class="fig-built"><dt>${t('新開發', 'New construction')}</dt><dd><span data-count="${Math.round(sum(0))}">${ha(sum(0))}</span></dd></div>
       <div class="fig-green"><dt>${t('植被增加', 'Vegetation gain')}</dt><dd><span data-count="${Math.round(sum(2))}">${ha(sum(2))}</span></dd></div>
@@ -774,8 +776,8 @@ function renderTownInfo() {
   const rows = METRICS.map((m) => `<tr><th>${t(m.zh.replace('（含光電板）', ''), m.en.replace(' (incl. solar)', ''))}</th>`
     + `<td>${short(m)}</td><td>${rk(peers, m)}</td><td>${rk(county, m)}</td></tr>`).join('');
   const cAvg = county.reduce((a, x) => a + stat(x).g[1], 0) / (county.length || 1);
-  const fig = `<p class="note">${t(`綠覆率 2018 年 ${(st.g[0] * 100).toFixed(1)}% → 2025 年 ${(st.g[1] * 100).toFixed(1)}%，${tw.k}平均 ${(cAvg * 100).toFixed(1)}%。`,
-      `Green cover ${(st.g[0] * 100).toFixed(1)}% in 2018 → ${(st.g[1] * 100).toFixed(1)}% in 2025; ${countyLabel(tw.k)} average ${(cAvg * 100).toFixed(1)}%.`)}
+  const fig = `<p class="note">${t(`綠覆率 ${TOWN_A} 年 ${(st.g[0] * 100).toFixed(1)}% → ${TOWN_B} 年 ${(st.g[1] * 100).toFixed(1)}%，${tw.k}平均 ${(cAvg * 100).toFixed(1)}%。`,
+      `Green cover ${(st.g[0] * 100).toFixed(1)}% in ${TOWN_A} → ${(st.g[1] * 100).toFixed(1)}% in ${TOWN_B}; ${countyLabel(tw.k)} average ${(cAvg * 100).toFixed(1)}%.`)}
       ${ok ? '' : t('這一區無雲影像太少，不列入排名。', 'Too few clear images here, so it is not ranked.')}</p>
     <table class="tbl info-tbl"><thead><tr><th>${t('變化', 'Change')}</th><th>${t('面積', 'Area')}</th><th>${t(RG().zh + '排名', 'Rank in ' + RG().en)}</th><th>${t(`${tw.k}內`, `In ${countyLabel(tw.k)}`)}</th></tr></thead><tbody>${rows}</tbody></table>${String(tw.c).length === 7 ? `<p class="note"><a href="town.html?c=${tw.c}">${t('完整報告：全台排名、附近鄉鎮、互相比較', 'Full report: rankings, neighbours, compare')}</a></p>` : ''}`;
   const TABS = [['fig', t('數據', 'Figures')], ['wiki', t('地方簡介', 'About')], ['clim', t('雨量氣溫', 'Climate')], ['src', t('資料來源', 'Sources')]];
@@ -1007,7 +1009,7 @@ function renderHero() {
   const m = metricNow(), k = $('county').value;
   const ok = TOWNS.filter((tw) => reliable(tw) && (!k || tw.k === k));
   const v = m.id === 'green' ? ok.reduce((a, tw) => a + value(tw, m), 0) / (ok.length || 1) : ok.reduce((a, tw) => a + value(tw, m), 0);
-  $('heroScope').textContent = t(`${k || RG().scopeZh}，2018 → 2025`, `${k ? countyLabel(k) : RG().en}, 2018 → 2025`);
+  $('heroScope').textContent = t(`${k || RG().scopeZh}，${TOWN_A} → ${TOWN_B}`, `${k ? countyLabel(k) : RG().en}, ${TOWN_A} → ${TOWN_B}`);
   const [zh, en] = HERO_SAY[m.id];
   $('heroUnit').textContent = '';
   $('heroNum').style.color = heroColor(m, v);
@@ -1148,7 +1150,7 @@ async function climateFor(tw) {
   if (climCache.has(tw.c)) return climCache.get(tw.c);
   const job = (async () => {
     const u = `https://archive-api.open-meteo.com/v1/archive?latitude=${tw.lat}&longitude=${tw.lon}`
-      + '&start_date=2018-01-01&end_date=2025-12-31&daily=precipitation_sum,temperature_2m_mean&timezone=Asia%2FTaipei';
+      + `&start_date=${TOWN_A}-01-01&end_date=${TOWN_B}-12-31&daily=precipitation_sum,temperature_2m_mean&timezone=Asia%2FTaipei`;
     const d = await (await fetch(u)).json();
     const years = {};
     d.daily.time.forEach((day, i) => {
@@ -1604,7 +1606,7 @@ $('dl').addEventListener('click', () => {
   if ($('showChg').checked) x.drawImage($('cC'), grid.w + pad * 2, head);
   // Source notices travel with the image (Copernicus requires it for modified data).
   x.fillStyle = '#4f6266'; x.font = '12px "Noto Sans TC", sans-serif';
-  x.fillText('Contains modified Copernicus Sentinel data 2017–2025 · Landsat: USGS · Earth Diff (black-tea666888.github.io/earth-diff)', pad, H - 12);
+  x.fillText(`Contains modified Copernicus Sentinel data 2017–${new Date().getFullYear()} · Landsat: USGS · Earth Diff (black-tea666888.github.io/earth-diff)`, pad, H - 12);
   const a = document.createElement('a');
   a.download = `earth-diff_${state.lat.toFixed(3)}_${state.lon.toFixed(3)}_${P.labA}_${P.labB}.png`.replace(/\s/g, '');
   a.href = c.toDataURL('image/png');
@@ -2205,8 +2207,8 @@ function closeSplash(then, region = 'tw') {
     const ok = TOWNS.filter(reliable);
     const built = ok.reduce((a, tw) => a + stat(tw).h[0], 0);
     const top = ok.slice().sort((a, b) => stat(b).h[0] - stat(a).h[0])[0];
-    $('splashFact').innerHTML = t(`在 ${TOWNS.length} 個鄉鎮市區公所周邊的範圍裡，2018 到 2025 年間約有 <b>${Math.round(built).toLocaleString()} 公頃</b>從綠地變成建地或裸地，最多的是${esc(townName(top))}。`,
-      `Around the ${TOWNS.length} township offices, about <b>${Math.round(built).toLocaleString()} ha</b> turned from green land into buildings or bare ground between 2018 and 2025, most of all in ${esc(townName(top))}.`);
+    $('splashFact').innerHTML = t(`在 ${TOWNS.length} 個鄉鎮市區公所周邊的範圍裡，${TOWN_A} 到 ${TOWN_B} 年間約有 <b>${Math.round(built).toLocaleString()} 公頃</b>從綠地變成建地或裸地，最多的是${esc(townName(top))}。`,
+      `Around the ${TOWNS.length} township offices, about <b>${Math.round(built).toLocaleString()} ha</b> turned from green land into buildings or bare ground between ${TOWN_A} and ${TOWN_B}, most of all in ${esc(townName(top))}.`);
   };
   townsReady.then(() => window.splashFact());
 }
@@ -2281,10 +2283,10 @@ townsReady.then(() => {
     map.fitBounds(regionBounds(), fitPad());
     const mouse = matchMedia('(hover: hover)').matches;
     const hint = () => (mouse
-      ? t('地圖上每個鄉鎮市區依 2018 → 2025 的變化上色。滑鼠移到地圖上看數據，點一下看衛星影像；也可以從右邊選縣市。',
-        'Each township is coloured by its 2018 → 2025 change. Hover the map for figures and click for the imagery, or pick a county.')
-      : t('地圖上每個鄉鎮市區依 2018 → 2025 的變化上色。點地圖上的鄉鎮看衛星影像，或在下面選縣市。',
-        'Each township is coloured by its 2018 → 2025 change. Tap one on the map for the imagery, or pick a county below.'));
+      ? t(`地圖上每個鄉鎮市區依 ${TOWN_A} → ${TOWN_B} 的變化上色。滑鼠移到地圖上看數據，點一下看衛星影像；也可以從右邊選縣市。`,
+        `Each township is coloured by its ${TOWN_A} → ${TOWN_B} change. Hover the map for figures and click for the imagery, or pick a county.`)
+      : t(`地圖上每個鄉鎮市區依 ${TOWN_A} → ${TOWN_B} 的變化上色。點地圖上的鄉鎮看衛星影像，或在下面選縣市。`,
+        `Each township is coloured by its ${TOWN_A} → ${TOWN_B} change. Tap one on the map for the imagery, or pick a county below.`));
     status(hint(), false, hint);
   }
 });

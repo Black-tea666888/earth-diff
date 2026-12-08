@@ -41,7 +41,7 @@
 <body>
 <main>
   <h1>全台鄉鎮地表變化排行</h1>
-  <p class="sub">2018 → 2025 年，各鄉鎮市區依衛星偵測到的變化面積排名。點任一鄉鎮看完整報告。</p>
+  <p class="sub"><span id="yrs">2018 → 2025</span> 年，各鄉鎮市區依衛星偵測到的變化面積排名。點任一鄉鎮看完整報告。</p>
   <div class="seg" id="view" role="group" aria-label="檢視">
     <button aria-pressed="true" data-v="town">鄉鎮排行</button>
     <button aria-pressed="false" data-v="county">縣市總覽</button>
@@ -67,12 +67,13 @@
   <p class="note" style="margin-top:20px">數字來自 Sentinel-2 影像的自動分類，以每個鄉鎮中心 5 公里範圍計算，是初步估計，不是官方統計。</p>
 </main>
 <script src="nav.js?v=9"></script>
-<script src="edlib.js?v=3"></script>
+<script src="edlib.js?v=4"></script>
 <script>
 (async () => {
   const { METRICS, esc, load, value, fmt, townLink } = ED;
   const $ = (id) => document.getElementById(id);
   const { towns } = await load();
+  $('yrs').textContent = `${ED.YA} → ${ED.YB}`;
   const p = new URLSearchParams(location.search);
   $('metric').innerHTML = METRICS.map((m) => `<option value="${m.id}">${m.zh}</option>`).join('');
   const counties = [...new Set(towns.map((x) => x.k))];
@@ -126,11 +127,11 @@
   $('q').oninput = draw;
   // CSV of every township and all six change types, readable in Excel (BOM for Chinese).
   $('csv').onclick = () => {
-    const head = ['代碼', '縣市', '鄉鎮市區', ...METRICS.map((m) => m.id === 'green' ? '綠覆率變化(百分點)' : `${m.zh}(公頃)`), '綠覆率2018(%)', '綠覆率2025(%)', '影像足夠'];
+    const head = ['代碼', '縣市', '鄉鎮市區', ...METRICS.map((m) => m.id === 'green' ? '綠覆率變化(百分點)' : `${m.zh}(公頃)`), `綠覆率${ED.YA}(%)`, `綠覆率${ED.YB}(%)`, '影像足夠'];
     const lines = towns.map((x) => [x.c, x.k, x.n, ...METRICS.map((m) => value(x, m).toFixed(2)), (x.s.g[0] * 100).toFixed(1), (x.s.g[1] * 100).toFixed(1), x.s.r === false ? '否' : '是']);
     const csv = '\ufeff' + [head, ...lines].map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\r\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-    a.download = 'earth-diff-townships-2018-2025.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    a.download = `earth-diff-townships-${ED.YA}-${ED.YB}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   };
   $('more').onclick = () => { shown += 100; draw(); };
   draw();

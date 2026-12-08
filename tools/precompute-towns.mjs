@@ -1,15 +1,16 @@
-// Precompute a 5 km comparison (2018 vs 2025) centred on every township.
+// Precompute a 5 km comparison (2018 vs TOWN_B, default 2025) centred on every township.
 //   node tools/precompute-towns.mjs 臺中市 彰化縣     # some counties
 //   node tools/precompute-towns.mjs                   # all (slow: ~2 h)
 // Writes cache/towns/<code>/{a.jpg,b.jpg,cls.png,thumb.jpg,meta.json}.
 // cls.png stores the change class ×40 in a grey PNG (read back with round(v/40)).
-// Needs sharp (npm ci). Skips towns that already have meta.json unless --force.
+// Needs sharp (npm ci). Skips towns already computed for the same years unless --force.
 import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
 import * as core from '../core.js';
 
-export const TOWN_SIZE_KM = 5, TOWN_A = 2018, TOWN_B = 2025;
+// TOWN_B (env) is the later year; the yearly workflow sets it to last year.
+export const TOWN_SIZE_KM = 5, TOWN_A = 2018, TOWN_B = Number(process.env.TOWN_B) || 2025;
 const here = path.dirname(new URL(import.meta.url).pathname);
 // TOWNS_INDEX / TOWNS_CACHE let the same pipeline run other lists (e.g. data/hk-index.json).
 const root = process.env.TOWNS_CACHE ? path.resolve(process.env.TOWNS_CACHE) : path.join(here, '..', 'cache', 'towns');
@@ -47,7 +48,11 @@ async function composite(grid, y) {
 }
 
 async function run(t) {
-  if (!force && fs.existsSync(path.join(root, String(t.c), 'meta.json'))) return 'skip';
+  // Skip towns already computed for these years (a new TOWN_B recomputes everything).
+  const metaFile = path.join(root, String(t.c), 'meta.json');
+  if (!force && fs.existsSync(metaFile)) {
+    try { const m = JSON.parse(fs.readFileSync(metaFile, 'utf8')); if (m.a === TOWN_A && m.b === TOWN_B) return 'skip'; } catch { /* recompute */ }
+  }
   const dir = path.join(outRoot, String(t.c));
   const grid = core.makeGrid(t.lat, t.lon, TOWN_SIZE_KM);
   const [A, B] = await Promise.all([composite(grid, TOWN_A), composite(grid, TOWN_B)]);
