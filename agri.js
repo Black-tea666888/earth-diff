@@ -1,0 +1,348 @@
+// Crop-damage page: shows precomputed events (data/agri/*.json) or runs a custom event in the browser.
+import * as agri from './agri-core.js?v=1';
+
+const T = window.T, EN = window.EN, esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const $ = (id) => document.getElementById(id);
+const fmt = (v, d = 0) => (v == null || Number.isNaN(v) ? '–' : Number(v).toLocaleString(EN ? 'en' : 'zh-TW', { maximumFractionDigits: d, minimumFractionDigits: d }));
+const tname = (t) => (EN ? (t.en || t.n) : t.k + t.n);
+
+let cfg = { ...agri.DEFAULTS };
+let ev = null;          // current event
+let layer = 'level';
+let sortKey = 'damagedPct';
+let selected = null;
+const imgs = new Map(); // town c -> { layer: dataURL|url }
+const cellsOf = new Map();
+
+// ---------- map ----------
+const map = L.map('map', { zoomSnap: 0.5 }).setView([23.4, 120.4], 10);
+L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 17, attribution: 'Imagery © Esri' }).addTo(map);
+const overlays = L.layerGroup().addTo(map);
+const outlines = L.layerGroup().addTo(map);
+let lite = null;
+const liteP = fetch('data/towns-lite.geojson').then((r) => r.json()).then((g) => (lite = new Map(g.features.map((f) => [f.properties.c, f.geometry]))));
+const townsP = fetch('data/towns-index.json').then((r) => r.json());
+
+function imgUrl(t, k) {
+  const m = imgs.get(t.c);
+  return m ? m[k] : `cache/agri/${ev.id}/${t.c}-${k}.png?v=${encodeURIComponent(ev.generated || '')}`;
+}
+function drawOverlays() {
+  overlays.clearLayers();
+  if (!ev) return;
+  const op = $('op').value / 100;
+  for (const t of ev.towns) {
+    const [w, s, e, n] = t.bounds;
+    L.imageOverlay(imgUrl(t, layer), [[s, w], [n, e]], { opacity: op, className: 'agri-ov', interactive: false }).addTo(overlays);
+  }
+}
+async function drawOutlines() {
+  outlines.clearLayers();
+  if (!ev) return;
+  await liteP;
+  for (const t of ev.towns) {
+    const g = lite.get(t.c);
+    if (!g) continue;
+    L.geoJSON(g, { style: { color: t.c === selected ? '#7cc4ff' : '#ffffff', weight: t.c === selected ? 3 : 1.2, fill: false, opacity: 0.9 }, interactive: false }).addTo(outlines);
+  }
+}
+function fit() {
+  if (!ev?.towns.length) return;
+  let [w, s, e, n] = ev.towns[0].bounds;
+  for (const t of ev.towns) { w = Math.min(w, t.bounds[0]); s = Math.min(s, t.bounds[1]); e = Math.max(e, t.bounds[2]); n = Math.max(n, t.bounds[3]); }
+  map.fitBounds([[s, w], [n, e]], { padding: [10, 10] });
+}
+
+// ---------- legend ----------
+const LEG = {
+  pre: () => `${T('災前 NDVI', 'NDVI before')}：<span>-0.1</span><i class="ramp" style="background:linear-gradient(90deg,#8c510a,#dfc27d,#f6e8a0,#a6d96a,#1a9850,#006837)"></i><span>0.9</span>`,
+  diff: () => `${T('NDVI 差值（災後 − 災前）', 'NDVI change (after − before)')}：<span>-0.5</span><i class="ramp" style="background:linear-gradient(90deg,#ff2626,#fff,#26a626)"></i><span>+0.5</span>`,
+  level: () => agri.LEVELS.map((l) => `<span><i style="background:rgb(${l.color})"></i>${T(l.zh, l.en)}</span>`).join('') + `<span><i style="background:rgba(150,150,150,.6)"></i>${T('農地但雲遮或災前無植生', 'Farmland, cloud or bare before')}</span>`,
+};
+LEG.post = () => LEG.pre().replace(T('災前 NDVI', 'NDVI before'), T('災後 NDVI', 'NDVI after'));
+const legendText = () => LEG[layer]();
+function drawLegend() {
+  const [t0, t1, t2] = cfg.thresholds;
+  $('legend').innerHTML = legendText() + (layer === 'level' ? `<span class="note">${T('只顯示農地', 'Farmland only')}（ESA WorldCover）・${T('門檻', 'thresholds')} ${t0} / ${t1} / ${t2}</span>` : '');
+}
+
+// ---------- summary, table ----------
+function info() {
+  if (!ev) { $('evinfo').innerHTML = ''; $('kpis').innerHTML = ''; return; }
+  const name = EN ? ev.name_en || ev.name : ev.name;
+  const dates = (k) => {
+    const ds = ev.towns.flatMap((t) => t.boxes.filter((b) => b[k]).map((b) => b[k].date));
+    if (!ds.length) return '–';
+    ds.sort();
+    return ds[0] === ds[ds.length - 1] ? ds[0] : `${ds[0]} – ${ds[ds.length - 1]}`;
+  };
+  $('evinfo').innerHTML = `<b style="font-size:17px">${esc(name)}</b>・${esc(ev.start)}${ev.end !== ev.start ? ' – ' + esc(ev.end) : ''}・${ev.towns.length} ${T('個鄉鎮', 'townships')}
+    <div class="note">${T('災前影像', 'Before')} ${esc(dates('pre'))}・${T('災後影像', 'After')} ${esc(dates('post'))}${ev.custom ? '・' + T('在瀏覽器計算', 'computed in this browser') : ''}</div>
+    ${ev.official ? `<div class="note" style="margin-top:6px">${T('官方統計對照', 'Official figures')}：${esc(EN ? ev.official_en : ev.official)} ${ev.source ? `<a href="${esc(ev.source)}" target="_blank" rel="noopener">${T('來源', 'Source')}</a>` : ''}</div>` : ''}`;
+  const t = ev.totals;
+  $('kpis').innerHTML = [
+    [fmt(t.cropAssessedHa), T('判讀的農地（公頃）', 'Farmland assessed (ha)')],
+    [fmt(t.damagedHa), T('受損（公頃，輕中重度）', 'Damaged (ha, all levels)')],
+    [t.damagedPct == null ? '–' : fmt(t.damagedPct, 1) + '%', T('受損比例', 'Share damaged')],
+    [fmt(t.levelHa[3]), T('重度受損（公頃）', 'Severe (ha)')],
+    [fmt(t.cropNoDataHa), T('雲遮無法判讀（公頃）', 'Hidden by cloud (ha)')],
+  ].map(([v, l]) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join('');
+}
+
+const COLS = [
+  ['town', () => T('鄉鎮', 'Township')],
+  ['cropHa', () => T('農地', 'Farmland'), (s) => fmt(s.cropHa)],
+  ['cropAssessedHa', () => T('已判讀', 'Assessed'), (s) => fmt(s.cropAssessedHa)],
+  ['l1', () => T('輕度', 'Light'), (s) => fmt(s.levelHa[1])],
+  ['l2', () => T('中度', 'Moderate'), (s) => fmt(s.levelHa[2])],
+  ['l3', () => T('重度', 'Severe'), (s) => fmt(s.levelHa[3])],
+  ['damagedHa', () => T('受損合計', 'Damaged'), (s) => fmt(s.damagedHa)],
+  ['damagedPct', () => T('受損比例', 'Share'), (s) => (s.damagedPct == null ? '–' : `${fmt(s.damagedPct, 1)}%`)],
+  ['bar', () => '', (s) => bar(s)],
+  ['otherDamagedPct', () => T('非農地植被中重度', 'Non-farm veg. mod+sev'), (s) => (s.otherDamagedPct == null ? '–' : `${fmt(s.otherDamagedPct, 1)}%`)],
+  ['cropNoDataHa', () => T('雲遮', 'Cloud'), (s) => fmt(s.cropNoDataHa)],
+];
+function bar(s) {
+  if (!s.cropAssessedHa) return '';
+  return `<span class="bar">${[1, 2, 3].map((k) => `<i style="width:${(100 * s.levelHa[k]) / s.cropAssessedHa}%;background:rgb(${agri.LEVELS[k].color})"></i>`).join('')}</span>`;
+}
+const sortVal = (t) => (sortKey === 'town' ? 0 : sortKey.startsWith('l') && sortKey.length === 2 ? t.stats.levelHa[+sortKey[1]] : t.stats[sortKey] ?? -1);
+function table() {
+  if (!ev) { $('tbl').innerHTML = ''; return; }
+  const rows = ev.towns.slice().sort((a, b) => (sortKey === 'town' ? a.c - b.c : sortVal(b) - sortVal(a)));
+  $('tbl').innerHTML = `<thead><tr>${COLS.map(([k, h]) => `<th data-k="${k}" scope="col">${h()}${k === sortKey ? ' ▾' : ''}</th>`).join('')}</tr></thead><tbody>${rows.map((t) => `<tr data-c="${t.c}" class="${t.c === selected ? 'sel' : ''}"><td><a tabindex="0">${esc(tname(t))}</a></td>${COLS.slice(1).map(([, , f]) => `<td>${f(t.stats)}</td>`).join('')}</tr>`).join('')}</tbody>`;
+  $('tnote').textContent = T(`單位：公頃。受損比例 = 輕中重度合計 ÷ 已判讀農地。「非農地植被」是同一鄉鎮內農地以外的植被，用來對照：兩者都高，可能是整片風災或雲影；只有農地高，較可能是農損（也可能是收割）。`, `Hectares. Share = light + moderate + severe ÷ farmland assessed. "Non-farm vegetation" is the rest of the township's vegetation, for comparison: both high suggests a regional effect or haze; only farmland high points to crop damage (or harvest).`);
+}
+$('tbl').addEventListener('click', (e) => {
+  const th = e.target.closest('th');
+  if (th && th.dataset.k !== 'bar') { sortKey = th.dataset.k; table(); return; }
+  const tr = e.target.closest('tr[data-c]');
+  if (tr) selectTown(+tr.dataset.c, true);
+});
+$('tbl').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.closest('tr[data-c]')) selectTown(+e.target.closest('tr').dataset.c, true); });
+
+function selectTown(c, zoom) {
+  selected = c;
+  const t = ev.towns.find((x) => x.c === c);
+  table(); drawOutlines();
+  if (t && zoom) { const [w, s, e, n] = t.bounds; map.fitBounds([[s, w], [n, e]]); document.getElementById('map').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+}
+
+// ---------- click: 100 m cell + township totals ----------
+async function cells(t) {
+  if (cellsOf.has(t.c)) return cellsOf.get(t.c);
+  const r = await fetch(`cache/agri/${ev.id}/${t.c}.json?v=${encodeURIComponent(ev.generated || '')}`);
+  const c = agri.unpackCells(await r.json());
+  cellsOf.set(t.c, c);
+  return c;
+}
+function townPopup(t) {
+  const s = t.stats;
+  return `<b>${esc(tname(t))}</b><table>
+    <tr><td>${T('農地', 'Farmland')}</td><td>${fmt(s.cropHa)} ${T('公頃', 'ha')}</td></tr>
+    <tr><td>${T('已判讀', 'Assessed')}</td><td>${fmt(s.cropAssessedHa)} ${T('公頃', 'ha')}</td></tr>
+    ${[1, 2, 3].map((k) => `<tr><td><i style="display:inline-block;width:10px;height:10px;background:rgb(${agri.LEVELS[k].color})"></i> ${T(agri.LEVELS[k].zh, agri.LEVELS[k].en)}</td><td>${fmt(s.levelHa[k])} ${T('公頃', 'ha')}</td></tr>`).join('')}
+    <tr><td><b>${T('受損比例', 'Share damaged')}</b></td><td><b>${s.damagedPct == null ? '–' : fmt(s.damagedPct, 1) + '%'}</b></td></tr></table>`;
+}
+map.on('click', async (e) => {
+  if (!ev) return;
+  const { lat, lng } = e.latlng;
+  const t = ev.towns.find((x) => lng >= x.bounds[0] && lng <= x.bounds[2] && lat >= x.bounds[1] && lat <= x.bounds[3] && inside(x, lng, lat)) || ev.towns.find((x) => lng >= x.bounds[0] && lng <= x.bounds[2] && lat >= x.bounds[1] && lat <= x.bounds[3]);
+  if (!t) return;
+  selectTown(t.c, false);
+  let cellHtml = '';
+  try {
+    const c = await cells(t);
+    const [w, s, E, n] = t.bounds;
+    const cx = Math.floor(((lng - w) / (E - w)) * c.cw), cy = Math.floor(((n - lat) / (n - s)) * c.ch);
+    const o = cy * c.cw + cx;
+    if (cx >= 0 && cy >= 0 && cx < c.cw && cy < c.ch && c.pre[o] !== -128) {
+      const v = (x) => (x === -128 ? '–' : (x / 100).toFixed(2));
+      cellHtml = `<div class="note" style="margin-bottom:4px">${T('此處 100 公尺範圍', 'This 100 m cell')}</div><table>
+        <tr><td>${T('災前 NDVI', 'NDVI before')}</td><td>${v(c.pre[o])}</td></tr><tr><td>${T('災後 NDVI', 'NDVI after')}</td><td>${v(c.post[o])}</td></tr>
+        <tr><td>${T('差值', 'Change')}</td><td>${c.d[o] === -128 ? '–' : (c.d[o] > 0 ? '+' : '') + v(c.d[o])}</td></tr>
+        <tr><td>${T('農地占比', 'Farmland share')}</td><td>${c.crop[o]}%</td></tr>
+        <tr><td>${T('農地受損占比', 'Farmland damaged')}</td><td>${c.dmg[o] === 255 ? '–' : c.dmg[o] + '%'}</td></tr></table><hr style="border:0;border-top:1px solid #ccc;margin:6px 0">`;
+    }
+  } catch { /* cells missing */ }
+  L.popup().setLatLng(e.latlng).setContent(cellHtml + townPopup(t)).openOn(map);
+});
+// point in the (simplified) township outline
+function inside(t, x, y) {
+  const g = lite?.get(t.c);
+  if (!g) return true;
+  const polys = g.type === 'Polygon' ? [g.coordinates] : g.coordinates;
+  let inn = false;
+  for (const ring of polys.flat()) for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i], [xj, yj] = ring[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inn = !inn;
+  }
+  return inn;
+}
+
+// ---------- exports ----------
+const csvCell = (v) => (/[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v);
+$('csv').addEventListener('click', () => {
+  if (!ev) return;
+  const head = [T('縣市', 'County'), T('鄉鎮', 'Township'), T('代碼', 'Code'), T('農地公頃', 'Farmland ha'), T('已判讀公頃', 'Assessed ha'), T('未受損公頃', 'No damage ha'), T('輕度公頃', 'Light ha'), T('中度公頃', 'Moderate ha'), T('重度公頃', 'Severe ha'), T('受損合計公頃', 'Damaged ha'), T('受損比例%', 'Damaged %'), T('中重度比例%', 'Moderate+severe %'), T('雲遮公頃', 'Cloud ha'), T('災前無植生公頃', 'Bare before ha'), T('農地過少未分析公頃', 'Not analysed ha'), T('非農地植被中重度%', 'Non-farm veg mod+sev %'), T('災前影像', 'Before scenes'), T('災後影像', 'After scenes')];
+  const uniq = (t, k) => [...new Set(t.boxes.filter((b) => b[k]).map((b) => `${b[k].date}(${b[k].cloud}%)`))].join(' ');
+  const lines = ev.towns.map((t) => { const s = t.stats; return [t.k, EN ? t.en || t.n : t.n, t.c, s.cropHa, s.cropAssessedHa, ...s.levelHa, s.damagedHa, s.damagedPct ?? '', s.severePct ?? '', s.cropNoDataHa, s.cropNotVegHa, s.skippedCropHa, s.otherDamagedPct ?? '', uniq(t, 'pre'), uniq(t, 'post')]; });
+  const meta = [`# ${ev.name} ${ev.start}–${ev.end}`, `# ${T('Earth Diff 衛星初篩，非官方災損查報；方法與限制', 'Earth Diff satellite screening, not an official survey; method and limits')}: https://black-tea666888.github.io/earth-diff/agri-about.html`, `# ${T('門檻', 'thresholds')} ${cfg.thresholds.join(' ')}; minPreNdvi ${cfg.minPreNdvi}; maxCloud ${cfg.maxCloud}%`];
+  const csv = '﻿' + [...meta, head.join(','), ...lines.map((l) => l.map(csvCell).join(','))].join('\r\n');
+  download(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `earth-diff-agri-${ev.id}.csv`);
+});
+function download(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+const loadImg = (src) => new Promise((ok, no) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = no; i.src = src; });
+$('png').addEventListener('click', async () => {
+  if (!ev) return;
+  const btn = $('png'); btn.disabled = true;
+  try {
+    let [w, s, e, n] = ev.towns[0].bounds;
+    for (const t of ev.towns) { w = Math.min(w, t.bounds[0]); s = Math.min(s, t.bounds[1]); e = Math.max(e, t.bounds[2]); n = Math.max(n, t.bounds[3]); }
+    const k = Math.cos((((s + n) / 2) * Math.PI) / 180);
+    const W = 1600, mapH = Math.round((W * (n - s)) / ((e - w) * k)), top = 110, foot = 120, H = top + mapH + foot;
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const g = cv.getContext('2d');
+    g.fillStyle = '#f4f6f5'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#ffffff'; g.fillRect(0, top, W, mapH);
+    const X = (x) => ((x - w) / (e - w)) * W, Y = (y) => top + ((n - y) / (n - s)) * mapH;
+    for (const t of ev.towns) {
+      try { const im = await loadImg(imgUrl(t, layer)); g.drawImage(im, X(t.bounds[0]), Y(t.bounds[3]), X(t.bounds[2]) - X(t.bounds[0]), Y(t.bounds[1]) - Y(t.bounds[3])); } catch { /* skip */ }
+    }
+    await liteP;
+    g.strokeStyle = '#1f2937'; g.lineWidth = 1.5;
+    g.font = '600 20px system-ui, "Noto Sans TC", sans-serif'; g.textAlign = 'center';
+    for (const t of ev.towns) {
+      const geo = lite.get(t.c); if (!geo) continue;
+      for (const ring of (geo.type === 'Polygon' ? [geo.coordinates] : geo.coordinates).flat()) { g.beginPath(); ring.forEach(([x, y], i) => (i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y)))); g.stroke(); }
+      g.fillStyle = '#111827'; g.strokeStyle = '#ffffff'; g.lineWidth = 4;
+      const lbl = `${EN ? t.en || t.n : t.n} ${t.stats.damagedPct == null ? '' : t.stats.damagedPct + '%'}`;
+      g.strokeText(lbl, X(t.lon), Y(t.lat)); g.fillText(lbl, X(t.lon), Y(t.lat));
+      g.strokeStyle = '#1f2937'; g.lineWidth = 1.5;
+    }
+    g.textAlign = 'left'; g.fillStyle = '#111827';
+    g.font = '700 34px system-ui, "Noto Sans TC", sans-serif';
+    g.fillText(`${EN ? ev.name_en || ev.name : ev.name}・${$('layers').querySelector('[aria-pressed=true]').textContent}`, 32, 52);
+    g.font = '20px system-ui, "Noto Sans TC", sans-serif'; g.fillStyle = '#374151';
+    g.fillText(`${ev.start} – ${ev.end}・${T('受損比例', 'Share damaged')} ${ev.totals.damagedPct ?? '–'}%・${T('判讀農地', 'Farmland assessed')} ${fmt(ev.totals.cropAssessedHa)} ${T('公頃', 'ha')}`, 32, 88);
+    // legend
+    let lx = 32; const ly = top + mapH + 34;
+    g.font = '18px system-ui, "Noto Sans TC", sans-serif';
+    if (layer === 'level') {
+      for (const l of agri.LEVELS) { g.fillStyle = `rgb(${l.color})`; g.fillRect(lx, ly - 14, 18, 18); g.fillStyle = '#111827'; g.fillText(T(l.zh, l.en), lx + 26, ly); lx += 40 + g.measureText(T(l.zh, l.en)).width + 16; }
+    } else {
+      const grad = g.createLinearGradient(lx + 70, 0, lx + 330, 0);
+      (layer === 'diff' ? ['#ff2626', '#ffffff', '#26a626'] : ['#8c510a', '#dfc27d', '#f6e8a0', '#a6d96a', '#1a9850', '#006837']).forEach((c, i, a) => grad.addColorStop(i / (a.length - 1), c));
+      g.fillStyle = '#111827'; g.fillText(layer === 'diff' ? '-0.5' : '-0.1', lx, ly); g.fillStyle = grad; g.fillRect(lx + 70, ly - 14, 260, 18); g.fillStyle = '#111827'; g.fillText(layer === 'diff' ? '+0.5' : '0.9', lx + 340, ly);
+    }
+    g.fillStyle = '#4b5563'; g.font = '16px system-ui, "Noto Sans TC", sans-serif';
+    g.fillText(T('Earth Diff 衛星初篩，非官方災損查報，不能作為理賠依據。Contains modified Copernicus Sentinel data; ESA WorldCover 2021.', 'Earth Diff satellite screening, not an official survey or a basis for claims. Contains modified Copernicus Sentinel data; ESA WorldCover 2021.'), 32, ly + 40);
+    g.fillText('black-tea666888.github.io/earth-diff/agri.html', 32, ly + 66);
+    cv.toBlob((b) => download(b, `earth-diff-agri-${ev.id}-${layer}.png`), 'image/png');
+  } finally { btn.disabled = false; }
+});
+
+// ---------- controls ----------
+$('layers').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  layer = b.dataset.l;
+  $('layers').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  drawOverlays(); drawLegend();
+});
+$('op').addEventListener('input', () => overlays.eachLayer((l) => l.setOpacity($('op').value / 100)));
+$('mode').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  $('mode').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  const custom = b.dataset.m === 'custom';
+  $('custom').hidden = !custom; $('evsel').hidden = custom;
+});
+
+function show(e) {
+  ev = e; selected = null;
+  imgs.clear(); cellsOf.clear();
+  if (e.custom) { for (const t of e.towns) { imgs.set(t.c, t._img); cellsOf.set(t.c, t._cells); } }
+  info(); table(); drawOverlays(); drawOutlines(); drawLegend(); fit();
+}
+async function loadEvent(id) {
+  const r = await fetch(`data/agri/${id}.json`);
+  if (!r.ok) throw new Error(r.status);
+  const e = await r.json();
+  if (e.config) cfg = { ...cfg, ...e.config };
+  show(e);
+  history.replaceState(null, '', `#${id}`);
+}
+function cfgCard() {
+  const [t0, t1, t2] = cfg.thresholds;
+  $('cfg').innerHTML = `<ul style="margin:0;padding-left:18px">
+    <li>${T(`災前影像：事件開始前 ${cfg.preDays} 天內、最接近事件的一期；災後影像：事件結束後 ${cfg.postDays} 天內、最早的一期。`, `Before: the scene closest to the event within ${cfg.preDays} days before it. After: the earliest scene within ${cfg.postDays} days after it.`)}</li>
+    <li>${T(`雲量：每個 5 公里範圍內雲、雲影或無資料超過 ${cfg.maxCloud}% 就自動換下一期；找不到時把搜尋期間加倍，仍找不到才用最少雲的一期並標示。`, `Cloud: a scene with more than ${cfg.maxCloud}% cloud, shadow or no data over a 5 km box is skipped for the next date; if none is clear, the search window doubles, and only then the least cloudy scene is used and marked.`)}</li>
+    <li>${T(`分級（NDVI 災後 − 災前）：≥ ${t0} 未受損、${t0} 至 ${t1} 輕度、${t1} 至 ${t2} 中度、< ${t2} 重度；災前 NDVI 低於 ${cfg.minPreNdvi} 的農地（休耕、剛收割）不判讀。`, `Levels (NDVI after − before): ≥ ${t0} none, ${t0} to ${t1} light, ${t1} to ${t2} moderate, < ${t2} severe; farmland with NDVI below ${cfg.minPreNdvi} before the event (fallow, just harvested) is not graded.`)}</li>
+    <li>${T(`農地範圍：ESA WorldCover 2021 的耕地類別（10 公尺）。農地少於 ${cfg.minCropHa} 公頃的 5 公里範圍不分析。`, `Farmland: the cropland class of ESA WorldCover 2021 (10 m). 5 km boxes with less than ${cfg.minCropHa} ha of farmland are skipped.`)}</li>
+  </ul><p class="note" style="margin:8px 0 0">${T('門檻存在 data/agri-config.json，可調整後重跑。', 'Thresholds live in data/agri-config.json and can be changed before a rerun.')} <a href="agri-about.html">${T('完整說明與限制', 'Full method and limitations')}</a></p>`;
+}
+
+// ---------- custom event, computed in the browser ----------
+let towns = [];
+function fillTowns() {
+  const k = $('ccounty').value;
+  $('ctown').innerHTML = `<option value="">${T('（整個縣市，較久）', '(whole county, slower)')}</option>` + towns.filter((t) => t.k === k).map((t) => `<option value="${t.c}">${esc(EN ? t.en || t.n : t.n)}</option>`).join('');
+}
+const toURL = (rgba, W, H) => { const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').putImageData(new ImageData(rgba, W, H), 0, 0); return c.toDataURL('image/png'); };
+let ctl = null;
+$('custom').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (ctl) { ctl.abort(); return; }
+  const start = $('cstart').value, end = $('cend').value || start;
+  if (end < start) { $('cmsg').textContent = T('結束日期要在開始日期之後。', 'The end date must be after the start date.'); return; }
+  const list = $('ctown').value ? towns.filter((t) => t.c === +$('ctown').value) : towns.filter((t) => t.k === $('ccounty').value);
+  await liteP;
+  const e2 = { id: 'custom', custom: true, name: $('cname').value, name_en: $('cname').value, start, end, region: [$('ccounty').value], towns: [], totals: {} };
+  ctl = new AbortController();
+  $('crun').textContent = T('停止', 'Stop');
+  $('prog').hidden = false;
+  const bar = $('prog').firstElementChild;
+  try {
+    for (let q = 0; q < list.length; q++) {
+      const t = list[q];
+      $('cmsg').textContent = T(`計算中：${t.n}（${q + 1}/${list.length}）`, `Working on ${t.en || t.n} (${q + 1}/${list.length})`);
+      const r = await agri.analyzeTown(t, lite.get(t.c), { start, end }, cfg, { signal: ctl.signal, onBox: (d, n) => { bar.style.width = `${((q + d / n) / list.length) * 100}%`; } });
+      const { W, H, layers, cells: cl } = r.mosaic;
+      const img = Object.fromEntries(Object.entries(layers).map(([k, v]) => [k, toURL(v, W, H)]));
+      e2.towns.push({ c: t.c, k: t.k, n: t.n, en: t.en, lat: t.lat, lon: t.lon, bounds: r.lat.bounds, stats: r.stats, boxes: r.boxes, _img: img, _cells: cl });
+      e2.totals = totalsOf(e2.towns);
+      show(e2);
+    }
+    $('cmsg').textContent = T(`完成：${e2.towns.length} 個鄉鎮。`, `Done: ${e2.towns.length} townships.`) + (e2.towns.some((t) => t.boxes.some((b) => b.pre?.overCloud || b.post?.overCloud)) ? T('部分範圍找不到夠晴朗的影像，已用雲最少的一期。', ' Some boxes had no clear scene; the least cloudy one was used.') : '');
+  } catch (err) {
+    $('cmsg').textContent = ctl.signal.aborted ? T('已停止。', 'Stopped.') : T(`失敗：${err.message}`, `Failed: ${err.message}`);
+  } finally { ctl = null; $('crun').textContent = T('在瀏覽器執行', 'Run in my browser'); bar.style.width = '100%'; }
+});
+function totalsOf(list) {
+  const sum = (f) => +list.reduce((a, t) => a + (f(t.stats) || 0), 0).toFixed(1);
+  const o = { cropHa: sum((s) => s.cropHa), cropAssessedHa: sum((s) => s.cropAssessedHa), damagedHa: sum((s) => s.damagedHa), levelHa: [0, 1, 2, 3].map((k) => sum((s) => s.levelHa[k])), cropNoDataHa: sum((s) => s.cropNoDataHa) };
+  o.damagedPct = o.cropAssessedHa ? +((100 * o.damagedHa) / o.cropAssessedHa).toFixed(1) : null;
+  return o;
+}
+
+// ---------- start ----------
+(async () => {
+  try { const c = await (await fetch('data/agri-config.json')).json(); cfg = { ...cfg, ...c }; } catch { /* defaults */ }
+  cfgCard(); drawLegend();
+  towns = await townsP;
+  const counties = [...new Set(towns.map((t) => t.k))];
+  $('ccounty').innerHTML = counties.map((k) => `<option>${esc(k)}</option>`).join('');
+  $('ccounty').value = '嘉義縣'; fillTowns();
+  $('ccounty').addEventListener('change', fillTowns);
+  let idx = [];
+  try { idx = await (await fetch('data/agri/index.json')).json(); } catch { /* none yet */ }
+  $('evsel').innerHTML = idx.map((e) => `<option value="${esc(e.id)}">${esc(EN ? e.name_en || e.name : e.name)}（${esc(e.start.slice(0, 7))}）</option>`).join('') || `<option>${T('尚無已分析事件', 'No analysed events yet')}</option>`;
+  $('evsel').addEventListener('change', () => loadEvent($('evsel').value).catch(() => {}));
+  const want = location.hash.slice(1);
+  const first = idx.find((e) => e.id === want) || idx[0];
+  if (first) { $('evsel').value = first.id; await loadEvent(first.id).catch(() => { $('evinfo').textContent = T('事件資料讀取失敗。', 'Could not load the event.'); }); }
+  else { $('evinfo').innerHTML = `<p class="note">${T('還沒有已分析的事件，可以先用「自訂事件」在瀏覽器裡跑。', 'No analysed events yet. Try "Run my own event" in your browser.')}</p>`; }
+})();

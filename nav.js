@@ -6,7 +6,7 @@
   let en = false;
   try { en = localStorage.getItem('earth-diff-lang') === 'en'; } catch (e) { /* storage blocked */ }
   const EN = { '查我家': 'Near me', '鄉鎮報告': 'Township report', '全台排行': 'Rankings', '本週變化': 'This week', '土石流': 'Debris flows',
-    '災害初篩': 'Hazard screening', '驗證案例': 'Validation', '地圖': 'Map', '排行': 'Rankings', '更多': 'More', '回到地圖': 'Back to the map' };
+    '災害初篩': 'Hazard screening', '驗證案例': 'Validation', '颱風農損': 'Crop damage', '地圖': 'Map', '排行': 'Rankings', '更多': 'More', '回到地圖': 'Back to the map' };
   const L = (zh) => (en && EN[zh]) || zh;
   const I = {
     map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/>',
@@ -22,6 +22,7 @@
     ['rank.html', '全台排行', '鄉鎮與縣市比一比', 'Townships and counties side by side'],
     ['weekly.html', '本週變化', '最近 120 天變最多', 'Most change in the last 120 days'],
     ['hazard.html', '土石流', '家附近潛勢溪流、坡地變動', 'Debris-flow streams near you, slope change'],
+    ['agri.html', '颱風農損', '災前災後農地植生、受損面積', 'Farmland before and after storms, hectares damaged'],
     ['alerts.html', '災害初篩', '花蓮、南投疑似變化', 'Possible change in Hualien and Nantou'],
     ['verify.html', '驗證案例', '抓得到真的崩塌嗎', 'Does it catch real landslides?'],
   ];

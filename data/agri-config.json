@@ -1,0 +1,10 @@
+{
+  "maxCloud": 20,
+  "preDays": 30,
+  "postDays": 21,
+  "minPreNdvi": 0.3,
+  "thresholds": [-0.1, -0.2, -0.35],
+  "boxKm": 5,
+  "minCropHa": 25,
+  "cropClasses": [40]
+}

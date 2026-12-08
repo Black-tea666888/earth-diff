@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="en-title" content="Crop damage: data and limitations · Earth Diff">
+<meta name="en-ready" content="1">
+<script src="lang.js?v=1"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>農損資料來源與限制 · Earth Diff</title>
+<meta name="description" content="Earth Diff 農損模組用了哪些影像、怎麼計算、有哪些限制，以及為什麼不能當理賠依據。">
+<meta name="theme-color" content="#0c1923">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="sub.css?v=2">
+<style>
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 6px; border-bottom: 1px solid var(--track); text-align: left; vertical-align: top; }
+  th { color: var(--ink-2); font-weight: 600; }
+  .wrap { overflow-x: auto; }
+  li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1 data-en="Crop damage: data and limitations">農損：資料來源與限制</h1>
+  <p class="sub" data-en="What the crop-damage maps are made from, how they are computed, and what they cannot tell you.">農損地圖用了什麼資料、怎麼算，以及它不能告訴你什麼。</p>
+
+  <div class="card warn">
+    <b data-en="This is not an official damage survey and must not be used for insurance, relief or compensation claims.">這不是官方災損查報，不能作為保險理賠、救助或補償的依據。</b>
+    <p style="margin:6px 0 0" data-en="Official crop damage is surveyed on site by township offices and published by the Ministry of Agriculture. Use these maps to see where to look first, not to decide who was hit.">官方農損由鄉鎮公所現場查報、農業部彙整公告。這些地圖適合用來看哪裡該先去看，不適合用來判定誰受災。</p>
+  </div>
+
+  <h2 data-en="Images used in each analysed event">各事件使用的影像</h2>
+  <p class="note" data-en="Each 5 km box has its own before and after scene. Cloud is the share of cloud, cloud shadow or no data inside that box.">每個 5 公里範圍各自挑選災前、災後影像。雲量是該範圍內雲、雲影或無資料的比例。</p>
+  <div id="scenes"><p class="note" data-en="Loading…">讀取中…</p></div>
+
+  <h2 data-en="How it is computed">處理方法</h2>
+  <ol>
+    <li data-en="Area: the township is covered with 5 km boxes; pixels outside the township outline (official boundary, Ministry of the Interior) are dropped.">範圍：用 5 公里方格覆蓋鄉鎮，鄉鎮界線（內政部）以外的像素不計。</li>
+    <li data-en="Farmland: the cropland class of ESA WorldCover 2021 at 10 m. Boxes with less than 25 ha of farmland are skipped (mostly mountains).">農地：ESA WorldCover 2021 的耕地類別（10 公尺）。農地少於 25 公頃的方格不分析（多半是山區）。</li>
+    <li data-en="Images: Sentinel-2 Level-2A (surface reflectance, 10 m) from Microsoft Planetary Computer. Before: the scene closest to the event in the 30 days before it; after: the earliest scene in the 21 days after. A scene with more than 20% cloud over the box is skipped for the next date; if none is clear the window is doubled; only then is the least cloudy scene used, and it is marked.">影像：Sentinel-2 L2A 地表反射率（10 公尺），經 Microsoft Planetary Computer 取得。災前取事件前 30 天內最接近事件的一期，災後取事件後 21 天內最早的一期。方格內雲量超過 20% 就換下一期；都不夠晴朗就把期間加倍；仍不行才用雲最少的一期並標示。</li>
+    <li data-en="Pixels flagged as cloud, cloud shadow, saturated or no data by the Sentinel-2 scene classification, and very dark shadow pixels, are not compared (counted as hidden by cloud).">Sentinel-2 場景分類標為雲、雲影、飽和或無資料的像素，以及很暗的陰影像素，不做比較（計入雲遮）。</li>
+    <li data-en="NDVI = (NIR − red) ÷ (NIR + red). Farmland with NDVI below 0.3 before the event (fallow, just harvested, flooded) is not graded.">NDVI =（近紅外 − 紅光）÷（近紅外 + 紅光）。災前 NDVI 低於 0.3 的農地（休耕、剛收割、淹水）不分級。</li>
+    <li data-en="Levels from the NDVI change (after − before): ≥ −0.1 none, −0.1 to −0.2 light, −0.2 to −0.35 moderate, below −0.35 severe. Thresholds are in data/agri-config.json.">依 NDVI 差值（災後 − 災前）分四級：≥ −0.1 未受損、−0.1 至 −0.2 輕度、−0.2 至 −0.35 中度、< −0.35 重度。門檻在 data/agri-config.json。</li>
+    <li data-en="Table: every 10 m pixel counts 0.01 ha. The map and table come from the same pixels; the run stops if the four levels do not add up to the area assessed. The map image is shown at 20 m, and a tap shows the 100 m cell average.">統計表：每個 10 公尺像素算 0.01 公頃。地圖與表格出自同一批像素，四級面積加總不等於判讀面積時程式會停止。地圖圖層以 20 公尺顯示，點擊顯示 100 公尺平均值。</li>
+  </ol>
+
+  <h2 data-en="Limitations">限制</h2>
+  <ul>
+    <li data-en="Harvest, ploughing, burning straw and replanting lower NDVI just like damage. July and November are rice harvest months in much of Taiwan.">收割、翻耕、燒稻草、重新插秧都會讓 NDVI 下降，看起來和受損一樣。7 月與 11 月是台灣許多地區的稻作收割期。</li>
+    <li data-en="Wind damage that leaves plants standing (bruised fruit, fruit drop, broken branches under the canopy) barely changes NDVI from space. Fruit losses can be large while the map shows little.">植株還站著的風害（果實擦傷、落果、樹冠下斷枝）從衛星幾乎看不出 NDVI 變化；果樹損失可能很大，地圖卻不明顯。</li>
+    <li data-en="Greenhouses and net houses are seen as their roofs, not the crops inside.">溫室、網室看到的是屋頂，看不到裡面的作物。</li>
+    <li data-en="Cloud is common right after typhoons. Hidden fields are reported separately and not counted as damaged or undamaged.">颱風過後常常多雲。被遮住的農地另外列出，不算受損也不算未受損。</li>
+    <li data-en="The before and after scenes can be weeks apart and differ between boxes, so neighbouring boxes can look different.">災前、災後影像可能相隔數週，不同方格日期也可能不同，相鄰方格看起來可能不一致。</li>
+    <li data-en="WorldCover is a 2021 global map with errors: some paddies are mapped as grassland or wetland, and new buildings may still be farmland. Field boundaries and crop types are not used.">WorldCover 是 2021 年的全球圖資，有誤差：部分水田被歸為草地或濕地，新蓋的建物可能仍算農地。沒有使用田區邊界與作物種類。</li>
+    <li data-en="Custom events run in the browser use a simplified township outline, so their areas differ slightly from server runs.">在瀏覽器執行的自訂事件使用簡化過的鄉鎮邊界，面積會和伺服器版本略有差異。</li>
+    <li data-en="The method has been run on one known event (Typhoon Danas, July 2025) and compared with official totals at county level only; township accuracy has not been measured against field surveys.">目前只用一場已知事件（2025 年 7 月丹娜絲颱風）跑過，並只在縣市層級和官方統計對照；鄉鎮層級準確度尚未和現場查報比對。</li>
+  </ul>
+
+  <h2 data-en="Sources and licences">資料來源與授權</h2>
+  <ul>
+    <li>Contains modified Copernicus Sentinel data, processed by ESA; <span data-en="via Microsoft Planetary Computer">經 Microsoft Planetary Computer 取得</span>.</li>
+    <li>ESA WorldCover 10 m 2021 v200, © ESA WorldCover project, CC BY 4.0.</li>
+    <li data-en="Township boundaries: Ministry of the Interior, Open Government Data Licence.">鄉鎮界線：內政部，政府資料開放授權。</li>
+  </ul>
+  <p><a href="agri.html" data-en="Back to crop damage">回到農損地圖</a></p>
+</main>
+<script src="nav.js?v=13"></script>
+<script>
+(async () => {
+  const T = window.T, esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const box = document.getElementById('scenes');
+  try {
+    const idx = await (await fetch('data/agri/index.json')).json();
+    let html = '';
+    for (const e of idx) {
+      const ev = await (await fetch(`data/agri/${e.id}.json`)).json();
+      const rows = [];
+      for (const t of ev.towns) for (const b of t.boxes) {
+        if (!b.pre && !b.post) continue;
+        const s = (x) => (x ? `${esc(x.date)}・${x.cloud}%${x.switched ? T('（換期）', ' (switched)') : ''}${x.overCloud ? T('（超過雲量上限）', ' (over cloud limit)') : ''}` : '–');
+        rows.push(`<tr><td>${esc(window.EN ? t.en || t.n : t.n)} ${b.i},${b.j}</td><td>${s(b.pre)}</td><td>${s(b.post)}</td></tr>`);
+      }
+      const skipped = ev.towns.reduce((a, t) => a + t.boxes.filter((b) => b.skipped).length, 0);
+      html += `<div class="card"><b>${esc(window.EN ? ev.name_en : ev.name)}</b>・${esc(ev.start)} – ${esc(ev.end)}<div class="note">${T('計算時間', 'Computed')} ${esc(ev.generated.slice(0, 10))}・${T('分析方格', 'Boxes analysed')} ${rows.length}・${T('略過（農地太少或無影像）', 'Skipped (little farmland or no scene)')} ${skipped}</div>
+        <details style="margin-top:8px"><summary>${T('每個方格的影像日期與雲量', 'Scene date and cloud per box')}</summary><div class="wrap"><table><thead><tr><th>${T('鄉鎮・方格', 'Township, box')}</th><th>${T('災前', 'Before')}</th><th>${T('災後', 'After')}</th></tr></thead><tbody>${rows.join('')}</tbody></table></div></details></div>`;
+    }
+    box.innerHTML = html || `<p class="note">${T('尚無已分析事件。', 'No analysed events yet.')}</p>`;
+  } catch { box.innerHTML = `<p class="note">${T('尚無已分析事件。', 'No analysed events yet.')}</p>`; }
+})();
+</script>
+</body>
+</html>

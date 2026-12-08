@@ -1,9 +1,9 @@
 // Earth Diff service worker.
 // Pages, scripts and data: network first, so updates show at once; the cached copy is used only when offline.
 // Precomputed township images (cache/towns/…) and vendor files never change: cache first.
-const VERSION = 'ed-v9';
+const VERSION = 'ed-v10';
 const SHELL = ['./', 'index.html', 'style.css', 'sub.css', 'nav.js', 'edlib.js', 'favicon.svg', 'manifest.webmanifest', 'lang.js', 'events.js',
-  'find.html', 'town.html', 'rank.html', 'weekly.html', 'hazard.html', 'alerts.html', 'verify.html'];
+  'find.html', 'town.html', 'rank.html', 'weekly.html', 'hazard.html', 'alerts.html', 'verify.html', 'agri.html', 'agri-about.html'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL).catch(() => {})).then(() => self.skipWaiting()));

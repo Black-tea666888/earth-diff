@@ -1,0 +1,60 @@
+name: Crop damage for an event
+
+# Run by hand. Either pick an event from data/agri-events.json by id, or give a custom one.
+on:
+  workflow_dispatch:
+    inputs:
+      event:
+        description: "Event id from data/agri-events.json (e.g. danas-2025), or a new id for a custom event"
+        required: true
+        default: "danas-2025"
+      name:
+        description: "Custom event only: name"
+        required: false
+        default: ""
+      start:
+        description: "Custom event only: start date YYYY-MM-DD"
+        required: false
+        default: ""
+      end:
+        description: "Custom event only: end date YYYY-MM-DD"
+        required: false
+        default: ""
+      region:
+        description: "Custom event only: counties or county+township, space separated (e.g. 嘉義縣 臺南市麻豆區)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: agri
+  cancel-in-progress: false
+
+jobs:
+  agri:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Analyse
+        env:
+          AGRI_ID: ${{ inputs.event }}
+          AGRI_NAME: ${{ inputs.name }}
+          AGRI_START: ${{ inputs.start }}
+          AGRI_END: ${{ inputs.end }}
+          AGRI_REGION: ${{ inputs.region }}
+        run: node tools/agri.mjs "$AGRI_ID"
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add data/agri cache/agri
+          git diff --cached --quiet && exit 0
+          git commit -m "Crop damage: ${{ inputs.event }}"
+          for i in 1 2 3 4 5; do git pull --rebase -q && git push && break; sleep $((i*5)); done

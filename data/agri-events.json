@@ -1,0 +1,13 @@
+[
+  {
+    "id": "danas-2025",
+    "name": "丹娜絲颱風",
+    "name_en": "Typhoon Danas",
+    "start": "2025-07-06",
+    "end": "2025-07-08",
+    "region": ["嘉義縣", "臺南市麻豆區"],
+    "official": "農業部統計（2025-07-21）：丹娜絲颱風與 0708 豪雨農業損失 32.8 億元，臺南市 45%、嘉義縣 22%、雲林縣 16%。",
+    "official_en": "Ministry of Agriculture (21 Jul 2025): NT$3.28 billion in farm losses from Typhoon Danas and the 8 July rain; Tainan 45%, Chiayi County 22%, Yunlin 16%.",
+    "source": "https://www.moa.gov.tw/redirect_files.php?id=57175"
+  }
+]

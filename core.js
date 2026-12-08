@@ -111,7 +111,7 @@ export function parseNpy(buf) {
   return { shape, data };
 }
 
-async function fetchCrop(item, grid, assets, size, signal) {
+export async function fetchCrop(item, grid, assets, size, signal) {
   const r = await fetch(cropUrl(item, grid, assets, size), { signal });
   if (!r.ok) throw new Error(tx(`影像裁切失敗（${r.status}）`, `Image crop failed (${r.status})`));
   const { shape, data } = parseNpy(await r.arrayBuffer());

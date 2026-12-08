@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="en-title" content="Crop damage after typhoons · Earth Diff">
+<meta name="en-ready" content="1">
+<script src="lang.js?v=1"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>颱風豪雨農損 · Earth Diff</title>
+<meta name="description" content="颱風或豪雨前後的 Sentinel-2 影像比一比：農地植生變化圖、四級受損分級、各鄉鎮受損面積表，可匯出 CSV 與 PNG。">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Earth Diff">
+<meta property="og:title" content="颱風豪雨農損｜Earth Diff">
+<meta property="og:description" content="颱風或豪雨前後的農地植生變化圖與各鄉鎮受損面積表。">
+<meta property="og:url" content="https://black-tea666888.github.io/earth-diff/agri.html">
+<meta property="og:image" content="https://black-tea666888.github.io/earth-diff/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0c1923">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="sub.css?v=2">
+<style>
+  main { max-width: 980px; }
+  #map { height: 60vh; min-height: 360px; border-radius: 14px; border: 1px solid var(--rule); margin-top: 12px; background: #0b1218; }
+  .seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; flex-wrap: wrap; }
+  .seg button { font: inherit; font-size: 14px; padding: 8px 12px; border: 0; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--scan); color: var(--on-scan); font-weight: 700; }
+  .seg button + button { border-left: 1px solid var(--rule); }
+  .tools { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-top: 12px; }
+  .tools label { font-size: 14px; display: inline-flex; gap: 6px; align-items: center; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13.5px; margin-top: 8px; align-items: center; }
+  .legend i { width: 14px; height: 14px; border-radius: 3px; display: inline-block; vertical-align: -2px; margin-right: 5px; }
+  .ramp { width: 160px; height: 12px; border-radius: 3px; display: inline-block; vertical-align: middle; margin: 0 6px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 12px; }
+  .kpi { background: var(--surface-2); border-radius: 10px; padding: 10px 12px; }
+  .kpi b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
+  .kpi span { font-size: 13px; color: var(--ink-2); }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 7px 6px; border-bottom: 1px solid var(--track); text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  th { font-weight: 600; color: var(--ink-2); cursor: pointer; user-select: none; }
+  tr.sel td { background: var(--surface-2); }
+  td a { cursor: pointer; }
+  .wrap { overflow-x: auto; }
+  .bar { display: inline-flex; width: 90px; height: 8px; border-radius: 4px; overflow: hidden; background: var(--track); vertical-align: middle; }
+  .bar i { display: block; height: 100%; }
+  form.ev { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+  form.ev label { display: flex; flex-direction: column; font-size: 13px; color: var(--ink-2); gap: 4px; }
+  form.ev input, form.ev select { font: inherit; font-size: 15px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); }
+  .prog { height: 6px; background: var(--track); border-radius: 3px; overflow: hidden; margin-top: 10px; }
+  .prog i { display: block; height: 100%; width: 0; background: var(--scan); transition: width .3s; }
+  .leaflet-popup-content { font: 13.5px/1.5 system-ui, "Noto Sans TC", sans-serif; min-width: 210px; }
+  .leaflet-popup-content table td { padding: 2px 4px; border: 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1 data-en="Crop damage after typhoons and heavy rain">颱風豪雨農損</h1>
+  <p class="sub" data-en="One Sentinel-2 scene before and one after the event, compared over farmland: where vegetation dropped, how much, and how many hectares per township. A satellite screening, not an official damage survey.">用災前、災後各一期 Sentinel-2 影像比較農地植生：哪裡變差、差多少、每個鄉鎮多少公頃。這是衛星初篩，不是官方災損查報。</p>
+
+  <div class="card warn" style="font-size:14px">
+    <b data-en="Not for insurance or relief claims.">不能作為理賠或救助依據。</b>
+    <span data-en="Harvest, ploughing and replanting also lower NDVI, and clouds hide some fields.">收割、翻耕、重新插秧也會讓植生指數下降，雲也會遮住部分農地。</span>
+    <a href="agri-about.html" data-en="Data and limitations">資料來源與限制</a>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between">
+      <div class="seg" role="group" aria-label="事件" data-en-aria="Event" id="mode">
+        <button type="button" aria-pressed="true" data-m="pre" data-en="Analysed events">已分析事件</button>
+        <button type="button" aria-pressed="false" data-m="custom" data-en="Run my own event">自訂事件</button>
+      </div>
+      <select id="evsel" aria-label="選擇事件" data-en-aria="Choose event" style="font:inherit;padding:8px 10px;border-radius:8px;border:1px solid var(--rule);background:var(--paper);color:var(--ink)"></select>
+    </div>
+    <form class="ev" id="custom" hidden style="margin-top:14px">
+      <label><span data-en="Event name">事件名稱</span><input id="cname" required placeholder="例如：0808 豪雨" data-en-placeholder="e.g. August rain"></label>
+      <label><span data-en="Event start">事件開始</span><input id="cstart" type="date" required></label>
+      <label><span data-en="Event end">事件結束</span><input id="cend" type="date" required></label>
+      <label><span data-en="County or city">縣市</span><select id="ccounty"></select></label>
+      <label><span data-en="Township">鄉鎮市區</span><select id="ctown"></select></label>
+      <label style="justify-content:flex-end"><button class="btn" id="crun" data-en="Run in my browser">在瀏覽器執行</button></label>
+      <p class="note" style="grid-column:1/-1;margin:0" data-en="Runs here, township by township (about 1 minute each). It uses the settings below and a simplified township outline. Analysed events are run on the server with the full outline.">在你的瀏覽器裡逐鄉鎮計算（每個約 1 分鐘），用下方的設定與簡化過的鄉鎮邊界；「已分析事件」在伺服器上用完整邊界計算。</p>
+      <div class="prog" style="grid-column:1/-1" hidden id="prog"><i></i></div>
+      <p class="note" id="cmsg" style="grid-column:1/-1;margin:0" aria-live="polite"></p>
+    </form>
+    <div id="evinfo" style="margin-top:12px"></div>
+    <div class="kpis" id="kpis"></div>
+  </div>
+
+  <div class="tools">
+    <div class="seg" role="group" aria-label="圖層" data-en-aria="Layer" id="layers">
+      <button type="button" aria-pressed="false" data-l="pre" data-en="Before NDVI">災前 NDVI</button>
+      <button type="button" aria-pressed="false" data-l="post" data-en="After NDVI">災後 NDVI</button>
+      <button type="button" aria-pressed="false" data-l="diff" data-en="Change">差值</button>
+      <button type="button" aria-pressed="true" data-l="level" data-en="Damage level">受損分級</button>
+    </div>
+    <label><span data-en="Opacity">透明度</span><input type="range" id="op" min="20" max="100" value="85"></label>
+    <button type="button" class="btn ghost" id="png" data-en="Save map as PNG">地圖存成 PNG</button>
+  </div>
+  <div class="legend" id="legend"></div>
+  <div id="map" role="region" aria-label="農損地圖" data-en-aria="Crop damage map"></div>
+  <p class="note" data-en="Tap the map for the values at that spot (100 m) and the township totals.">點地圖可看該處 100 公尺範圍的數值與整個鄉鎮的統計。</p>
+
+  <h2 data-en="Damage by township">各鄉鎮受損面積</h2>
+  <div class="row" style="justify-content:space-between">
+    <p class="note" style="margin:0" id="tnote"></p>
+    <button type="button" class="btn ghost" id="csv" data-en="Download CSV">下載 CSV</button>
+  </div>
+  <div class="card wrap" style="padding:8px 12px"><table id="tbl"></table></div>
+
+  <h2 data-en="Settings">判讀設定</h2>
+  <div class="card" id="cfg" style="font-size:14px"></div>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="nav.js?v=13"></script>
+<script src="edlib.js?v=5"></script>
+<script type="module" src="agri.js?v=1"></script>
+</body>
+</html>
