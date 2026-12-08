@@ -83,9 +83,5 @@ if (bRows.length) {
 }
 const out = { ...ev, config: cfg, generated: new Date().toISOString(), towns: rows, totals };
 fs.writeFileSync(path.join(root, 'data', 'agri', `${ev.id}.json`), JSON.stringify(out));
-const idxFile = path.join(root, 'data', 'agri', 'index.json');
-const idx = fs.existsSync(idxFile) ? JSON.parse(fs.readFileSync(idxFile, 'utf8')) : [];
-const entry = { id: ev.id, name: ev.name, name_en: ev.name_en, start: ev.start, end: ev.end, region: ev.region, towns: rows.length, damagedHa: totals.damagedHa, damagedPct: totals.damagedPct, baseDamagedPct: totals.baseDamagedPct ?? null, byTown: Object.fromEntries(rows.map((r) => [r.c, [r.stats.damagedPct, r.base?.damagedPct ?? null, r.stats.floodHa]])), generated: out.generated };
-fs.writeFileSync(idxFile, JSON.stringify([entry, ...idx.filter((e) => e.id !== ev.id)], null, 1) + '\n');
 console.log(`${rows.length}/${targets.length} townships`);
 if (!rows.length || !totals.cropAssessedHa) { console.error('nothing assessed'); process.exit(1); }

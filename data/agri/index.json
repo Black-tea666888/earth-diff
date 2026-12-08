@@ -1,5 +1,83 @@
 [
  {
+  "id": "qiangpi-2026",
+  "name": "薔琵颱風",
+  "name_en": "Typhoon Qiangpi",
+  "start": "2026-10-21",
+  "end": "2026-10-23",
+  "region": [
+   "宜蘭縣"
+  ],
+  "towns": 12,
+  "damagedHa": 3316.9,
+  "damagedPct": 52.7,
+  "baseDamagedPct": 65,
+  "floodHa": null,
+  "generated": "2026-12-08T08:03:31.327Z",
+  "byTown": {
+   "1000201": [
+    61.1,
+    71.1,
+    null
+   ],
+   "1000202": [
+    56.1,
+    74,
+    null
+   ],
+   "1000203": [
+    55.2,
+    46.4,
+    null
+   ],
+   "1000204": [
+    48.9,
+    63.8,
+    null
+   ],
+   "1000205": [
+    60.3,
+    69.1,
+    null
+   ],
+   "1000206": [
+    71.8,
+    77.5,
+    null
+   ],
+   "1000207": [
+    58,
+    47.5,
+    null
+   ],
+   "1000208": [
+    49,
+    71.6,
+    null
+   ],
+   "1000209": [
+    42.9,
+    74.6,
+    null
+   ],
+   "1000210": [
+    40.5,
+    59.1,
+    null
+   ],
+   "1000211": [
+    37,
+    61.2,
+    null
+   ],
+   "1000212": [
+    null,
+    null,
+    null
+   ]
+  }
+ },
+ {
   "id": "danas-2025",
   "name": "丹娜絲颱風",
   "name_en": "Typhoon Danas",
@@ -14,6 +92,8 @@
   "damagedHa": 49382.5,
   "damagedPct": 56.8,
   "baseDamagedPct": 50.6,
+  "floodHa": 988.4,
+  "generated": "2026-12-08T19:21:21.652Z",
   "byTown": {
    "1000901": [
     43.4,
@@ -390,22 +470,6 @@
     null,
     0
    ]
-  },
-  "generated": "2026-12-08T19:21:21.652Z"
- },
- {
-  "id": "qiangpi-2026",
-  "name": "薔琵颱風",
-  "name_en": "Typhoon Qiangpi",
-  "start": "2026-10-21",
-  "end": "2026-10-23",
-  "region": [
-   "宜蘭縣"
-  ],
-  "towns": 12,
-  "damagedHa": 3316.9,
-  "damagedPct": 52.7,
-  "baseDamagedPct": 65,
-  "generated": "2026-12-08T08:03:31.327Z"
+  }
  }
 ]

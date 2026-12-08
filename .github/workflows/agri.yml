@@ -54,7 +54,14 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add data/agri cache/agri
+          git add "data/agri/${{ inputs.event }}.json" "cache/agri/${{ inputs.event }}"
           git diff --cached --quiet && exit 0
           git commit -m "Crop damage: ${{ inputs.event }}"
-          for i in 1 2 3 4 5; do git pull --rebase -q && git push && break; sleep $((i*5)); done
+          for i in 1 2 3 4 5; do
+            git pull --rebase -q || { git rebase --abort; sleep $((i*5)); continue; }
+            node tools/agri-index.mjs
+            git add data/agri/index.json
+            git diff --cached --quiet || git commit -qm "Crop damage index"
+            git push && break
+            sleep $((i*5))
+          done
