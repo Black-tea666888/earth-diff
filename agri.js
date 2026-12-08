@@ -103,7 +103,7 @@ const COLS = [
   ['damagedPct', () => T('受損比例', 'Share'), (s) => (s.damagedPct == null ? '–' : `${fmt(s.damagedPct, 1)}%`)],
   ['bar', () => '', (s) => bar(s)],
   ['basePct', () => T('去年同期', 'Same dates last year'), (s, t) => (t.base?.damagedPct == null ? '–' : `${fmt(t.base.damagedPct, 1)}%`)],
-  ['excess', () => T('高於去年', 'Above last year'), (s, t) => { const x = excess(t); return x == null ? '–' : `<b style="color:${x >= 10 ? '#dc2626' : 'inherit'}">${x > 0 ? '+' : ''}${fmt(x, 1)}</b>`; }],
+  ['excess', () => T('高於去年', 'Above last year'), (s, t) => { const x = excess(t); return x == null ? '–' : `<b style="color:${x >= 10 ? 'var(--hot-ink)' : 'inherit'}">${x > 0 ? '+' : ''}${fmt(x, 1)}</b>`; }],
   ['floodHa', () => T('淹水', 'Flooded'), (s) => (s.floodHa == null ? '–' : fmt(s.floodHa))],
   ['otherDamagedPct', () => T('非農地植被中重度', 'Non-farm veg. mod+sev'), (s) => (s.otherDamagedPct == null ? '–' : `${fmt(s.otherDamagedPct, 1)}%`)],
   ['cropNoDataHa', () => T('雲遮', 'Cloud'), (s) => fmt(s.cropNoDataHa)],
