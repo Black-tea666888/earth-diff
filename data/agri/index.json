@@ -7,12 +7,13 @@
   "end": "2025-07-08",
   "region": [
    "嘉義縣",
-   "臺南市麻豆區"
+   "臺南市",
+   "雲林縣"
   ],
-  "towns": 19,
-  "damagedHa": 12339.1,
-  "damagedPct": 55.5,
-  "baseDamagedPct": 45.5,
-  "generated": "2026-12-08T06:51:36.360Z"
+  "towns": 75,
+  "damagedHa": 49382.5,
+  "damagedPct": 56.8,
+  "baseDamagedPct": 50.6,
+  "generated": "2026-12-08T08:00:04.621Z"
  }
 ]
