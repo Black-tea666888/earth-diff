@@ -2,6 +2,9 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
+<meta name="en-title" content="This week’s land change in Taiwan · Earth Diff">
+<meta name="en-ready" content="1">
+<script src="lang.js?v=1"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>本週台灣地表變化榜 · Earth Diff</title>
 <meta name="description" content="每週一更新：最近 120 天和一年前同期比，哪些鄉鎮的地表變化最大。">
@@ -47,37 +50,39 @@
 </head>
 <body>
 <main>
-  <h1>本週台灣地表變化榜</h1>
-  <p class="sub" id="meta">讀取中…</p>
-  <p class="note" style="margin:-8px 0 12px">想每週收到更新？<a href="data/feed.xml">訂閱 RSS</a>（可用 Feedly、Inoreader 等閱讀器，或用 IFTTT 轉寄到 Email）。</p>
-  <div id="map" role="region" aria-label="本週各鄉鎮變化地圖"></div>
-  <p class="legend" id="legend">圓越大、顏色越深，代表數值越大。點圓圈看鄉鎮。</p>
-  <div class="tabs" role="group" aria-label="排行項目">
-    <button id="tNet" aria-pressed="true">淨變化最大</button>
-    <button id="tLoss" aria-pressed="false">裸露最多</button>
-    <button id="tGain" aria-pressed="false">植被增加</button>
+  <h1 data-en="This week’s land change in Taiwan">本週台灣地表變化榜</h1>
+  <p class="sub" id="meta" data-en="Loading…">讀取中…</p>
+  <p class="note" style="margin:-8px 0 12px" data-en-html="Want weekly updates? &lt;a href=&quot;data/feed.xml&quot;&gt;Subscribe by RSS&lt;/a&gt; (Feedly, Inoreader, or forward to email with IFTTT).">想每週收到更新？<a href="data/feed.xml">訂閱 RSS</a>（可用 Feedly、Inoreader 等閱讀器，或用 IFTTT 轉寄到 Email）。</p>
+  <div id="map" role="region" aria-label="本週各鄉鎮變化地圖" data-en-aria="Map of this week’s change by township"></div>
+  <p class="legend" id="legend" data-en="Bigger, darker circles mean larger values. Tap a circle for the township.">圓越大、顏色越深，代表數值越大。點圓圈看鄉鎮。</p>
+  <div class="tabs" role="group" aria-label="排行項目" data-en-aria="Ranking">
+    <button id="tNet" aria-pressed="true" data-en="Net change">淨變化最大</button>
+    <button id="tLoss" aria-pressed="false" data-en="Bare ground">裸露最多</button>
+    <button id="tGain" aria-pressed="false" data-en="Vegetation gain">植被增加</button>
   </div>
   <div class="find">
-    <input id="q" placeholder="搜尋鄉鎮，例如：秀林、板橋" autocomplete="off" aria-label="搜尋鄉鎮">
-    <select id="k" aria-label="縣市"><option value="">全部縣市</option></select>
+    <input id="q" placeholder="搜尋鄉鎮，例如：秀林、板橋" autocomplete="off" aria-label="搜尋鄉鎮" data-en-placeholder="Search, e.g. Xiulin, Banqiao" data-en-aria="Search townships">
+    <select id="k" aria-label="縣市" data-en-aria="County"><option value="" data-en="All counties">全部縣市</option></select>
   </div>
   <ol id="list"><li class="skel" style="height:64px;margin-bottom:8px;list-style:none"></li><li class="skel" style="height:64px;margin-bottom:8px;list-style:none"></li><li class="skel" style="height:64px;margin-bottom:8px;list-style:none"></li><li class="skel" style="height:64px;margin-bottom:8px;list-style:none"></li><li class="skel" style="height:64px;margin-bottom:8px;list-style:none"></li></ol>
-  <button class="btn ghost more" id="more" hidden>顯示更多</button>
-  <p class="note" style="margin-top:16px">「淨變化」= 新裸露地 + 植被減少 − 植被增加。季節性農地會同時出現減少和增加，扣掉後比較接近真正的變化（崩塌、淤積、開發），<a href="verify.html">看驗證</a>。衛星初篩，只代表可能有明顯變化，請以實地查證為準。知道某個鄉鎮為什麼變化大？<a href="https://github.com/Black-tea666888/earth-diff/issues/new?labels=event&title=%E5%9B%9E%E5%A0%B1%E4%BA%8B%E4%BB%B6" rel="noopener">回報事件</a>（需要 GitHub 帳號）。比較的是最近 120 天與一年前同期，每週一更新。「看這段變化」會用同樣的兩段日期在地圖上重新計算。</p>
+  <button class="btn ghost more" id="more" hidden data-en="Show more">顯示更多</button>
+  <p class="note" style="margin-top:16px" data-en-html="&lt;b&gt;Net change&lt;/b&gt; = new bare ground + vegetation loss − vegetation gain. Seasonal farmland shows both loss and gain, so subtracting gain leaves change that is closer to real events (landslides, deposits, development); &lt;a href=&quot;verify.html&quot;&gt;see the validation&lt;/a&gt;. This is satellite screening only: check on the ground. Know why a township changed? &lt;a href=&quot;https://github.com/Black-tea666888/earth-diff/issues/new?labels=event&quot; rel=&quot;noopener&quot;&gt;Report an event&lt;/a&gt; (needs a GitHub account). It compares the last 120 days with the same period a year earlier and updates every Monday. “This period” recomputes the same two windows on the map.">「淨變化」= 新裸露地 + 植被減少 − 植被增加。季節性農地會同時出現減少和增加，扣掉後比較接近真正的變化（崩塌、淤積、開發），<a href="verify.html">看驗證</a>。衛星初篩，只代表可能有明顯變化，請以實地查證為準。知道某個鄉鎮為什麼變化大？<a href="https://github.com/Black-tea666888/earth-diff/issues/new?labels=event&title=%E5%9B%9E%E5%A0%B1%E4%BA%8B%E4%BB%B6" rel="noopener">回報事件</a>（需要 GitHub 帳號）。比較的是最近 120 天與一年前同期，每週一更新。「看這段變化」會用同樣的兩段日期在地圖上重新計算。</p>
 </main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="events.js?v=2"></script>
+<script src="events.js?v=3"></script>
+<script src="edlib.js?v=5"></script>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-  let rows = [], mode = 'net', prev = null, d = null, shown = 40, sel = null, events = [];
+  let rows = [], mode = 'net', prev = null, d = null, shown = 40, sel = null, events = [], enName = new Map();
+  const nm = (r) => enName.get(String(r.c)) || r.k + r.n;
   const score = (r) => (mode === 'net' ? (r.haBare || 0) + (r.haLoss || 0) - (r.haGain || 0) : mode === 'loss' ? (r.haBare || 0) + (r.haLoss || 0) : (r.haGain || 0));
   const delta = (r) => {
     const p = prev && prev.get(String(r.c)); if (!p) return '';
     const before = mode === 'net' ? (p[1] || 0) + (p[2] || 0) - (p[3] || 0) : mode === 'loss' ? (p[1] || 0) + (p[2] || 0) : (p[3] || 0), x = score(r) - before;
-    if (Math.abs(x) < 0.5) return ' <span class="dl">與上週差不多</span>';
-    return ` <span class="dl ${x > 0 ? 'up' : 'down'}">${x > 0 ? '▲' : '▼'} ${Math.abs(x).toFixed(1)}（比上週）</span>`;
+    if (Math.abs(x) < 0.5) return ` <span class="dl">${T('與上週差不多', 'about the same as last week')}</span>`;
+    return ` <span class="dl ${x > 0 ? 'up' : 'down'}">${x > 0 ? '▲' : '▼'} ${Math.abs(x).toFixed(1)}${T('（比上週）', ' vs last week')}</span>`;
   };
   // Map link that recomputes the same two windows the weekly screening compared.
   const link = (r) => d && d.windowA && d.windowB
@@ -93,7 +98,7 @@
     const q = $('q').value.trim(), k = $('k').value;
     const all = rows.slice().sort((a, b) => score(b) - score(a));
     all.forEach((r, i) => { r._rank = i + 1; });
-    return all.filter((r) => (!q || (r.k + r.n).includes(q)) && (!k || r.k === k));
+    return all.filter((r) => (!q || (r.k + r.n).includes(q) || nm(r).toLowerCase().includes(q.toLowerCase())) && (!k || r.k === k));
   }
   function drawMap(l) {
     dots.clearLayers();
@@ -102,7 +107,7 @@
     l.slice().reverse().forEach((r) => {
       const v = Math.max(0, score(r)), f = Math.sqrt(v / top);
       L.circleMarker([r.lat, r.lon], { radius: 3 + f * 16, color: col, weight: r.c === sel ? 3 : 1, fillColor: col, fillOpacity: 0.15 + f * 0.6 })
-        .bindPopup(`<b>${esc(r.k + r.n)}</b>（第 ${r._rank} 名）<br>${mode === 'gain' ? `植被增加 ${r.haGain} 公頃` : `淨變化 ${score(r).toFixed(1)}・新裸露地 ${r.haBare}・植被減少 ${r.haLoss}・植被增加 ${r.haGain} 公頃`}<br><a href="town.html?c=${r.c}">鄉鎮報告</a>・<a href="${link(r)}">看這段變化</a>`)
+        .bindPopup(`<b>${esc(nm(r))}</b>${T(`（第 ${r._rank} 名）`, ` (#${r._rank})`)}<br>${mode === 'gain' ? T(`植被增加 ${r.haGain} 公頃`, `Vegetation gain ${r.haGain} ha`) : T(`淨變化 ${score(r).toFixed(1)}・新裸露地 ${r.haBare}・植被減少 ${r.haLoss}・植被增加 ${r.haGain} 公頃`, `Net ${score(r).toFixed(1)} · bare ${r.haBare} · loss ${r.haLoss} · gain ${r.haGain} ha`)}<br><a href="town.html?c=${r.c}">${T('鄉鎮報告', 'Report')}</a>・<a href="${link(r)}">${T('看這段變化', 'This period')}</a>`)
         .on('click', () => { sel = r.c; const el = document.querySelector(`li[data-c="${r.c}"]`); document.querySelectorAll('li.sel').forEach((x) => x.classList.remove('sel')); if (el) el.classList.add('sel'); })
         .addTo(dots);
     });
@@ -114,11 +119,11 @@
     $('list').innerHTML = l.length ? l.slice(0, shown).map((r) => {
       const v = Math.max(0, score(r));
       return `<li class="it${r.c === sel ? ' sel' : ''}" data-c="${r.c}"><span class="rank">${r._rank}</span>
-        <div class="name"><b>${esc(r.k)}${esc(r.n)}</b>
-          <div class="nums">${mode === 'gain' ? `植被增加 ${r.haGain} 公頃` : mode === 'net' ? `淨變化 <b>${score(r).toFixed(1)}</b> 公頃（裸露 ${r.haBare}＋減少 ${r.haLoss}−增加 ${r.haGain}）` : `新裸露地 ${r.haBare} 公頃｜植被減少 ${r.haLoss} 公頃`}${delta(r)}</div>${d && d.windowA ? EDEvents.line(EDEvents.match(events, r.k, r.n, d.windowA.start, d.windowB.end)) : ''}
+        <div class="name"><b>${esc(nm(r))}</b>
+          <div class="nums">${mode === 'gain' ? T(`植被增加 ${r.haGain} 公頃`, `Vegetation gain ${r.haGain} ha`) : mode === 'net' ? T(`淨變化 <b>${score(r).toFixed(1)}</b> 公頃（裸露 ${r.haBare}＋減少 ${r.haLoss}−增加 ${r.haGain}）`, `Net <b>${score(r).toFixed(1)}</b> ha (bare ${r.haBare} + loss ${r.haLoss} − gain ${r.haGain})`) : T(`新裸露地 ${r.haBare} 公頃｜植被減少 ${r.haLoss} 公頃`, `New bare ${r.haBare} ha | veg. loss ${r.haLoss} ha`)}${delta(r)}</div>${d && d.windowA ? EDEvents.line(EDEvents.match(events, r.k, r.n, d.windowA.start, d.windowB.end)) : ''}
           <div class="bar ${mode === 'gain' ? 'gain' : ''}"><i style="width:${(v / top * 100).toFixed(1)}%"></i></div></div>
-        <span class="acts"><a class="go" href="town.html?c=${r.c}">報告</a><a class="go" href="${link(r)}">看這段變化</a></span></li>`;
-    }).join('') : '<p class="empty">找不到符合的鄉鎮。</p>';
+        <span class="acts"><a class="go" href="town.html?c=${r.c}">${T('報告', 'Report')}</a><a class="go" href="${link(r)}">${T('看這段變化', 'This period')}</a></span></li>`;
+    }).join('') : `<p class="empty">${T('找不到符合的鄉鎮。', 'No matching township.')}</p>`;
     $('more').hidden = l.length <= shown;
   }
   function setMode(m) {
@@ -140,10 +145,11 @@
   $('more').onclick = () => { shown += 60; draw(); };
   fetch('data/weekly.json', { cache: 'no-cache' }).then((r) => r.json()).then((j) => {
     d = j; rows = (j.all || []).filter((r) => r.haBare != null);
-    $('k').innerHTML += [...new Set(rows.map((r) => r.k))].map((k) => `<option>${esc(k)}</option>`).join('');
+    $('k').innerHTML += [...new Set(rows.map((r) => r.k))].map((k) => `<option value="${esc(k)}">${esc(ED.county(k))}</option>`).join('');
+    if (EN) ED.load().then(({ towns }) => { enName = new Map(towns.map((t) => [String(t.c), ED.label(t)])); draw(); });
     $('meta').textContent = j.generated
-      ? `${j.generated.slice(0, 10)} 更新・比較 ${j.windowB.start} 到 ${j.windowB.end}，和一年前同期（${j.windowA.start} 到 ${j.windowA.end}）・共 ${rows.length} 個鄉鎮`
-      : '第一次更新尚未完成，請稍後再來。';
+      ? T(`${j.generated.slice(0, 10)} 更新・比較 ${j.windowB.start} 到 ${j.windowB.end}，和一年前同期（${j.windowA.start} 到 ${j.windowA.end}）・共 ${rows.length} 個鄉鎮`, `Updated ${j.generated.slice(0, 10)} · ${j.windowB.start} to ${j.windowB.end} compared with a year earlier (${j.windowA.start} to ${j.windowA.end}) · ${rows.length} townships`)
+      : T('第一次更新尚未完成，請稍後再來。', 'The first update has not finished yet. Please come back later.');
     draw();
     EDEvents.load().then((ev) => { events = ev; draw(); });
     fetch('data/weekly-history/index.json', { cache: 'no-cache' }).then((r) => r.json()).then((idx) => {
@@ -151,9 +157,9 @@
       if (!older.length) return;
       return fetch(`data/weekly-history/${older[older.length - 1]}.json`).then((r) => r.json()).then((w) => { prev = new Map(w.rows.map((x) => [String(x[0]), x])); draw(); });
     }).catch(() => {});
-  }).catch(() => { $('meta').textContent = '無法讀取資料。'; });
+  }).catch(() => { $('meta').textContent = T('無法讀取資料。', 'Could not load the data.'); });
 })();
 </script>
-<script src="nav.js?v=10"></script>
+<script src="nav.js?v=11"></script>
 </body>
 </html>

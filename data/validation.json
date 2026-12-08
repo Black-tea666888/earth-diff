@@ -25,7 +25,12 @@
       "sourceUrl": "https://landscape.forest.gov.tw/File/Periodicals/1A-35-13-CE-EA-76-05-E4-35-A6-AD-7B-31-2D-36-68.pdf",
       "coordSource": "維基百科 Shakadang Trail 條目座標",
       "checked": "2026-12-08",
-      "haGain": 0.4
+      "haGain": 0.4,
+      "name_en": "Shakadang Trail collapse",
+      "place_en": "Xiulin, Hualien · Taroko National Park",
+      "event_en": "3 April 2024 Hualien earthquake",
+      "source_en": "Forestry and Nature Conservation Agency, Taiwan Forestry Journal: heavy rockfall and large slope failure on the Shakadang Trail",
+      "coordSource_en": "Wikipedia coordinates for Shakadang Trail"
     },
     {
       "id": "chongde-0403",
@@ -51,7 +56,12 @@
       "source": "地震後台 9 線崇德車站一帶落石坍方、交通中斷（維基百科 2024 Hualien earthquake 條目）",
       "sourceUrl": "https://en.wikipedia.org/wiki/2024_Hualien_earthquake",
       "coordSource": "維基百科 Chongde railway station 條目座標",
-      "checked": "2026-12-08"
+      "checked": "2026-12-08",
+      "name_en": "Chongde station slope failure",
+      "place_en": "Chongde, Xiulin, Hualien",
+      "event_en": "3 April 2024 Hualien earthquake",
+      "source_en": "Rockfall and slope failure around Chongde station on Highway 9 closed the road (Wikipedia, 2024 Hualien earthquake)",
+      "coordSource_en": "Wikipedia coordinates for Chongde railway station"
     },
     {
       "id": "guangfu-2025",
@@ -77,7 +87,12 @@
       "source": "公視新聞網：堰塞湖溢流沖毀馬太鞍溪橋，洪水與泥沙灌進光復市區",
       "sourceUrl": "https://news.pts.org.tw/hotTopic/562",
       "coordSource": "維基百科 Guangfu railway station 條目座標",
-      "checked": "2026-12-08"
+      "checked": "2026-12-08",
+      "name_en": "Guangfu town flood deposits",
+      "place_en": "Guangfu, Hualien",
+      "event_en": "23 September 2025 Mataian River barrier-lake overflow",
+      "source_en": "PTS News: the overflow destroyed the Mataian River bridge and flood water and mud filled Guangfu town",
+      "coordSource_en": "Wikipedia coordinates for Guangfu railway station"
     },
     {
       "id": "wanlixi-2026",
@@ -104,7 +119,13 @@
       "sourceUrl": "https://eos.org/tag/taiwan",
       "coordSource": "The Landslide Blog 公布的崩塌位置",
       "checked": "2026-12-08",
-      "note": "如果拿春天和夏秋比（季節不同），森林季節性變綠會抵銷一部分，淨變化只有 7.7 公頃、差一點沒抓到；用同一季節、相隔一年比較才是 15.5 公頃。網站的每週篩選就是用同季節比較。"
+      "note": "如果拿春天和夏秋比（季節不同），森林季節性變綠會抵銷一部分，淨變化只有 7.7 公頃、差一點沒抓到；用同一季節、相隔一年比較才是 15.5 公頃。網站的每週篩選就是用同季節比較。",
+      "name_en": "Wanlixi landslide and barrier lake",
+      "place_en": "Mountains of Wanrong, Hualien",
+      "event_en": "First spotted 21 June 2026",
+      "source_en": "The Landslide Blog (AGU Eos): a large rockslide blocked the Wanli River and formed a barrier lake, monitored around the clock",
+      "coordSource_en": "Location published by The Landslide Blog",
+      "note_en": "Comparing spring with summer–autumn (different seasons), seasonal greening of the forest offsets part of the change: net change is only 7.7 ha, just missed. Comparing the same season a year apart gives 15.5 ha. The weekly screening always compares the same season."
     },
     {
       "id": "fuli-control",
@@ -130,7 +151,12 @@
       "sourceUrl": "",
       "coordSource": "鄉鎮中心點",
       "checked": "2026-12-08",
-      "haGain": 375.7
+      "haGain": 375.7,
+      "name_en": "Control: Fuli",
+      "place_en": "Fuli, Hualien",
+      "event_en": "Same period, no known landslide",
+      "source_en": "Checks that normal areas are not flagged",
+      "coordSource_en": "Township centre"
     },
     {
       "id": "jian-control",
@@ -156,7 +182,12 @@
       "source": "平地農業區，用來檢查季節性農地會不會被誤報",
       "sourceUrl": "",
       "coordSource": "鄉鎮中心點",
-      "checked": "2026-12-08"
+      "checked": "2026-12-08",
+      "name_en": "Control: Ji’an",
+      "place_en": "Ji’an, Hualien",
+      "event_en": "Same period as the 0403 cases, no known landslide",
+      "source_en": "Farmland on the plain, to check that seasonal crops are not flagged",
+      "coordSource_en": "Township centre"
     },
     {
       "id": "yuli-control",
@@ -182,7 +213,12 @@
       "source": "同一條花東縱谷、沒有受洪水影響的鄉鎮",
       "sourceUrl": "",
       "coordSource": "鄉鎮中心點",
-      "checked": "2026-12-08"
+      "checked": "2026-12-08",
+      "name_en": "Control: Yuli",
+      "place_en": "Yuli, Hualien",
+      "event_en": "Same period as the Guangfu case, no known disaster",
+      "source_en": "A township in the same rift valley, not affected by the flood",
+      "coordSource_en": "Township centre"
     },
     {
       "id": "ruisui-control",
@@ -208,7 +244,12 @@
       "source": "花東縱谷農業鄉鎮",
       "sourceUrl": "",
       "coordSource": "鄉鎮中心點",
-      "checked": "2026-12-08"
+      "checked": "2026-12-08",
+      "name_en": "Control: Ruisui",
+      "place_en": "Ruisui, Hualien",
+      "event_en": "Same period as the Wanlixi case, no known disaster",
+      "source_en": "Farming township in the East Rift Valley",
+      "coordSource_en": "Township centre"
     }
   ],
   "rule": "新裸露地 + 植被減少 − 植被增加 ≥ 門檻"

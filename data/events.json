@@ -11,7 +11,10 @@
       ],
       "towns": [],
       "source": "中央社",
-      "url": "https://cna.com.tw/news/ahel/202610250079.aspx"
+      "url": "https://cna.com.tw/news/ahel/202610250079.aspx",
+      "title_en": "Typhoon Qiangpi wind damage to crops",
+      "detail_en": "Gusts reached Beaufort 17 in Yilan; crop losses topped NT$150 million and all crops in Yilan qualified for relief.",
+      "source_en": "CNA"
     },
     {
       "id": "wanlixi-2026-06",
@@ -23,7 +26,9 @@
         "花蓮縣萬榮鄉"
       ],
       "source": "The Landslide Blog",
-      "url": "https://eos.org/tag/taiwan"
+      "url": "https://eos.org/tag/taiwan",
+      "title_en": "Wanlixi landslide and barrier lake",
+      "detail_en": "A large rockslide in the Wanrong mountains blocked the Wanli River, forming a lake of about 6 million m³, monitored around the clock."
     },
     {
       "id": "changbin-xianxi-2026",
@@ -36,7 +41,10 @@
         "彰化縣伸港鄉"
       ],
       "source": "中央社",
-      "url": "https://www.cna.com.tw/news/ahel/202606170309.aspx"
+      "url": "https://www.cna.com.tw/news/ahel/202606170309.aspx",
+      "title_en": "Changbin industrial park land reclamation, Xianxi",
+      "detail_en": "Xianxi West zone 3 is being filled with surplus construction soil; the change passed initial environmental review and filling continues.",
+      "source_en": "CNA"
     },
     {
       "id": "mataian-2025-09",
@@ -50,7 +58,10 @@
         "花蓮縣萬榮鄉"
       ],
       "source": "公視新聞網",
-      "url": "https://news.pts.org.tw/hotTopic/562"
+      "url": "https://news.pts.org.tw/hotTopic/562",
+      "title_en": "Mataian River barrier lake overflow",
+      "detail_en": "Flood water and mud swept into Guangfu town; fields downstream in Fenglin and Wanrong were buried, followed by clean-up and rebuilding.",
+      "source_en": "PTS News"
     },
     {
       "id": "fengwong-2025-11",
@@ -63,7 +74,10 @@
         "宜蘭縣冬山鄉"
       ],
       "source": "公視新聞網",
-      "url": "https://news.pts.org.tw/article/803065"
+      "url": "https://news.pts.org.tw/article/803065",
+      "title_en": "Typhoon Fung-wong flooding",
+      "detail_en": "Flooding in Su’ao, Dongshan and other townships in Yilan.",
+      "source_en": "PTS News"
     },
     {
       "id": "hualien-quake-2024-04",
@@ -75,7 +89,10 @@
         "花蓮縣秀林鄉"
       ],
       "source": "維基百科",
-      "url": "https://en.wikipedia.org/wiki/2024_Hualien_earthquake"
+      "url": "https://en.wikipedia.org/wiki/2024_Hualien_earthquake",
+      "title_en": "3 April 2024 Hualien earthquake landslides",
+      "detail_en": "Many rockfalls and large slope failures around Taroko and the Suhua Highway.",
+      "source_en": "Wikipedia"
     }
   ]
 }

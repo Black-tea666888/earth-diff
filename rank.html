@@ -2,6 +2,9 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
+<meta name="en-title" content="Township land-change rankings · Earth Diff">
+<meta name="en-ready" content="1">
+<script src="lang.js?v=1"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>全台鄉鎮地表變化排行 · Earth Diff</title>
 <meta name="description" content="依新開發、植被、水體等六項變化，排出全台鄉鎮與縣市。">
@@ -41,44 +44,45 @@
 </head>
 <body>
 <main>
-  <h1>全台鄉鎮地表變化排行</h1>
-  <p class="sub"><span id="yrs">2018 → 2025</span> 年，各鄉鎮市區依衛星偵測到的變化面積排名。點任一鄉鎮看完整報告。</p>
-  <div class="seg" id="view" role="group" aria-label="檢視">
-    <button aria-pressed="true" data-v="town">鄉鎮排行</button>
-    <button aria-pressed="false" data-v="county">縣市總覽</button>
+  <h1 data-en="Township land-change rankings">全台鄉鎮地表變化排行</h1>
+  <p class="sub" id="rankSub"><span id="yrs">2018 → 2025</span> 年，各鄉鎮市區依衛星偵測到的變化面積排名。點任一鄉鎮看完整報告。</p>
+  <div class="seg" id="view" role="group" aria-label="檢視" data-en-aria="View">
+    <button aria-pressed="true" data-v="town" data-en="Townships">鄉鎮排行</button>
+    <button aria-pressed="false" data-v="county" data-en="Counties">縣市總覽</button>
   </div>
   <section id="townView">
     <div class="ctl">
-      <select id="metric" aria-label="變化項目"></select>
-      <select id="county" aria-label="縣市"><option value="">全部縣市</option></select>
-      <input id="q" placeholder="搜尋鄉鎮" autocomplete="off" aria-label="搜尋鄉鎮">
+      <select id="metric" aria-label="變化項目" data-en-aria="Change type"></select>
+      <select id="county" aria-label="縣市" data-en-aria="County"><option value="" data-en="All counties">全部縣市</option></select>
+      <input id="q" placeholder="搜尋鄉鎮" autocomplete="off" aria-label="搜尋鄉鎮" data-en-placeholder="Search townships" data-en-aria="Search townships">
     </div>
-    <div class="seg" id="order" role="group" aria-label="排序" style="margin-bottom:12px">
-      <button aria-pressed="true" data-o="desc">由多到少</button>
-      <button aria-pressed="false" data-o="asc">由少到多</button>
+    <div class="seg" id="order" role="group" aria-label="排序" data-en-aria="Order" style="margin-bottom:12px">
+      <button aria-pressed="true" data-o="desc" data-en="Most first">由多到少</button>
+      <button aria-pressed="false" data-o="asc" data-en="Least first">由少到多</button>
     </div>
     <ol id="list"><li class="skel" style="height:64px;margin-bottom:8px;list-style:none"></li><li class="skel" style="height:64px;margin-bottom:8px;list-style:none"></li><li class="skel" style="height:64px;margin-bottom:8px;list-style:none"></li><li class="skel" style="height:64px;margin-bottom:8px;list-style:none"></li><li class="skel" style="height:64px;margin-bottom:8px;list-style:none"></li></ol>
-    <button class="btn ghost more" id="more" hidden>顯示更多</button>
-    <p style="margin-top:12px"><button class="btn ghost" id="csv">下載全部資料（CSV）</button></p>
+    <button class="btn ghost more" id="more" hidden data-en="Show more">顯示更多</button>
+    <p style="margin-top:12px"><button class="btn ghost" id="csv" data-en="Download all data (CSV)">下載全部資料（CSV）</button></p>
   </section>
   <section id="countyView" hidden>
-    <p class="note" style="margin:12px 0">各縣市所有鄉鎮加總，綠覆率為平均變化。點欄位名稱排序。</p>
+    <p class="note" style="margin:12px 0" data-en="Totals of all townships in each county; green cover is the average change. Tap a column to sort.">各縣市所有鄉鎮加總，綠覆率為平均變化。點欄位名稱排序。</p>
     <div class="wrap"><table id="ctab"></table></div>
   </section>
-  <p class="note" style="margin-top:20px">數字來自 Sentinel-2 影像的自動分類，以每個鄉鎮中心 5 公里範圍計算，是初步估計，不是官方統計。</p>
+  <p class="note" style="margin-top:20px" data-en="Figures come from automatic classification of Sentinel-2 imagery over a 5 km box at each township centre. They are estimates, not official statistics.">數字來自 Sentinel-2 影像的自動分類，以每個鄉鎮中心 5 公里範圍計算，是初步估計，不是官方統計。</p>
 </main>
-<script src="nav.js?v=10"></script>
-<script src="edlib.js?v=4"></script>
+<script src="nav.js?v=11"></script>
+<script src="edlib.js?v=5"></script>
 <script>
 (async () => {
-  const { METRICS, esc, load, value, fmt, townLink } = ED;
+  const { METRICS, esc, load, value, fmt, townLink, county, short } = ED;
   const $ = (id) => document.getElementById(id);
   const { towns } = await load();
   $('yrs').textContent = `${ED.YA} → ${ED.YB}`;
+  if (EN) $('rankSub').textContent = `${ED.YA} → ${ED.YB}: every township ranked by the change satellites detected. Tap one for its full report.`;
   const p = new URLSearchParams(location.search);
   $('metric').innerHTML = METRICS.map((m) => `<option value="${m.id}">${m.zh}</option>`).join('');
   const counties = [...new Set(towns.map((x) => x.k))];
-  $('county').innerHTML += counties.map((k) => `<option>${esc(k)}</option>`).join('');
+  $('county').innerHTML += counties.map((k) => `<option value="${esc(k)}">${esc(county(k))}</option>`).join('');
   if (p.get('m') && METRICS.some((m) => m.id === p.get('m'))) $('metric').value = p.get('m');
   if (p.get('k') && counties.includes(p.get('k'))) $('county').value = p.get('k');
   let order = 'desc', shown = 50;
@@ -89,14 +93,14 @@
     let list = towns.filter((x) => !k || x.k === k).map((x) => ({ x, v: value(x, m) }));
     list.sort((a, b) => (order === 'desc' ? b.v - a.v : a.v - b.v));
     list.forEach((r, i) => { r.rank = i + 1; });
-    if (q) list = list.filter((r) => (r.x.k + r.x.n).includes(q));
+    if (q) list = list.filter((r) => (r.x.k + r.x.n).includes(q) || (r.x.en || '').toLowerCase().includes(q.toLowerCase()));
     const max = Math.max(...list.map((r) => Math.abs(r.v)), 0.0001);
     $('list').innerHTML = list.slice(0, shown).map((r) => `<li class="it"><a href="${townLink(r.x)}">
       <span class="rk">${r.rank}</span>
       <img class="th" src="cache/towns/${r.x.c}/thumb.jpg" alt="" width="48" height="48" loading="lazy">
-      <span class="nm"><b>${esc(r.x.n)}</b> <span class="note">${esc(r.x.k)}</span>
+      <span class="nm"><b>${esc(short(r.x))}</b> <span class="note">${esc(county(r.x.k))}</span>
         <div class="bar"><i style="width:${(Math.abs(r.v) / max * 100).toFixed(1)}%;background:${m.id === 'green' && r.v < 0 ? '#ca8a04' : m.color}"></i></div></span>
-      <span class="v">${fmt(r.v, m)}</span></a></li>`).join('') || '<p class="note">沒有符合的鄉鎮。</p>';
+      <span class="v">${fmt(r.v, m)}</span></a></li>`).join('') || `<p class="note">${T('沒有符合的鄉鎮。', 'No matching township.')}</p>`;
     $('more').hidden = list.length <= shown;
     const u = new URLSearchParams(); u.set('m', m.id); if (k) u.set('k', k);
     history.replaceState(null, '', `?${u}`);
@@ -111,8 +115,8 @@
       return r;
     }).sort((a, b) => b[csort] - a[csort]);
     const cols = METRICS.filter((m) => m.id !== 'watergain');
-    $('ctab').innerHTML = `<thead><tr><th>縣市</th>${cols.map((m) => `<th><button data-s="${m.id}" aria-pressed="${csort === m.id}">${m.short}</button></th>`).join('')}</tr></thead>
-      <tbody>${rows.map((r) => `<tr><td><a href="#" data-k="${esc(r.k)}">${esc(r.k)}</a></td>${cols.map((m) => `<td>${m.id === 'green' ? `${r.green > 0 ? '+' : ''}${r.green.toFixed(1)}` : Math.round(r[m.id]).toLocaleString()}</td>`).join('')}</tr>`).join('')}</tbody>`;
+    $('ctab').innerHTML = `<thead><tr><th>${T('縣市', 'County')}</th>${cols.map((m) => `<th><button data-s="${m.id}" aria-pressed="${csort === m.id}">${m.short}</button></th>`).join('')}</tr></thead>
+      <tbody>${rows.map((r) => `<tr><td><a href="#" data-k="${esc(r.k)}">${esc(county(r.k))}</a></td>${cols.map((m) => `<td>${m.id === 'green' ? `${r.green > 0 ? '+' : ''}${r.green.toFixed(1)}` : Math.round(r[m.id]).toLocaleString()}</td>`).join('')}</tr>`).join('')}</tbody>`;
     $('ctab').querySelectorAll('th button').forEach((b) => { b.onclick = () => { csort = b.dataset.s; drawCounty(); }; });
     $('ctab').querySelectorAll('a[data-k]').forEach((a) => { a.onclick = (e) => { e.preventDefault(); $('county').value = a.dataset.k; setView('town'); draw(); }; });
   }
@@ -136,7 +140,7 @@
   };
   $('more').onclick = () => { shown += 100; draw(); };
   draw();
-})().catch(() => { document.getElementById('list').innerHTML = '<p class="note">資料讀取失敗，請重新整理。</p>'; });
+})().catch(() => { document.getElementById('list').innerHTML = `<p class="note">${T('資料讀取失敗，請重新整理。', 'Could not load the data. Please refresh.')}</p>`; });
 </script>
 </body>
 </html>

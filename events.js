@@ -7,8 +7,9 @@
     (e.counties.includes(k) || e.towns.includes(k + n)) && (!from || e.date >= from) && (!to || e.date <= to));
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   // A short line such as "可能相關：2026-10 薔琵颱風強風農損（中央社）".
-  const line = (list) => (list.length ? `<span class="ev">可能相關：${list.map((e) =>
-    `<a href="${esc(e.url)}" rel="noopener" title="${esc(e.detail)}">${esc(e.date.slice(0, 7))} ${esc(e.title)}</a>`).join('、')}</span>` : '');
+  const EN = !!window.EN;
+  const line = (list) => (list.length ? `<span class="ev">${EN ? 'Possibly related: ' : '可能相關：'}${list.map((e) =>
+    `<a href="${esc(e.url)}" rel="noopener" title="${esc(EN && e.detail_en || e.detail)}">${esc(e.date.slice(0, 7))} ${esc(EN && e.title_en || e.title)}</a>`).join(EN ? '; ' : '、')}</span>` : '');
   const css = document.createElement('style');
   css.textContent = '.ev { display: block; margin-top: 3px; font-size: 12.5px; color: var(--warn-ink, #fcd34d); } .ev a { color: inherit; }';
   document.head.appendChild(css);

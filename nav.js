@@ -17,13 +17,13 @@
   };
   const svg = (k) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k]}</svg>`;
   const links = [
-    ['find.html', '查我家', '輸入地址或用定位'],
-    ['town.html', '鄉鎮報告', '排名、前後對照、比較'],
-    ['rank.html', '全台排行', '鄉鎮與縣市比一比'],
-    ['weekly.html', '本週變化', '最近 120 天變最多'],
-    ['hazard.html', '土石流', '家附近潛勢溪流、坡地變動'],
-    ['alerts.html', '災害初篩', '花蓮、南投疑似變化'],
-    ['verify.html', '驗證案例', '抓得到真的崩塌嗎'],
+    ['find.html', '查我家', '輸入地址或用定位', 'Type an address or use your location'],
+    ['town.html', '鄉鎮報告', '排名、前後對照、比較', 'Rankings, before and after, compare'],
+    ['rank.html', '全台排行', '鄉鎮與縣市比一比', 'Townships and counties side by side'],
+    ['weekly.html', '本週變化', '最近 120 天變最多', 'Most change in the last 120 days'],
+    ['hazard.html', '土石流', '家附近潛勢溪流、坡地變動', 'Debris-flow streams near you, slope change'],
+    ['alerts.html', '災害初篩', '花蓮、南投疑似變化', 'Possible change in Hualien and Nantou'],
+    ['verify.html', '驗證案例', '抓得到真的崩塌嗎', 'Does it catch real landslides?'],
   ];
   const tabs = [['index.html', '地圖', 'map'], ['find.html', '查我家', 'home'], ['rank.html', '排行', 'rank'], ['hazard.html', '土石流', 'hazard']];
   const inTabs = tabs.some((t) => t[0] === here || (t[0] === 'index.html' && here === 'hk.html'));
@@ -81,7 +81,7 @@
   if (!tabsOnly) {
   const nav = document.createElement('nav');
   nav.className = 'ed-nav';
-  nav.setAttribute('aria-label', '主要頁面');
+  nav.setAttribute('aria-label', en ? 'Main pages' : '主要頁面');
   nav.innerHTML = `<div class="ed-nav-in"><a class="brand" href="index.html">Earth Diff</a>${links.map(([h, l]) =>
     `<a class="pg" href="${h}"${h === here ? ' aria-current="page"' : ''}>${L(l)}</a>`).join('')}${cur ? `<span class="here">${L(cur[1])}</span>` : ''}</div>`;
   document.body.prepend(nav);
@@ -91,14 +91,14 @@
 
   const bar = document.createElement('nav');
   bar.className = 'ed-tabs';
-  bar.setAttribute('aria-label', '快速切換');
+  bar.setAttribute('aria-label', en ? 'Quick switch' : '快速切換');
   bar.innerHTML = tabs.map(([h, l, k]) => `<a href="${h}"${h === here || (h === 'index.html' && here === 'hk.html') ? ' aria-current="page"' : ''}>${svg(k)}${L(l)}</a>`).join('')
     + `<button type="button" aria-expanded="false" aria-controls="edSheet"${!inTabs ? ' aria-current="page"' : ''}>${svg('more')}${L('更多')}</button>`;
   const scrim = document.createElement('div'); scrim.className = 'ed-scrim';
   const sheet = document.createElement('div'); sheet.className = 'ed-sheet'; sheet.id = 'edSheet';
-  sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-label', '所有功能');
-  sheet.innerHTML = links.map(([h, l, d]) => `<a href="${h}"${h === here ? ' aria-current="page"' : ''}><b>${L(l)}</b><span>${d}</span></a>`).join('')
-    + `<a href="index.html"><b>${L('回到地圖')}</b><span>自己選地點、任兩個時間比對</span></a>`;
+  sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-label', en ? 'All pages' : '所有功能');
+  sheet.innerHTML = links.map(([h, l, d, de]) => `<a href="${h}"${h === here ? ' aria-current="page"' : ''}><b>${L(l)}</b><span>${en ? de : d}</span></a>`).join('')
+    + `<a href="index.html"><b>${L('回到地圖')}</b><span>${en ? 'Pick any place and compare any two dates' : '自己選地點、任兩個時間比對'}</span></a>`;
   document.body.append(bar, scrim, sheet);
   const btn = bar.querySelector('button');
   const setOpen = (on) => {
@@ -120,7 +120,7 @@
   let hideNote = false;
   try { hideNote = sessionStorage.getItem('ed-en-note') === '1'; } catch (e) { /* storage blocked */ }
   const main = document.querySelector('main');
-  if (en && !tabsOnly && main && !hideNote) {
+  if (en && !tabsOnly && main && !hideNote && !document.querySelector('meta[name="en-ready"]')) {
     const note = document.createElement('div');
     note.className = 'card'; note.lang = 'en';
     note.style.cssText = 'margin:0 0 16px;font-size:14px;display:flex;gap:10px;align-items:flex-start';

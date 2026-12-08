@@ -2,6 +2,9 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
+<meta name="en-title" content="Validation: does it catch real landslides? · Earth Diff">
+<meta name="en-ready" content="1">
+<script src="lang.js?v=1"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>驗證案例：衛星偵測抓得到真的崩塌嗎？ · Earth Diff</title>
 <meta name="description" content="衛星偵測抓得到真的崩塌嗎？用已知案例和對照點檢查。">
@@ -42,30 +45,30 @@
 </head>
 <body>
 <main>
-  <h1>驗證案例</h1>
-  <p class="sub">拿已經確認發生過的崩塌，檢查 Earth Diff 的衛星初篩能不能抓到；再找沒有變化的地方當對照，確認它不會亂報。</p>
+  <h1 data-en="Validation">驗證案例</h1>
+  <p class="sub" data-en="Known, confirmed landslides are used to check whether Earth Diff’s satellite screening catches them; places with no change serve as controls to check it does not raise false alarms.">拿已經確認發生過的崩塌，檢查 Earth Diff 的衛星初篩能不能抓到；再找沒有變化的地方當對照，確認它不會亂報。</p>
   <div class="score" id="score"></div>
   <p class="note" id="ruleNote" style="margin-top:10px"></p>
   <div id="cases"></div>
 
-  <h2>怎麼驗證</h2>
+  <h2 data-en="How it is checked">怎麼驗證</h2>
   <div class="card">
     <ol class="steps">
-      <li>找一個有官方或學術紀錄的崩塌地點，取得公開座標。</li>
-      <li>以這個點為中心取 5 公里範圍，比對事件前、後各一段時間的 Sentinel-2 無雲影像。</li>
-      <li>算淨變化：新裸露地加植被減少，再扣掉植被增加，看有沒有超過警示門檻（目前 <b id="thr">8</b> 公頃）。</li>
-      <li>同一段時間另找一個沒有事件的地方當對照，數字應該很低。</li>
-      <li>前後兩段盡量選同一個季節（例如都選 7 到 11 月，相隔一年），避免把季節性的變綠、變黃當成變化。</li>
+      <li data-en="Find a landslide with an official or academic record and published coordinates.">找一個有官方或學術紀錄的崩塌地點，取得公開座標。</li>
+      <li data-en="Take a 5 km box around it and compare clear Sentinel-2 images from before and after the event.">以這個點為中心取 5 公里範圍，比對事件前、後各一段時間的 Sentinel-2 無雲影像。</li>
+      <li data-en="Work out net change (new bare ground plus vegetation loss, minus vegetation gain) and see whether it passes the alert threshold (now 8 ha).">算淨變化：新裸露地加植被減少，再扣掉植被增加，看有沒有超過警示門檻（目前 <b id="thr">8</b> 公頃）。</li>
+      <li data-en="Over the same period, pick a place with no event as a control; its figure should be low.">同一段時間另找一個沒有事件的地方當對照，數字應該很低。</li>
+      <li data-en="Use the same season for both periods where possible (e.g. July to November, a year apart), so seasonal greening or browning is not mistaken for change.">前後兩段盡量選同一個季節（例如都選 7 到 11 月，相隔一年），避免把季節性的變綠、變黃當成變化。</li>
     </ol>
-    <p class="note">每個案例都可以按「看前後影像」，在地圖上用同樣的日期重新計算，自己檢查結果。</p>
+    <p class="note" data-en="Each case has a “Before and after” button that recomputes it on the map with the same dates, so you can check the result yourself.">每個案例都可以按「看前後影像」，在地圖上用同樣的日期重新計算，自己檢查結果。</p>
   </div>
 
-  <h2>目前的限制</h2>
+  <h2 data-en="Limits">目前的限制</h2>
   <div class="card">
-    <p class="note" style="margin:0">案例還很少，不能代表整體準確度。雲多的山區、季節性的農地變化都可能造成誤判。結果只供初篩，請以現場查證及主管機關公告為準。知道其他有座標紀錄的崩塌案例，歡迎提供。</p>
+    <p class="note" style="margin:0" data-en="There are still few cases, so this does not establish overall accuracy. Cloudy mountains and seasonal farmland can both cause errors. Results are for screening only; rely on field checks and official announcements. If you know other landslides with recorded coordinates, please share them.">案例還很少，不能代表整體準確度。雲多的山區、季節性的農地變化都可能造成誤判。結果只供初篩，請以現場查證及主管機關公告為準。知道其他有座標紀錄的崩塌案例，歡迎提供。</p>
   </div>
 </main>
-<script src="nav.js?v=10"></script>
+<script src="nav.js?v=11"></script>
 <script>
 (async () => {
   const $ = (id) => document.getElementById(id);
@@ -78,39 +81,40 @@
   const oldFlag = (c) => c.haBare + c.haLoss >= thr;
   const pass = (c) => (c.expected === 'change') === flagged(c);
   const ev = d.cases.filter((c) => c.expected === 'change'), ctl = d.cases.filter((c) => c.expected !== 'change');
-  $('score').innerHTML = `<div>已知崩塌<b>${ev.filter(pass).length} / ${ev.length}</b>有抓到</div>
-    <div>對照點<b>${ctl.filter(pass).length} / ${ctl.length}</b>沒有誤報</div>
-    <div>門檻<b>${thr}</b>公頃</div>`;
+  $('score').innerHTML = `<div>${T('已知崩塌', 'Known events')}<b>${ev.filter(pass).length} / ${ev.length}</b>${T('有抓到', 'caught')}</div>
+    <div>${T('對照點', 'Controls')}<b>${ctl.filter(pass).length} / ${ctl.length}</b>${T('沒有誤報', 'no false alarm')}</div>
+    <div>${T('門檻', 'Threshold')}<b>${thr}</b>${T('公頃', 'ha')}</div>`;
   const oldWrong = d.cases.filter((c) => (c.expected === 'change') !== oldFlag(c)).length;
-  $('ruleNote').innerHTML = `判斷規則：<b>新裸露地 + 植被減少 − 植被增加 ≥ ${thr} 公頃</b>。季節性農地會同時出現植被減少和增加，扣掉後就不會被誤報。舊規則（不扣植被增加）在這 ${d.cases.length} 個案例裡錯了 ${oldWrong} 個。`;
+  $('ruleNote').innerHTML = T(`判斷規則：<b>新裸露地 + 植被減少 − 植被增加 ≥ ${thr} 公頃</b>。季節性農地會同時出現植被減少和增加，扣掉後就不會被誤報。舊規則（不扣植被增加）在這 ${d.cases.length} 個案例裡錯了 ${oldWrong} 個。`,
+    `Rule: <b>new bare ground + vegetation loss − vegetation gain ≥ ${thr} ha</b>. Seasonal farmland shows both loss and gain, so subtracting gain stops it being flagged. The old rule (without subtracting gain) got ${oldWrong} of these ${d.cases.length} cases wrong.`);
   const max = Math.min(120, Math.max(thr * 1.5, ...d.cases.map((c) => Math.max(c.haBare + c.haLoss, c.haGain || 0))));
   const pct = (v) => `${Math.min(100, v / max * 100).toFixed(1)}%`;
   const mapLink = (c) => `index.html#${c.lat.toFixed(4)},${c.lon.toFixed(4)},5,range,${c.before[0]},${c.before[1]},${c.after[0]},${c.after[1]}`;
   $('cases').innerHTML = d.cases.map((c) => {
     const tot = net(c), ok = pass(c);
     return `<div class="card case">
-      <h3>${esc(c.name)}</h3>
-      <p class="where">${esc(c.place)}・${esc(c.event)}</p>
+      <h3>${esc(EN && c.name_en || c.name)}</h3>
+      <p class="where">${esc(EN && c.place_en || c.place)}・${esc(EN && c.event_en || c.event)}</p>
       <div class="chart">
-        <div class="lane"><span>新裸露地</span><div class="track"><div class="fill" style="width:${pct(c.haBare)};background:#dc2626"></div></div><span class="v">${c.haBare} 公頃</span></div>
-        <div class="lane"><span>植被減少</span><div class="track"><div class="fill" style="width:${pct(c.haLoss)};background:#ca8a04"></div></div><span class="v">${c.haLoss} 公頃</span></div>
-        <div class="lane"><span>植被增加</span><div class="track"><div class="fill" style="width:${pct(c.haGain || 0)};background:#16a34a"></div></div><span class="v">−${c.haGain ?? 0} 公頃</span></div>
-        <div class="lane"><b>淨變化</b><div class="track"><div class="fill" style="width:${pct(Math.max(0, tot))};background:var(--ink);opacity:.7"></div><div class="thr" style="left:${pct(thr)};background:#dc2626"></div></div><span class="v">${tot.toFixed(1)} 公頃</span></div>
-        <div class="legend">紅線是 ${thr} 公頃警示門檻，淨變化超過就會標示。長條超過 120 公頃不再加長。</div>
+        <div class="lane"><span>${T('新裸露地', 'New bare')}</span><div class="track"><div class="fill" style="width:${pct(c.haBare)};background:#dc2626"></div></div><span class="v">${c.haBare} ${T('公頃', 'ha')}</span></div>
+        <div class="lane"><span>${T('植被減少', 'Veg. loss')}</span><div class="track"><div class="fill" style="width:${pct(c.haLoss)};background:#ca8a04"></div></div><span class="v">${c.haLoss} ${T('公頃', 'ha')}</span></div>
+        <div class="lane"><span>${T('植被增加', 'Veg. gain')}</span><div class="track"><div class="fill" style="width:${pct(c.haGain || 0)};background:#16a34a"></div></div><span class="v">−${c.haGain ?? 0} ${T('公頃', 'ha')}</span></div>
+        <div class="lane"><b>${T('淨變化', 'Net')}</b><div class="track"><div class="fill" style="width:${pct(Math.max(0, tot))};background:var(--ink);opacity:.7"></div><div class="thr" style="left:${pct(thr)};background:#dc2626"></div></div><span class="v">${tot.toFixed(1)} ${T('公頃', 'ha')}</span></div>
+        <div class="legend">${T(`紅線是 ${thr} 公頃警示門檻，淨變化超過就會標示。長條超過 120 公頃不再加長。`, `The red line is the ${thr} ha alert threshold; net change above it is flagged. Bars stop growing at 120 ha.`)}</div>
       </div>
       <dl>
-        <dt>事件前</dt><dd>${c.before.join(' 到 ')}</dd>
-        <dt>事件後</dt><dd>${c.after.join(' 到 ')}</dd>
-        <dt>預期</dt><dd>${c.expected === 'change' ? '應該標示' : '不該標示'}</dd>
-        <dt>系統結果</dt><dd>淨變化 ${tot.toFixed(1)} 公頃，${flagged(c) ? '有標示' : '沒有標示'}・<span class="verdict ${ok ? 'pass' : 'fail'}">${ok ? '符合' : '不符合'}</span></dd>
-        <dt>依據</dt><dd>${c.sourceUrl ? `<a href="${esc(c.sourceUrl)}" rel="noopener">${esc(c.source)}</a>` : esc(c.source)}</dd>
-        <dt>座標</dt><dd>${c.lat}, ${c.lon}（${esc(c.coordSource)}）</dd>
+        <dt>${T('事件前', 'Before')}</dt><dd>${c.before.join(T(' 到 ', ' to '))}</dd>
+        <dt>${T('事件後', 'After')}</dt><dd>${c.after.join(T(' 到 ', ' to '))}</dd>
+        <dt>${T('預期', 'Expected')}</dt><dd>${c.expected === 'change' ? T('應該標示', 'Flag') : T('不該標示', 'No flag')}</dd>
+        <dt>${T('系統結果', 'Result')}</dt><dd>${T(`淨變化 ${tot.toFixed(1)} 公頃，`, `Net ${tot.toFixed(1)} ha, `)}${flagged(c) ? T('有標示', 'flagged') : T('沒有標示', 'not flagged')}・<span class="verdict ${ok ? 'pass' : 'fail'}">${ok ? T('符合', 'Correct') : T('不符合', 'Wrong')}</span></dd>
+        <dt>${T('依據', 'Source')}</dt><dd>${c.sourceUrl ? `<a href="${esc(c.sourceUrl)}" rel="noopener">${esc(EN && c.source_en || c.source)}</a>` : esc(EN && c.source_en || c.source)}</dd>
+        <dt>${T('座標', 'Coordinates')}</dt><dd>${c.lat}, ${c.lon}（${esc(EN && c.coordSource_en || c.coordSource)}）</dd>
       </dl>
-      ${c.note ? `<p class="note" style="margin:0 0 10px">${esc(c.note)}</p>` : ''}
-      <a class="btn ghost" href="${mapLink(c)}">看前後影像</a>
+      ${c.note ? `<p class="note" style="margin:0 0 10px">${esc(EN && c.note_en || c.note)}</p>` : ''}
+      <a class="btn ghost" href="${mapLink(c)}">${T('看前後影像', 'Before and after')}</a>
     </div>`;
   }).join('');
-})().catch(() => { document.getElementById('cases').innerHTML = '<p class="note">資料讀取失敗，請重新整理。</p>'; });
+})().catch(() => { document.getElementById('cases').innerHTML = `<p class="note">${T('資料讀取失敗，請重新整理。', 'Could not load the data. Please refresh.')}</p>`; });
 </script>
 </body>
 </html>

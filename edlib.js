@@ -1,13 +1,23 @@
 // Shared data helpers for the sub-pages. Exposes window.ED.
 (function () {
+  const T = window.T || ((zh) => zh), EN = !!window.EN;
   const METRICS = [
-    { id: 'built', i: 0, zh: '新開發／裸露地', short: '新開發', color: '#dc2626', desc: '從植被變成建地或裸露地' },
-    { id: 'vegloss', i: 1, zh: '植被減少', short: '植被減少', color: '#ca8a04', desc: '植被明顯變少' },
-    { id: 'veggain', i: 2, zh: '植被增加', short: '植被增加', color: '#16a34a', desc: '重新長出植被' },
-    { id: 'watergain', i: 3, zh: '新增水體', short: '新增水體', color: '#2563eb', desc: '多出水面' },
-    { id: 'waterloss', i: 4, zh: '水體消失（含光電板）', short: '水體消失', color: '#c026d3', desc: '水面消失，可能是填土或水面光電' },
-    { id: 'green', zh: '綠覆率變化', short: '綠覆率', color: '#0f766e', desc: '綠覆率的百分點變化' },
+    { id: 'built', i: 0, zh: T('新開發／裸露地', 'New development / bare ground'), short: T('新開發', 'New development'), color: '#dc2626', desc: T('從植被變成建地或裸露地', 'Vegetation turned into buildings or bare ground') },
+    { id: 'vegloss', i: 1, zh: T('植被減少', 'Vegetation loss'), short: T('植被減少', 'Veg. loss'), color: '#ca8a04', desc: T('植被明顯變少', 'Clearly less vegetation') },
+    { id: 'veggain', i: 2, zh: T('植被增加', 'Vegetation gain'), short: T('植被增加', 'Veg. gain'), color: '#16a34a', desc: T('重新長出植被', 'Vegetation grew back') },
+    { id: 'watergain', i: 3, zh: T('新增水體', 'New water'), short: T('新增水體', 'New water'), color: '#2563eb', desc: T('多出水面', 'More open water') },
+    { id: 'waterloss', i: 4, zh: T('水體消失（含光電板）', 'Water lost (incl. solar panels)'), short: T('水體消失', 'Water lost'), color: '#c026d3', desc: T('水面消失，可能是填土或水面光電', 'Water surface gone: filled in, or floating solar') },
+    { id: 'green', zh: T('綠覆率變化', 'Green cover change'), short: T('綠覆率', 'Green cover'), color: '#0f766e', desc: T('綠覆率的百分點變化', 'Change in green cover, percentage points') },
   ];
+  const COUNTY_EN = { '臺北市': 'Taipei City', '新北市': 'New Taipei City', '桃園市': 'Taoyuan City', '臺中市': 'Taichung City', '臺南市': 'Tainan City',
+    '高雄市': 'Kaohsiung City', '基隆市': 'Keelung City', '新竹市': 'Hsinchu City', '新竹縣': 'Hsinchu County', '苗栗縣': 'Miaoli County',
+    '彰化縣': 'Changhua County', '南投縣': 'Nantou County', '雲林縣': 'Yunlin County', '嘉義市': 'Chiayi City', '嘉義縣': 'Chiayi County',
+    '屏東縣': 'Pingtung County', '宜蘭縣': 'Yilan County', '花蓮縣': 'Hualien County', '臺東縣': 'Taitung County', '澎湖縣': 'Penghu County',
+    '金門縣': 'Kinmen County', '連江縣': 'Lienchiang County' };
+  const county = (k) => (EN ? COUNTY_EN[k] || k : k);
+  // "宜蘭縣冬山鄉" or "Dongshan Township, Yilan County"
+  const label = (tw) => (EN ? `${tw.en || tw.n}, ${COUNTY_EN[tw.k] || tw.k}` : tw.k + tw.n);
+  const short = (tw) => (EN ? tw.en || tw.n : tw.n);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const km = (a, b, c, d) => {
     const R = 6371, r = Math.PI / 180, dLat = (c - a) * r, dLon = (d - b) * r;
@@ -30,8 +40,8 @@
   }
   const value = (tw, m) => (m.id === 'green' ? (tw.s.g[1] - tw.s.g[0]) * 100 : tw.s.h[m.i]);
   const fmt = (v, m) => (v == null ? '–'
-    : m.id === 'green' ? `${v > 0 ? '+' : ''}${v.toFixed(1)} 個百分點`
-    : `${v >= 100 ? Math.round(v).toLocaleString() : (+v).toFixed(1)} 公頃`);
+    : m.id === 'green' ? `${v > 0 ? '+' : ''}${v.toFixed(1)}${T(' 個百分點', ' pts')}`
+    : `${v >= 100 ? Math.round(v).toLocaleString() : (+v).toFixed(1)}${T(' 公頃', ' ha')}`);
   const mapLink = (tw) => `index.html#${[(+tw.lat).toFixed(4), (+tw.lon).toFixed(4), 5, 'year', ED.YA, ED.YB].join(',')}`;
   const townLink = (tw, vs) => `town.html?c=${tw.c}${vs ? `&vs=${vs.c}` : ''}`;
   const KEY = 'earth-diff-watch';
@@ -77,7 +87,7 @@
     const norm = (s) => s.replace(/台/g, '臺');
     const hl = (s, q) => { const i = norm(s).indexOf(norm(q)); return i < 0 ? esc(s) : esc(s.slice(0, i)) + `<mark>${esc(s.slice(i, i + q.length))}</mark>` + esc(s.slice(i + q.length)); };
     const close = () => { ul.hidden = true; act = -1; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); };
-    const pick = (t) => { input.value = t.k + t.n; close(); onPick(t); };
+    const pick = (t) => { input.value = label(t); close(); onPick(t); };
     const render = () => {
       const q = input.value.trim();
       if (!q) { close(); return; }
@@ -85,8 +95,8 @@
       items = towns.filter((t) => norm(t.k + t.n).includes(nq) || (t.en || '').toLowerCase().includes(q.toLowerCase()))
         .sort((a, b) => (norm(a.n).startsWith(nq) ? 0 : 1) - (norm(b.n).startsWith(nq) ? 0 : 1)).slice(0, 8);
       ul.innerHTML = items.length ? items.map((t, i) => `<li role="option" id="${ul.id}-${i}" data-i="${i}" aria-selected="${i === act}">
-          <img src="cache/towns/${t.c}/thumb.jpg" alt="" loading="lazy"><span>${hl(t.n, q)}</span><small>${hl(t.k, q)}</small></li>`).join('')
-        : '<li aria-disabled="true" style="cursor:default;color:var(--ink-2)">找不到這個鄉鎮</li>';
+          <img src="cache/towns/${t.c}/thumb.jpg" alt="" loading="lazy"><span>${EN ? esc(t.en || t.n) : hl(t.n, q)}</span><small>${EN ? esc(COUNTY_EN[t.k] || t.k) : hl(t.k, q)}</small></li>`).join('')
+        : `<li aria-disabled="true" style="cursor:default;color:var(--ink-2)">${T('找不到這個鄉鎮', 'No matching township')}</li>`;
       ul.hidden = false; input.setAttribute('aria-expanded', 'true');
       if (act >= 0) input.setAttribute('aria-activedescendant', `${ul.id}-${act}`);
     };
@@ -113,33 +123,33 @@
     const c = cv.getContext('2d'), F = 'system-ui, "Noto Sans TC", sans-serif', h = tw.s.h, g = tw.s.g;
     const num = (v) => (v >= 100 ? Math.round(v).toLocaleString() : String(+(+v).toFixed(1)));
     c.fillStyle = '#0c1923'; c.fillRect(0, 0, 1080, 1350);
-    c.fillStyle = '#e3ecf0'; c.font = `bold 78px ${F}`; c.fillText(`${tw.k}${tw.n}`, 60, 130);
-    c.fillStyle = '#8ea6b4'; c.font = `40px ${F}`; c.fillText(`${ED.YA} → ${ED.YB}，衛星看到的地表變化`, 60, 196);
+    c.fillStyle = '#e3ecf0'; c.font = `bold 78px ${F}`; c.fillText(label(tw), 60, 130);
+    c.fillStyle = '#8ea6b4'; c.font = `40px ${F}`; c.fillText(T(`${ED.YA} → ${ED.YB}，衛星看到的地表變化`, `${ED.YA} → ${ED.YB}: land change seen from space`), 60, 196);
     const S = 468, y = 250;
     [[A, 60, String(ED.YA)], [B, 552, String(ED.YB)]].forEach(([im, x, lab]) => {
       c.save(); c.beginPath(); c.roundRect(x, y, S, S, 24); c.clip(); c.drawImage(im, x, y, S, S); c.restore();
       c.fillStyle = 'rgba(12,25,35,.78)'; c.beginPath(); c.roundRect(x + 18, y + 18, 120, 54, 27); c.fill();
       c.fillStyle = '#fff'; c.font = `bold 34px ${F}`; c.fillText(lab, x + 38, y + 57);
     });
-    [['新開發', h[0], '#ef4444'], ['植被減少', h[1], '#eab308'], ['植被增加', h[2], '#22c55e']].forEach(([label, v, col], i) => {
+    [[T('新開發', 'New dev.'), h[0], '#ef4444'], [T('植被減少', 'Veg. loss'), h[1], '#eab308'], [T('植被增加', 'Veg. gain'), h[2], '#22c55e']].forEach(([label, v, col], i) => {
       const x = 60 + i * 330, yy = 800;
       c.fillStyle = col; c.fillRect(x, yy, 10, 150);
       c.fillStyle = '#8ea6b4'; c.font = `38px ${F}`; c.fillText(label, x + 30, yy + 48);
       c.fillStyle = '#e3ecf0'; c.font = `bold 76px ${F}`; c.fillText(num(v), x + 30, yy + 128);
-      c.fillStyle = '#8ea6b4'; c.font = `32px ${F}`; c.fillText('公頃', x + 30, yy + 172);
+      c.fillStyle = '#8ea6b4'; c.font = `32px ${F}`; c.fillText(T('公頃', 'hectares'), x + 30, yy + 172);
     });
     const g0 = g[0] * 100, g1 = g[1] * 100;
-    c.fillStyle = '#8ea6b4'; c.font = `36px ${F}`; c.fillText('綠覆率', 60, 1062);
+    c.fillStyle = '#8ea6b4'; c.font = `36px ${F}`; c.fillText(T('綠覆率', 'Green'), 60, 1062);
     c.fillStyle = '#203646'; c.beginPath(); c.roundRect(200, 1038, 460, 26, 13); c.fill();
     c.fillStyle = '#16a34a'; c.beginPath(); c.roundRect(200, 1038, Math.max(26, 460 * Math.min(1, g1 / 100)), 26, 13); c.fill();
     c.fillStyle = '#e3ecf0'; c.font = `bold 40px ${F}`; c.fillText(`${g0.toFixed(1)}% → ${g1.toFixed(1)}%`, 690, 1064);
-    c.fillStyle = '#8ea6b4'; c.font = `32px ${F}`; c.fillText('Sentinel-2 衛星影像・自動分類初估，請以實地查證為準', 60, 1210);
+    c.fillStyle = '#8ea6b4'; c.font = `32px ${F}`; c.fillText(T('Sentinel-2 衛星影像・自動分類初估，請以實地查證為準', 'Sentinel-2 imagery · automatic estimate, check on the ground'), 60, 1210);
     c.fillStyle = '#7cc4ff'; c.font = `bold 36px ${F}`; c.fillText('Earth Diff  black-tea666888.github.io/earth-diff', 60, 1270);
     const blob = await new Promise((r) => cv.toBlob(r, 'image/png'));
     const file = new File([blob], `earth-diff-${tw.n}.png`, { type: 'image/png' });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: `${tw.k}${tw.n} 地表變化` }); return true; } catch (e) { /* cancelled: download instead */ } }
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: T(`${tw.k}${tw.n} 地表變化`, `${label(tw)}: land change`) }); return true; } catch (e) { /* cancelled: download instead */ } }
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     return true;
   }
-  window.ED = { YA: 2018, YB: 2025, METRICS, esc, km, load, value, fmt, mapLink, townLink, watched, isWatched, toggleWatch, share, combo, photoCard };
+  window.ED = { YA: 2018, YB: 2025, T, EN, county, label, short, METRICS, esc, km, load, value, fmt, mapLink, townLink, watched, isWatched, toggleWatch, share, combo, photoCard };
 })();

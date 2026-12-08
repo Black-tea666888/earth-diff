@@ -2,6 +2,9 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
+<meta name="en-title" content="What changed near me? · Earth Diff">
+<meta name="en-ready" content="1">
+<script src="lang.js?v=1"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>查我家附近的地表變化 · Earth Diff</title>
 <meta name="description" content="輸入地址或用定位，看你住的鄉鎮這幾年的衛星地表變化。">
@@ -44,17 +47,18 @@
 </head>
 <body>
 <main>
-  <h1>我家附近這十年變了什麼？</h1>
-  <p class="sub">輸入地址，看這個鄉鎮這幾年的衛星地表變化。</p>
+  <h1 data-en="What changed near me?">我家附近這十年變了什麼？</h1>
+  <p class="sub" data-en="Type an address in Taiwan to see how the land around it changed, as seen from space.">輸入地址，看這個鄉鎮這幾年的衛星地表變化。</p>
   <form id="f">
-    <input id="addr" placeholder="例如：花蓮縣秀林鄉…" autocomplete="street-address" required>
-    <button id="go">查詢</button>
+    <input id="addr" placeholder="例如：花蓮縣秀林鄉…" data-en-placeholder="e.g. Xiulin, Hualien" autocomplete="street-address" required>
+    <button id="go" data-en="Search">查詢</button>
   </form>
-  <button type="button" class="ghost" id="gps" style="margin-top:8px;width:100%">用我現在的位置</button>
+  <button type="button" class="ghost" id="gps" style="margin-top:8px;width:100%" data-en="Use my current location">用我現在的位置</button>
   <div id="watchBox"></div>
   <div id="out"></div>
   <canvas id="cv" width="1080" height="1080"></canvas>
 </main>
+<script src="edlib.js?v=5"></script>
 <script>
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -86,32 +90,32 @@
     const built = h[0], loss = h[1], gain = h[2];
     const link = shareLink(tw);
     $('out').innerHTML = `<div class="card">
-      <p class="big">${esc(tw.k)}${esc(tw.n)}</p>
-      <div class="note">你查的地點離這個鄉鎮中心約 ${d} 公里（資料以鄉鎮 5 公里範圍計算）</div>
+      <p class="big">${esc(ED.label(tw))}</p>
+      <div class="note">${T(`你查的地點離這個鄉鎮中心約 ${d} 公里（資料以鄉鎮 5 公里範圍計算）`, `Your place is about ${d} km from the township centre (figures cover a 5 km box there).`)}</div>
       <div class="ba" id="ba" style="--x:50%;margin-top:12px">
-        <img src="cache/towns/${tw.c}/a.jpg" alt="${YA} 年衛星影像"><img class="after" src="cache/towns/${tw.c}/b.jpg" alt="${YB} 年衛星影像">
+        <img src="cache/towns/${tw.c}/a.jpg" alt="${YA} ${T('年衛星影像', 'satellite image')}"><img class="after" src="cache/towns/${tw.c}/b.jpg" alt="${YB} ${T('年衛星影像', 'satellite image')}">
         <span class="lab l">${YA}</span><span class="lab r">${YB}</span><div class="handle"></div>
-        <input type="range" min="0" max="100" value="50" aria-label="左右拖曳比較 ${YA} 和 ${YB} 年" oninput="this.parentNode.style.setProperty('--x', this.value + '%')">
+        <input type="range" min="0" max="100" value="50" aria-label="${T(`左右拖曳比較 ${YA} 和 ${YB} 年`, `Drag to compare ${YA} and ${YB}`)}" oninput="this.parentNode.style.setProperty('--x', this.value + '%')">
       </div>
       <div class="grid">
-        <div>新開發／裸露地<b>${built} 公頃</b></div>
-        <div>植被減少<b>${loss} 公頃</b></div>
-        <div>植被增加<b>${gain} 公頃</b></div>
-        <div>資料可靠度<b>${s && s.r ? '足夠' : '較少'}</b></div>
+        <div>${T('新開發／裸露地', 'New development')}<b>${built} ${T('公頃', 'ha')}</b></div>
+        <div>${T('植被減少', 'Vegetation loss')}<b>${loss} ${T('公頃', 'ha')}</b></div>
+        <div>${T('植被增加', 'Vegetation gain')}<b>${gain} ${T('公頃', 'ha')}</b></div>
+        <div>${T('資料可靠度', 'Data')}<b>${s && s.r ? T('足夠', 'Enough images') : T('較少', 'Few images')}</b></div>
       </div>
       <div class="row">
-        <a href="${link}"><button>看地圖上的前後變化</button></a>
-        <a href="town.html?c=${tw.c}"><button class="ghost">完整報告</button></a>
-        <a href="hazard.html?lat=${place.lat.toFixed(5)}&lon=${place.lon.toFixed(5)}&name=${encodeURIComponent(place.name ? place.name.split(',')[0] : '你查的位置')}"><button class="ghost">附近土石流潛勢溪流</button></a>
-        <button class="ghost" id="card">存成分享圖片</button>
-        <button class="ghost" id="watch">加入我的地點</button>
+        <a href="${link}"><button>${T('看地圖上的前後變化', 'Before and after on the map')}</button></a>
+        <a href="town.html?c=${tw.c}"><button class="ghost">${T('完整報告', 'Full report')}</button></a>
+        <a href="hazard.html?lat=${place.lat.toFixed(5)}&lon=${place.lon.toFixed(5)}&name=${encodeURIComponent(place.name ? place.name.split(',')[0] : '你查的位置')}"><button class="ghost">${T('附近土石流潛勢溪流', 'Debris-flow streams nearby')}</button></a>
+        <button class="ghost" id="card">${T('存成分享圖片', 'Save share image')}</button>
+        <button class="ghost" id="watch">${T('加入我的地點', 'Add to my places')}</button>
       </div>
-      <p class="debris" id="debrisLine"><span class="note">查詢附近土石流潛勢溪流…</span></p>
-      <div class="note">分享圖片會存到你的裝置，可以直接貼到社群。</div>
+      <p class="debris" id="debrisLine"><span class="note">${T('查詢附近土石流潛勢溪流…', 'Checking debris-flow streams nearby…')}</span></p>
+      <div class="note">${T('分享圖片會存到你的裝置，可以直接貼到社群。', 'The share image is saved to your device, ready to post.')}</div>
     </div>`;
     nearDebris(place);
     $('card').onclick = () => makeCard(tw, built, loss, gain, link);
-    $('watch').onclick = () => { watch(tw); $('watch').textContent = '已加入'; renderWatch(); };
+    $('watch').onclick = () => { watch(tw); $('watch').textContent = T('已加入', 'Added'); renderWatch(); };
   }
 
   // Debris-flow potential streams within 5 km of the searched point (nearest vertex; streams are densely drawn).
@@ -132,8 +136,9 @@
       if (!$('debrisLine') || el !== $('debrisLine')) return;
       const href = `hazard.html?lat=${place.lat.toFixed(5)}&lon=${place.lon.toFixed(5)}&name=${encodeURIComponent(place.name ? place.name.split(',')[0] : '你查的位置')}`;
       el.innerHTML = n
-        ? `<b>土石流：</b>方圓 5 公里內有 ${n} 條潛勢溪流${hi ? `，<span style="color:var(--hot-ink)">${hi} 條高風險</span>` : ''}，最近約 ${best < 1 ? Math.round(best * 1000) + ' 公尺' : best.toFixed(1) + ' 公里'}。<a href="${href}">看位置</a>`
-        : `<b>土石流：</b>方圓 5 公里內沒有公告的潛勢溪流。<a href="${href}">看地圖</a>`;
+        ? T(`<b>土石流：</b>方圓 5 公里內有 ${n} 條潛勢溪流${hi ? `，<span style="color:var(--hot-ink)">${hi} 條高風險</span>` : ''}，最近約 ${best < 1 ? Math.round(best * 1000) + ' 公尺' : best.toFixed(1) + ' 公里'}。<a href="${href}">看位置</a>`,
+            `<b>Debris flows:</b> ${n} potential streams within 5 km${hi ? `, <span style="color:var(--hot-ink)">${hi} high risk</span>` : ''}; the nearest is about ${best < 1 ? Math.round(best * 1000) + ' m' : best.toFixed(1) + ' km'} away. <a href="${href}">Show</a>`)
+        : T(`<b>土石流：</b>方圓 5 公里內沒有公告的潛勢溪流。<a href="${href}">看地圖</a>`, `<b>Debris flows:</b> no listed potential streams within 5 km. <a href="${href}">Map</a>`);
     } catch (e) { el.innerHTML = ''; }
   }
 
@@ -149,38 +154,38 @@
     const c = cv.getContext('2d'), F = 'system-ui, "Noto Sans TC", sans-serif';
     c.fillStyle = '#0c1923'; c.fillRect(0, 0, 1080, 1350);
     c.fillStyle = '#e3ecf0'; c.font = `bold 78px ${F}`; c.fillText(`${tw.k}${tw.n}`, 60, 130);
-    c.fillStyle = '#8ea6b4'; c.font = `40px ${F}`; c.fillText(`${YA} → ${YB}，衛星看到的地表變化`, 60, 196);
+    c.fillStyle = '#8ea6b4'; c.font = `40px ${F}`; c.fillText(T(`${YA} → ${YB}，衛星看到的地表變化`, `${YA} → ${YB}: land change seen from space`), 60, 196);
     const S = 468, y = 250;
     [[A, 60, String(YA)], [B, 552, String(YB)]].forEach(([im, x, lab]) => {
       c.save(); c.beginPath(); c.roundRect(x, y, S, S, 24); c.clip(); c.drawImage(im, x, y, S, S); c.restore();
       c.fillStyle = 'rgba(12,25,35,.78)'; c.beginPath(); c.roundRect(x + 18, y + 18, 120, 54, 27); c.fill();
       c.fillStyle = '#fff'; c.font = `bold 34px ${F}`; c.fillText(lab, x + 38, y + 57);
     });
-    const items = [['新開發', built, '#ef4444'], ['植被減少', loss, '#eab308'], ['植被增加', gain, '#22c55e']];
+    const items = [[T('新開發', 'New dev.'), built, '#ef4444'], [T('植被減少', 'Veg. loss'), loss, '#eab308'], [T('植被增加', 'Veg. gain'), gain, '#22c55e']];
     items.forEach(([label, v, col], i) => {
       const x = 60 + i * 330, yy = 800;
       c.fillStyle = col; c.fillRect(x, yy, 10, 150);
       c.fillStyle = '#8ea6b4'; c.font = `38px ${F}`; c.fillText(label, x + 30, yy + 48);
       c.fillStyle = '#e3ecf0'; c.font = `bold 76px ${F}`; c.fillText(String(v), x + 30, yy + 128);
-      c.fillStyle = '#8ea6b4'; c.font = `32px ${F}`; c.fillText('公頃', x + 30, yy + 172);
+      c.fillStyle = '#8ea6b4'; c.font = `32px ${F}`; c.fillText(T('公頃', 'hectares'), x + 30, yy + 172);
     });
     const g = stats && stats[String(tw.c)] && stats[String(tw.c)].g;
     if (g) {
       const g0 = g[0] * 100, g1 = g[1] * 100;
-      c.fillStyle = '#8ea6b4'; c.font = `36px ${F}`; c.fillText('綠覆率', 60, 1062);
+      c.fillStyle = '#8ea6b4'; c.font = `36px ${F}`; c.fillText(T('綠覆率', 'Green'), 60, 1062);
       c.fillStyle = '#203646'; c.beginPath(); c.roundRect(200, 1038, 460, 26, 13); c.fill();
       c.fillStyle = '#16a34a'; c.beginPath(); c.roundRect(200, 1038, Math.max(26, 460 * Math.min(1, g1 / 100)), 26, 13); c.fill();
       c.fillStyle = '#e3ecf0'; c.font = `bold 40px ${F}`; c.fillText(`${g0.toFixed(1)}% → ${g1.toFixed(1)}%`, 690, 1064);
     }
     c.fillStyle = '#8ea6b4'; c.font = `32px ${F}`;
-    c.fillText('Sentinel-2 衛星影像・自動分類初估，請以實地查證為準', 60, 1210);
+    c.fillText(T('Sentinel-2 衛星影像・自動分類初估，請以實地查證為準', 'Sentinel-2 imagery · automatic estimate, check on the ground'), 60, 1210);
     c.fillStyle = '#7cc4ff'; c.font = `bold 36px ${F}`; c.fillText('Earth Diff  black-tea666888.github.io/earth-diff', 60, 1270);
     download(cv, tw);
   }
   function download(cv, tw) {
     cv.toBlob(async (blob) => {
       const file = new File([blob], `earth-diff-${tw.n}.png`, { type: 'image/png' });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: `${tw.k}${tw.n} 地表變化` }); return; } catch (e) { /* cancelled: fall back to download */ } }
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: T(`${tw.k}${tw.n} 地表變化`, `${ED.label(tw)}: land change`) }); return; } catch (e) { /* cancelled: fall back to download */ } }
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     }, 'image/png');
   }
@@ -190,18 +195,18 @@
     const c = $('cv').getContext('2d'), W = 1080;
     c.fillStyle = '#f6f8fa'; c.fillRect(0, 0, W, W);
     c.fillStyle = '#15202b'; c.font = 'bold 84px system-ui, "Noto Sans TC", sans-serif';
-    c.fillText(`${tw.k}${tw.n}`, 80, 160);
+    c.fillText(ED.label(tw), 80, 160);
     c.font = '46px system-ui, "Noto Sans TC", sans-serif'; c.fillStyle = '#5b6b7a';
-    c.fillText(`${YA} → ${YB} 年，衛星看到的地表變化`, 80, 230);
-    const items = [['新開發／裸露地', built, '#dc2626'], ['植被減少', loss, '#ca8a04'], ['植被增加', gain, '#16a34a']];
+    c.fillText(T(`${YA} → ${YB} 年，衛星看到的地表變化`, `${YA} → ${YB}: land change seen from space`), 80, 230);
+    const items = [[T('新開發／裸露地', 'New development'), built, '#dc2626'], [T('植被減少', 'Vegetation loss'), loss, '#ca8a04'], [T('植被增加', 'Vegetation gain'), gain, '#16a34a']];
     items.forEach(([label, v, col], i) => {
       const y = 330 + i * 180;
       c.fillStyle = col; c.fillRect(80, y, 16, 130);
       c.fillStyle = '#15202b'; c.font = '52px system-ui, "Noto Sans TC", sans-serif'; c.fillText(label, 130, y + 52);
-      c.font = 'bold 84px system-ui, "Noto Sans TC", sans-serif'; c.fillText(`${v} 公頃`, 130, y + 130);
+      c.font = 'bold 84px system-ui, "Noto Sans TC", sans-serif'; c.fillText(`${v} ${T('公頃', 'ha')}`, 130, y + 130);
     });
     c.fillStyle = '#5b6b7a'; c.font = '36px system-ui, "Noto Sans TC", sans-serif';
-    c.fillText('Earth Diff · 衛星初篩，請以實地查證為準', 80, 930);
+    c.fillText(T('Earth Diff · 衛星初篩，請以實地查證為準', 'Earth Diff · satellite screening, check on the ground'), 80, 930);
     c.fillStyle = '#0b63c5'; c.font = '36px system-ui, monospace';
     c.fillText('black-tea666888.github.io/earth-diff', 80, 990);
     $('cv').toBlob((blob) => {
@@ -224,15 +229,15 @@
     const alerts = (window.__alerts && window.__alerts.items) || [];
     const wk = window.__weekly, thr = (wk && wk.thresholdHa) || 8;
     const byC = new Map(((wk && wk.all) || []).map((a) => [String(a.c), a]));
-    $('watchBox').innerHTML = `<div class="card"><p class="big">我關注的地點</p>${wk && wk.generated ? `<p class="note" style="margin:0 0 6px">${wk.generated.slice(0, 10)} 每週篩選：最近 120 天和一年前比</p>` : ''}` + list.map((w) => {
+    $('watchBox').innerHTML = `<div class="card"><p class="big">${T('我關注的地點', 'My places')}</p>${wk && wk.generated ? `<p class="note" style="margin:0 0 6px">${wk.generated.slice(0, 10)} ${T('每週篩選：最近 120 天和一年前比', 'weekly screening: last 120 days vs a year earlier')}</p>` : ''}` + list.map((w) => {
       const hit = alerts.find((a) => String(a.c) === String(w.c)), a = byC.get(String(w.c));
       const tot = a ? a.haBare + a.haLoss - (a.haGain || 0) : null;
-      const msg = hit ? `<b style="color:var(--hot-ink)">災害初篩有標示</b>：新裸露地 ${hit.haBare} 公頃`
-        : a ? `${tot >= thr ? '<b style="color:var(--hot-ink)">變化較大</b>：' : ''}新裸露地 ${a.haBare}・植被減少 ${a.haLoss} 公頃` : '還沒有每週資料';
+      const msg = hit ? T(`<b style="color:var(--hot-ink)">災害初篩有標示</b>：新裸露地 ${hit.haBare} 公頃`, `<b style="color:var(--hot-ink)">Flagged by hazard screening</b>: ${hit.haBare} ha new bare ground`)
+        : a ? `${tot >= thr ? T('<b style="color:var(--hot-ink)">變化較大</b>：', '<b style="color:var(--hot-ink)">Large change</b>: ') : ''}${T(`新裸露地 ${a.haBare}・植被減少 ${a.haLoss} 公頃`, `${a.haBare} ha new bare, ${a.haLoss} ha veg. loss`)}` : T('還沒有每週資料', 'No weekly data yet');
       return `<div class="wrow"><img src="cache/towns/${w.c}/thumb.jpg" alt="" width="44" height="44" loading="lazy">
-        <span class="wtx"><a href="town.html?c=${w.c}"><b>${esc(w.k)}${esc(w.n)}</b></a><br><span class="note">${msg}</span></span>
-        <button class="wrm" data-c="${w.c}" aria-label="移除 ${esc(w.k + w.n)}">移除</button></div>`;
-    }).join('') + `<div class="note" style="margin-top:8px">這份清單只存在這台裝置的瀏覽器裡，不會上傳。首頁也會顯示前 4 個。</div></div>`;
+        <span class="wtx"><a href="town.html?c=${w.c}"><b>${esc(towns && towns.find((x) => String(x.c) === String(w.c)) ? ED.label(towns.find((x) => String(x.c) === String(w.c))) : w.k + w.n)}</b></a><br><span class="note">${msg}</span></span>
+        <button class="wrm" data-c="${w.c}" aria-label="${T('移除', 'Remove')} ${esc(w.k + w.n)}">${T('移除', 'Remove')}</button></div>`;
+    }).join('') + `<div class="note" style="margin-top:8px">${T('這份清單只存在這台裝置的瀏覽器裡，不會上傳。首頁也會顯示前 4 個。', 'This list stays in this browser and is never uploaded. The first 4 also show on the home page.')}</div></div>`;
     $('watchBox').querySelectorAll('.wrm').forEach((b) => { b.onclick = () => {
       localStorage.setItem(KEY, JSON.stringify(watched().filter((x) => String(x.c) !== b.dataset.c))); renderWatch();
     }; });
@@ -244,32 +249,32 @@
   ]).then(([al, wk]) => { window.__alerts = al; window.__weekly = wk; renderWatch(); });
 
   $('gps').onclick = () => {
-    if (!navigator.geolocation) { $('out').innerHTML = '<p class="note">這個瀏覽器不支援定位。</p>'; return; }
-    $('gps').disabled = true; $('out').innerHTML = '<p class="note">定位中…（位置只在你的裝置上計算，不會上傳）</p>';
+    if (!navigator.geolocation) { $('out').innerHTML = `<p class="note">${T('這個瀏覽器不支援定位。', 'This browser cannot share your location.')}</p>`; return; }
+    $('gps').disabled = true; $('out').innerHTML = `<p class="note">${T('定位中…（位置只在你的裝置上計算，不會上傳）', 'Finding you… (worked out on your device, never uploaded)')}</p>`;
     navigator.geolocation.getCurrentPosition(async (pos) => {
       try {
         if (!towns) await loadData();
         const place = { lat: pos.coords.latitude, lon: pos.coords.longitude };
         render(place, nearest(place.lat, place.lon));
-      } catch (e) { $('out').innerHTML = '<p class="note">暫時查不到，請稍後再試。</p>'; }
+      } catch (e) { $('out').innerHTML = `<p class="note">${T('暫時查不到，請稍後再試。', 'Could not look that up. Please try again later.')}</p>`; }
       $('gps').disabled = false;
-    }, () => { $('gps').disabled = false; $('out').innerHTML = '<p class="note">沒有取得位置權限，請改用地址查詢。</p>'; }, { timeout: 15000, maximumAge: 600000 });
+    }, () => { $('gps').disabled = false; $('out').innerHTML = `<p class="note">${T('沒有取得位置權限，請改用地址查詢。', 'No location permission. Please search by address.')}</p>`; }, { timeout: 15000, maximumAge: 600000 });
   };
   $('f').addEventListener('submit', async (e) => {
     e.preventDefault();
     const q = $('addr').value.trim();
     if (!q) return;
-    $('go').disabled = true; $('out').innerHTML = '<p class="note">查詢中…</p>';
+    $('go').disabled = true; $('out').innerHTML = `<p class="note">${T('查詢中…', 'Searching…')}</p>`;
     try {
       if (!towns) await loadData();
       const place = await geocode(q);
-      if (!place) { $('out').innerHTML = '<p class="note">找不到這個地址，請試試加上縣市與鄉鎮名稱。</p>'; return; }
+      if (!place) { $('out').innerHTML = `<p class="note">${T('找不到這個地址，請試試加上縣市與鄉鎮名稱。', 'Address not found. Try adding the county and township.')}</p>`; return; }
       render(place, nearest(place.lat, place.lon));
     } catch (err) {
-      $('out').innerHTML = '<p class="note">暫時查不到，請稍後再試。</p>';
+      $('out').innerHTML = `<p class="note">${T('暫時查不到，請稍後再試。', 'Could not look that up. Please try again later.')}</p>`;
     } finally { $('go').disabled = false; }
   });
 </script>
-<script src="nav.js?v=10"></script>
+<script src="nav.js?v=11"></script>
 </body>
 </html>

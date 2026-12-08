@@ -2,6 +2,9 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
+<meta name="en-title" content="Township land-change report · Earth Diff">
+<meta name="en-ready" content="1">
+<script src="lang.js?v=1"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>鄉鎮地表變化報告 · Earth Diff</title>
 <meta name="description" content="每個鄉鎮的衛星前後對照、全台排名、附近比較和土石流潛勢溪流。">
@@ -62,9 +65,9 @@
   </div>
 </main>
 <div class="toast" id="toast" role="status"></div>
-<script src="nav.js?v=10"></script>
-<script src="edlib.js?v=4"></script>
-<script src="events.js?v=2"></script>
+<script src="nav.js?v=11"></script>
+<script src="edlib.js?v=5"></script>
+<script src="events.js?v=3"></script>
 <script>
 (async () => {
   const { METRICS, esc, km, load, value, fmt, mapLink, townLink, isWatched, toggleWatch, share } = ED;
@@ -76,32 +79,32 @@
   let tw = byCode(p.get('c'));
   if (!tw && p.get('q')) tw = towns.find((x) => (x.k + x.n).includes(p.get('q')) || x.n.includes(p.get('q')));
   const vs = byCode(p.get('vs'));
-  const label = (x) => x.k + x.n;
-  const findByLabel = (s) => towns.find((x) => label(x) === s) || towns.find((x) => label(x).includes(s) || x.n.includes(s));
+  const label = ED.label, cty = ED.county;
+  const findByLabel = (s) => towns.find((x) => label(x) === s || x.k + x.n === s) || towns.find((x) => (x.k + x.n).includes(s) || x.n.includes(s) || (x.en || '').toLowerCase().includes(s.toLowerCase()));
 
   if (!tw) {
-    $('app').innerHTML = `<h1>鄉鎮地表變化報告</h1><p class="sub">選一個鄉鎮，看它 ${ED.YA} 到 ${ED.YB} 年的完整變化、全台排名和附近比較。</p>
-      <form class="cmp" id="pick"><input id="pickIn" placeholder="輸入鄉鎮，例如：秀林、竹北" required><button class="btn">看報告</button></form>`;
+    $('app').innerHTML = `<h1>${T('鄉鎮地表變化報告', 'Township report')}</h1><p class="sub">${T(`選一個鄉鎮，看它 ${ED.YA} 到 ${ED.YB} 年的完整變化、全台排名和附近比較。`, `Pick a township to see its ${ED.YA}–${ED.YB} change, its rankings and how it compares with its neighbours.`)}</p>
+      <form class="cmp" id="pick"><input id="pickIn" placeholder="${T('輸入鄉鎮，例如：秀林、竹北', 'Type a township, e.g. Xiulin, Zhubei')}" required><button class="btn">${T('看報告', 'Open report')}</button></form>`;
     ED.combo($('pickIn'), towns, (t) => { location.href = townLink(t); });
     $('app').removeAttribute('aria-busy');
-    $('pick').onsubmit = (e) => { e.preventDefault(); const t = findByLabel($('pickIn').value.trim()); if (t) location.href = townLink(t); else toast('找不到這個鄉鎮'); };
+    $('pick').onsubmit = (e) => { e.preventDefault(); const t = findByLabel($('pickIn').value.trim()); if (t) location.href = townLink(t); else toast(T('找不到這個鄉鎮', 'No matching township')); };
     const chip = (x, extra = '') => `<a class="chip" href="${townLink(x)}"><img src="cache/towns/${x.c}/thumb.jpg" alt="" loading="lazy" width="40" height="40"><span>${esc(label(x))}${extra}</span></a>`;
     const mine = ED.watched().map((w) => byCode(w.c)).filter(Boolean);
     const wk = await fetch('data/weekly.json', { cache: 'no-cache' }).then((r) => r.json()).catch(() => null);
     const hot = wk && wk.all ? wk.all.slice().sort((a, b) => (b.haBare + b.haLoss - (b.haGain || 0)) - (a.haBare + a.haLoss - (a.haGain || 0))).slice(0, 6).map((a) => byCode(a.c)).filter(Boolean) : [];
     const counties = [...new Set(towns.map((x) => x.k))];
     $('app').insertAdjacentHTML('beforeend', `
-      ${mine.length ? `<h2>我的地點</h2><div class="chips">${mine.map((x) => chip(x)).join('')}</div>` : ''}
-      ${hot.length ? `<h2>本週變化最大</h2><div class="chips">${hot.map((x) => chip(x)).join('')}</div>` : ''}
-      <h2>依縣市找</h2>
-      <div class="row"><select id="kSel" aria-label="縣市">${counties.map((k) => `<option>${esc(k)}</option>`).join('')}</select><select id="tSel" aria-label="鄉鎮"></select><a class="btn" id="tGo" href="#">看報告</a></div>
-      <p style="margin-top:18px"><button class="btn ghost" id="rnd">隨機看一個鄉鎮</button></p>`);
-    const fillT = () => { const l = towns.filter((x) => x.k === $('kSel').value); $('tSel').innerHTML = l.map((x) => `<option value="${x.c}">${esc(x.n)}</option>`).join(''); $('tGo').href = townLink(l[0]); };
+      ${mine.length ? `<h2>${T('我的地點', 'My places')}</h2><div class="chips">${mine.map((x) => chip(x)).join('')}</div>` : ''}
+      ${hot.length ? `<h2>${T('本週變化最大', 'Most change this week')}</h2><div class="chips">${hot.map((x) => chip(x)).join('')}</div>` : ''}
+      <h2>${T('依縣市找', 'Browse by county')}</h2>
+      <div class="row"><select id="kSel" aria-label="${T('縣市', 'County')}">${counties.map((k) => `<option value="${esc(k)}">${esc(cty(k))}</option>`).join('')}</select><select id="tSel" aria-label="${T('鄉鎮', 'Township')}"></select><a class="btn" id="tGo" href="#">${T('看報告', 'Open report')}</a></div>
+      <p style="margin-top:18px"><button class="btn ghost" id="rnd">${T('隨機看一個鄉鎮', 'Show me a random township')}</button></p>`);
+    const fillT = () => { const l = towns.filter((x) => x.k === $('kSel').value); $('tSel').innerHTML = l.map((x) => `<option value="${x.c}">${esc(ED.short(x))}</option>`).join(''); $('tGo').href = townLink(l[0]); };
     $('kSel').onchange = fillT; $('tSel').onchange = () => { $('tGo').href = `town.html?c=${$('tSel').value}`; }; fillT();
     $('rnd').onclick = () => { location.href = townLink(towns[Math.floor(Math.random() * towns.length)]); };
     return;
   }
-  document.title = `${label(tw)}地表變化報告 · Earth Diff`;
+  document.title = T(`${label(tw)}地表變化報告 · Earth Diff`, `${label(tw)} · Earth Diff`);
 
   // Ranks: 1 = most change in that metric, nationally and within the county.
   const county = towns.filter((x) => x.k === tw.k);
@@ -127,9 +130,10 @@
     const v = value(tw, m);
     const nr = rankIn(towns, m, tw), cr = rankIn(county, m, tw), ca = avg(county, m);
     const ratio = m.id !== 'green' && ca > 0 ? v / ca : null;
-    const cmpTxt = ratio == null ? `${tw.k}平均 ${fmt(ca, m)}` : ratio >= 1.15 ? `是${tw.k}平均的 ${ratio.toFixed(1)} 倍` : ratio <= 0.85 ? `低於${tw.k}平均` : `和${tw.k}平均差不多`;
+    const K = cty(tw.k);
+    const cmpTxt = ratio == null ? T(`${tw.k}平均 ${fmt(ca, m)}`, `${K} average ${fmt(ca, m)}`) : ratio >= 1.15 ? T(`是${tw.k}平均的 ${ratio.toFixed(1)} 倍`, `${ratio.toFixed(1)}× the ${K} average`) : ratio <= 0.85 ? T(`低於${tw.k}平均`, `Below the ${K} average`) : T(`和${tw.k}平均差不多`, `About the ${K} average`);
     return `<div class="met" role="button" tabindex="0" aria-pressed="false" data-m="${m.id}" style="--c:${m.color}"><div class="lab">${m.zh}</div><div class="val">${fmt(v, m)}</div>
-      <div class="rk">全台第 <b>${nr}</b> / ${towns.length}・${esc(tw.k)}第 <b>${cr}</b> / ${county.length}</div><div class="rk">${cmpTxt}</div></div>`;
+      <div class="rk">${T('全台第', 'Taiwan #')}<b>${nr}</b> / ${towns.length}・${T(esc(tw.k) + '第', esc(cty(tw.k)) + ' #')}<b>${cr}</b> / ${county.length}</div><div class="rk">${cmpTxt}</div></div>`;
   };
 
   const near = towns.filter((x) => x.c !== tw.c).map((x) => ({ x, d: km(tw.lat, tw.lon, x.lat, x.lon) })).sort((a, b) => a.d - b.d).slice(0, 6);
@@ -137,53 +141,53 @@
 
   const cmpTable = (a, b) => `<table><thead><tr><th></th><th>${esc(label(a))}</th><th>${esc(label(b))}</th></tr></thead><tbody>
     ${METRICS.map((m) => { const va = value(a, m), vb = value(b, m); return `<tr><td>${m.short}</td><td class="${va > vb ? 'win' : ''}">${fmt(va, m)}</td><td class="${vb > va ? 'win' : ''}">${fmt(vb, m)}</td></tr>`; }).join('')}
-    <tr><td>綠覆率 ${ED.YB}</td><td>${(a.s.g[1] * 100).toFixed(1)}%</td><td>${(b.s.g[1] * 100).toFixed(1)}%</td></tr></tbody></table>
-    <p class="note">粗體是兩者中數值較大的一方。</p>`;
+    <tr><td>${T('綠覆率', 'Green cover')} ${ED.YB}</td><td>${(a.s.g[1] * 100).toFixed(1)}%</td><td>${(b.s.g[1] * 100).toFixed(1)}%</td></tr></tbody></table>
+    <p class="note">${T('粗體是兩者中數值較大的一方。', 'Bold marks the larger of the two.')}</p>`;
 
   $('app').innerHTML = `
     <h1>${esc(label(tw))}</h1>
-    <p class="sub">${esc(tw.en || '')}・${ED.YA} → ${ED.YB} 年衛星地表變化（以鄉鎮中心 5 公里範圍計算）</p>
+    <p class="sub">${T(`${esc(tw.en || '')}・${ED.YA} → ${ED.YB} 年衛星地表變化（以鄉鎮中心 5 公里範圍計算）`, `${ED.YA} → ${ED.YB} satellite land change (5 km box at the township centre)`)}</p>
     <div class="status">
-      ${flag ? `<span class="tag hot">最近一次災害初篩：有標示（新裸露地 ${flag.haBare} 公頃）</span>` : alerts ? '<span class="tag ok">最近一次災害初篩：沒有標示</span>' : ''}
-      ${wkRank ? `<span class="tag">本週變化榜第 ${wkRank} 名</span>` : ''}
-      ${debris ? (ds.length ? `<a class="tag ${dsHi ? 'hot' : ''}" href="hazard.html?lat=${tw.lat}&lon=${tw.lon}&name=${encodeURIComponent(label(tw))}" style="text-decoration:none">土石流潛勢溪流 ${ds.length} 條${dsHi ? `（高風險 ${dsHi}）` : ''}</a>` : '<span class="tag">沒有公告的土石流潛勢溪流</span>') : ''}
-      ${tw.s.r === false ? '<span class="tag">雲多，影像較少，數字僅供參考</span>' : ''}
+      ${flag ? `<span class="tag hot">${T(`最近一次災害初篩：有標示（新裸露地 ${flag.haBare} 公頃）`, `Latest hazard screening: flagged (${flag.haBare} ha new bare ground)`)}</span>` : alerts ? `<span class="tag ok">${T('最近一次災害初篩：沒有標示', 'Latest hazard screening: not flagged')}</span>` : ''}
+      ${wkRank ? `<span class="tag">${T(`本週變化榜第 ${wkRank} 名`, `#${wkRank} this week`)}</span>` : ''}
+      ${debris ? (ds.length ? `<a class="tag ${dsHi ? 'hot' : ''}" href="hazard.html?lat=${tw.lat}&lon=${tw.lon}&name=${encodeURIComponent(label(tw))}" style="text-decoration:none">${T(`土石流潛勢溪流 ${ds.length} 條${dsHi ? `（高風險 ${dsHi}）` : ''}`, `${ds.length} debris-flow streams${dsHi ? ` (${dsHi} high risk)` : ''}`)}</a>` : `<span class="tag">${T('沒有公告的土石流潛勢溪流', 'No listed debris-flow streams')}</span>`) : ''}
+      ${tw.s.r === false ? `<span class="tag">${T('雲多，影像較少，數字僅供參考', 'Cloudy: few images, treat figures with care')}</span>` : ''}
     </div>
-    ${myEvents.length ? `<div class="card" style="margin-top:12px"><b>已知事件</b>${myEvents.map((e) => `<p style="margin:6px 0 0;font-size:14px">${esc(e.date.slice(0, 7))}・<b>${esc(e.title)}</b>：${esc(e.detail)} <a href="${esc(e.url)}" rel="noopener">${esc(e.source)}</a></p>`).join('')}<p class="note" style="margin:6px 0 0">衛星變化不一定都是這些事件造成的。</p></div>` : ''}
-    <p class="note" style="margin:8px 0 0">知道這裡發生過什麼（崩塌、淹水、施工、光電）？<a href="${EDEvents.reportUrl(tw.k, tw.n)}" rel="noopener">回報事件</a></p>
-    <div class="green"><span>綠覆率 ${g0.toFixed(1)}%</span><div class="bar"><i style="width:${Math.min(100, g1).toFixed(1)}%"></i></div><span>→ <b>${g1.toFixed(1)}%</b></span></div>
+    ${myEvents.length ? `<div class="card" style="margin-top:12px"><b>${T('已知事件', 'Known events')}</b>${myEvents.map((e) => `<p style="margin:6px 0 0;font-size:14px">${esc(e.date.slice(0, 7))}・<b>${esc(EN && e.title_en || e.title)}</b>${T('：', ': ')}${esc(EN && e.detail_en || e.detail)} <a href="${esc(e.url)}" rel="noopener">${esc(EN && e.source_en || e.source)}</a></p>`).join('')}<p class="note" style="margin:6px 0 0">${T('衛星變化不一定都是這些事件造成的。', 'The satellite change is not necessarily caused by these events.')}</p></div>` : ''}
+    <p class="note" style="margin:8px 0 0">${T('知道這裡發生過什麼（崩塌、淹水、施工、光電）？', 'Know what happened here (landslide, flood, construction, solar)? ')}<a href="${EDEvents.reportUrl(tw.k, tw.n)}" rel="noopener">${T('回報事件', 'Report an event')}</a></p>
+    <div class="green"><span>${T('綠覆率', 'Green cover')} ${g0.toFixed(1)}%</span><div class="bar"><i style="width:${Math.min(100, g1).toFixed(1)}%"></i></div><span>→ <b>${g1.toFixed(1)}%</b></span></div>
     <div class="row" style="margin-top:14px">
-      <a class="btn" href="${mapLink(tw)}">看地圖上的前後影像</a>
-      <button class="btn ghost" id="watchBtn">${isWatched(tw.c) ? '已關注' : '加入我的地點'}</button>
-      <button class="btn ghost" id="shareBtn">分享這份報告</button>
-      <button class="btn ghost" id="imgBtn">存成分享圖片</button>
+      <a class="btn" href="${mapLink(tw)}">${T('看地圖上的前後影像', 'Before and after on the map')}</a>
+      <button class="btn ghost" id="watchBtn">${isWatched(tw.c) ? T('已關注', 'Watching') : T('加入我的地點', 'Add to my places')}</button>
+      <button class="btn ghost" id="shareBtn">${T('分享這份報告', 'Share this report')}</button>
+      <button class="btn ghost" id="imgBtn">${T('存成分享圖片', 'Save share image')}</button>
     </div>
-    <nav class="jump" aria-label="跳到段落"><a href="#sec-ba">前後對照</a><a href="#sec-met">六項變化</a><a href="#sec-hist">每週紀錄</a><a href="#sec-cmp">比較</a><a href="#sec-near">附近</a></nav>
-    <h2 id="sec-ba">衛星前後對照</h2>
+    <nav class="jump" aria-label="${T('跳到段落', 'Jump to section')}"><a href="#sec-ba">${T('前後對照', 'Before/after')}</a><a href="#sec-met">${T('六項變化', 'Six changes')}</a><a href="#sec-hist">${T('每週紀錄', 'Weekly')}</a><a href="#sec-cmp">${T('比較', 'Compare')}</a><a href="#sec-near">${T('附近', 'Nearby')}</a></nav>
+    <h2 id="sec-ba">${T('衛星前後對照', 'Before and after from space')}</h2>
     <div class="ba" id="ba" style="--x:50%">
-      <img src="cache/towns/${tw.c}/a.jpg" alt="${esc(label(tw))} ${ED.YA} 年衛星影像" loading="lazy">
-      <img class="after" src="cache/towns/${tw.c}/b.jpg" alt="${esc(label(tw))} ${ED.YB} 年衛星影像" loading="lazy">
+      <img src="cache/towns/${tw.c}/a.jpg" alt="${esc(label(tw))} ${ED.YA} ${T('年衛星影像', 'satellite image')}" loading="lazy">
+      <img class="after" src="cache/towns/${tw.c}/b.jpg" alt="${esc(label(tw))} ${ED.YB} ${T('年衛星影像', 'satellite image')}" loading="lazy">
       <canvas class="cls" id="clsCv" width="500" height="500" aria-hidden="true"></canvas>
       <span class="lab l">${ED.YA}</span><span class="lab r">${ED.YB}</span>
       <div class="handle"></div>
-      <input type="range" id="baRange" min="0" max="100" value="50" aria-label="左右拖曳比較 ${ED.YA} 和 ${ED.YB} 年">
+      <input type="range" id="baRange" min="0" max="100" value="50" aria-label="${T(`左右拖曳比較 ${ED.YA} 和 ${ED.YB} 年`, `Drag to compare ${ED.YA} and ${ED.YB}`)}">
     </div>
     <div class="row" style="margin-top:10px">
-      <button class="btn ghost" id="clsBtn" aria-pressed="false">標出變化</button>
-      <span class="note" id="clsHint">左右拖曳比較。按「標出變化」看衛星判斷出的變化位置；點下面任一項變化卡片，只顯示那一種。</span>
+      <button class="btn ghost" id="clsBtn" aria-pressed="false">${T('標出變化', 'Show changes')}</button>
+      <span class="note" id="clsHint">${T('左右拖曳比較。按「標出變化」看衛星判斷出的變化位置；點下面任一項變化卡片，只顯示那一種。', 'Drag to compare. “Show changes” colours where the satellite saw change; tap a card below to show only that kind.')}</span>
     </div>
     <p class="note" id="baDates"></p>
-    <h2 id="sec-met">六項變化</h2>
+    <h2 id="sec-met">${T('六項變化', 'Six kinds of change')}</h2>
     <div class="mets">${METRICS.map(metCard).join('')}</div>
-    <p class="note" style="margin-top:10px"><a href="rank.html?k=${encodeURIComponent(tw.k)}">看${esc(tw.k)}所有鄉鎮的排行</a>・<a href="rank.html?m=built">全台新開發排行</a></p>
-    <h2 id="sec-hist">每週衛星篩選紀錄</h2>
-    <div class="card" id="hist"><p class="note" style="margin:0">讀取中…</p></div>
-    <h2 id="sec-cmp">和其他鄉鎮比較</h2>
-    <form class="cmp" id="cmpForm"><input id="cmpIn" placeholder="輸入另一個鄉鎮" value="${vs ? esc(label(vs)) : ''}"><button class="btn">比較</button></form>
+    <p class="note" style="margin-top:10px"><a href="rank.html?k=${encodeURIComponent(tw.k)}">${T(`看${esc(tw.k)}所有鄉鎮的排行`, `All townships in ${esc(cty(tw.k))}`)}</a>・<a href="rank.html?m=built">${T('全台新開發排行', 'Taiwan new-development ranking')}</a></p>
+    <h2 id="sec-hist">${T('每週衛星篩選紀錄', 'Weekly screening history')}</h2>
+    <div class="card" id="hist"><p class="note" style="margin:0">${T('讀取中…', 'Loading…')}</p></div>
+    <h2 id="sec-cmp">${T('和其他鄉鎮比較', 'Compare with another township')}</h2>
+    <form class="cmp" id="cmpForm"><input id="cmpIn" placeholder="${T('輸入另一個鄉鎮', 'Type another township')}" value="${vs ? esc(label(vs)) : ''}"><button class="btn">${T('比較', 'Compare')}</button></form>
     <div class="card" id="cmpOut" ${vs ? '' : 'hidden'}>${vs ? cmpTable(tw, vs) : ''}</div>
-    <h2 id="sec-near">附近鄉鎮</h2>
-    <div class="card"><ul class="near">${near.map(({ x, d }) => `<li><a href="${townLink(x)}">${esc(label(x))}</a><span>${fmt(value(x, built), built)} 新開發 <span class="d">・${d.toFixed(0)} 公里</span> <a href="${townLink(tw, x)}">比較</a></span></li>`).join('')}</ul></div>
-    <p class="note" style="margin-top:20px">數字來自 Sentinel-2 影像的自動分類，是初步估計，不是官方統計。排名 1 代表該項變化面積最大。</p>`;
+    <h2 id="sec-near">${T('附近鄉鎮', 'Nearby townships')}</h2>
+    <div class="card"><ul class="near">${near.map(({ x, d }) => `<li><a href="${townLink(x)}">${esc(label(x))}</a><span>${fmt(value(x, built), built)} ${T('新開發', 'new dev.')} <span class="d">・${d.toFixed(0)} ${T('公里', 'km')}</span> <a href="${townLink(tw, x)}">${T('比較', 'Compare')}</a></span></li>`).join('')}</ul></div>
+    <p class="note" style="margin-top:20px">${T('數字來自 Sentinel-2 影像的自動分類，是初步估計，不是官方統計。排名 1 代表該項變化面積最大。', 'Figures come from automatic classification of Sentinel-2 imagery: estimates, not official statistics. Rank 1 means the largest area of that change.')}</p>`;
 
   // Before/after slider and the change overlay from the precomputed classes (grey value / 40 = class; class k is metric i = k-1).
   const ba = $('ba');
@@ -208,7 +212,7 @@
     im.onerror = () => res();
     im.src = `cache/towns/${tw.c}/cls.png`;
   });
-  const setCls = async (on) => { await loadCls(); drawCls(); ba.classList.toggle('show-cls', on); $('clsBtn').setAttribute('aria-pressed', on); $('clsBtn').textContent = on ? '隱藏變化' : '標出變化'; };
+  const setCls = async (on) => { await loadCls(); drawCls(); ba.classList.toggle('show-cls', on); $('clsBtn').setAttribute('aria-pressed', on); $('clsBtn').textContent = on ? T('隱藏變化', 'Hide changes') : T('標出變化', 'Show changes'); };
   $('clsBtn').onclick = () => { only = null; document.querySelectorAll('.met').forEach((x) => x.setAttribute('aria-pressed', 'false')); setCls(!ba.classList.contains('show-cls')); };
   document.querySelectorAll('.met[data-m]').forEach((el) => {
     const pick = () => {
@@ -221,8 +225,8 @@
     el.onclick = pick; el.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } };
   });
   fetch(`cache/towns/${tw.c}/meta.json`).then((r) => r.json()).then((m) => {
-    const span = (d) => d && d.length ? `${d[0].slice(0, 10)} 到 ${d[d.length - 1].slice(0, 10)}，${d.length} 張無雲影像` : '';
-    $('baDates').textContent = `左：${m.a} 年（${span(m.datesA)}）合成；右：${m.b} 年（${span(m.datesB)}）合成。每張約 5 × 5 公里，以鄉鎮中心為準。`;
+    const span = (d) => d && d.length ? T(`${d[0].slice(0, 10)} 到 ${d[d.length - 1].slice(0, 10)}，${d.length} 張無雲影像`, `${d[0].slice(0, 10)} to ${d[d.length - 1].slice(0, 10)}, ${d.length} clear images`) : '';
+    $('baDates').textContent = T(`左：${m.a} 年（${span(m.datesA)}）合成；右：${m.b} 年（${span(m.datesB)}）合成。每張約 5 × 5 公里，以鄉鎮中心為準。`, `Left: ${m.a} composite (${span(m.datesA)}). Right: ${m.b} composite (${span(m.datesB)}). Each about 5 × 5 km around the township centre.`);
   }).catch(() => {});
 
   // Weekly history: newest 12 weeks of new bare ground + vegetation loss (last 120 days vs a year earlier).
@@ -236,24 +240,24 @@
       const W = 100 / Math.max(pts.length, 6);
       const bars = pts.map((p, i) => {
         const b = (p.bare || 0) / max * 100, l = (p.loss || 0) / max * 100;
-        return `<g><title>${p.day}：新裸露地 ${p.bare ?? '–'} 公頃、植被減少 ${p.loss ?? '–'} 公頃</title>
+        return `<g><title>${p.day}: ${T('新裸露地', 'new bare')} ${p.bare ?? '–'}, ${T('植被減少', 'veg. loss')} ${p.loss ?? '–'} ${T('公頃', 'ha')}</title>
           <rect x="${i * W + W * 0.18}" y="${100 - b}" width="${W * 0.64}" height="${b}" fill="#dc2626" rx="1"/>
           <rect x="${i * W + W * 0.18}" y="${100 - b - l}" width="${W * 0.64}" height="${l}" fill="#ca8a04" rx="1"/></g>`;
       }).join('');
       const thrY = 100 - 8 / max * 100;
       const last = pts[pts.length - 1];
-      $('hist').innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none" style="width:100%;height:120px;display:block" role="img" aria-label="每週新裸露地與植被減少">
+      $('hist').innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none" style="width:100%;height:120px;display:block" role="img" aria-label="${T('每週新裸露地與植被減少', 'Weekly new bare ground and vegetation loss')}">
           <line x1="0" x2="100" y1="${thrY}" y2="${thrY}" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="2 2" vector-effect="non-scaling-stroke"/>${bars}</svg>
         <div class="row" style="justify-content:space-between;font-size:12px;color:var(--ink-2);margin-top:4px"><span>${pts[0].day}</span><span>${last.day}</span></div>
-        <p class="note" style="margin:8px 0 0"><span style="color:#dc2626">■</span> 新裸露地 <span style="color:#ca8a04">■</span> 植被減少，虛線是 8 公頃警示門檻。最近一次：新裸露地 ${last.bare ?? '–'} 公頃、植被減少 ${last.loss ?? '–'} 公頃。${pts.length < 3 ? '每週一更新，紀錄會一週一週累積。' : ''}</p>`;
-    } catch (e) { $('hist').innerHTML = '<p class="note" style="margin:0">還沒有每週紀錄。</p>'; }
+        <p class="note" style="margin:8px 0 0"><span style="color:#dc2626">■</span> ${T('新裸露地', 'New bare ground')} <span style="color:#ca8a04">■</span> ${T('植被減少，虛線是 8 公頃警示門檻。', 'Vegetation loss. Dashed line: 8 ha alert threshold.')}${T(`最近一次：新裸露地 ${last.bare ?? '–'} 公頃、植被減少 ${last.loss ?? '–'} 公頃。`, ` Latest: ${last.bare ?? '–'} ha new bare ground, ${last.loss ?? '–'} ha vegetation loss.`)}${pts.length < 3 ? T('每週一更新，紀錄會一週一週累積。', ' Updated every Monday; the history builds up week by week.') : ''}</p>`;
+    } catch (e) { $('hist').innerHTML = `<p class="note" style="margin:0">${T('還沒有每週紀錄。', 'No weekly history yet.')}</p>`; }
   })();
 
-  $('watchBtn').onclick = () => { const on = toggleWatch(tw); $('watchBtn').textContent = on ? '已關注' : '加入我的地點'; toast(on ? '已加入我的地點' : '已移除'); };
-  $('imgBtn').onclick = async () => { $('imgBtn').disabled = true; const ok = await ED.photoCard(tw); $('imgBtn').disabled = false; if (!ok) toast('這個鄉鎮沒有衛星圖'); };
-  $('shareBtn').onclick = async () => { const r = await share(`${label(tw)}地表變化報告`, townLink(tw, vs)); if (r === 'copied') toast('連結已複製'); };
+  $('watchBtn').onclick = () => { const on = toggleWatch(tw); $('watchBtn').textContent = on ? T('已關注', 'Watching') : T('加入我的地點', 'Add to my places'); toast(on ? T('已加入我的地點', 'Added to my places') : T('已移除', 'Removed')); };
+  $('imgBtn').onclick = async () => { $('imgBtn').disabled = true; const ok = await ED.photoCard(tw); $('imgBtn').disabled = false; if (!ok) toast(T('這個鄉鎮沒有衛星圖', 'No satellite images for this township')); };
+  $('shareBtn').onclick = async () => { const r = await share(T(`${label(tw)}地表變化報告`, `${label(tw)}: land change report`), townLink(tw, vs)); if (r === 'copied') toast(T('連結已複製', 'Link copied')); };
   const compare = (o) => {
-    if (!o || o.c === tw.c) { toast('請輸入另一個鄉鎮'); return; }
+    if (!o || o.c === tw.c) { toast(T('請輸入另一個鄉鎮', 'Type a different township')); return; }
     history.replaceState(null, '', townLink(tw, o));
     $('cmpOut').hidden = false; $('cmpOut').innerHTML = cmpTable(tw, o);
     $('cmpOut').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -271,7 +275,7 @@
     }, { rootMargin: '-45% 0px -50% 0px' });
     secs.forEach((h) => io.observe(h));
   }
-})().catch(() => { document.getElementById('app').innerHTML = '<p class="note">資料讀取失敗，請重新整理。</p>'; });
+})().catch(() => { document.getElementById('app').innerHTML = `<p class="note">${T('資料讀取失敗，請重新整理。', 'Could not load the data. Please refresh.')}</p>`; });
 </script>
 </body>
 </html>
