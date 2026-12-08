@@ -46,7 +46,11 @@
   .ed-nav a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--scan); }
   .ed-nav a:hover { color: var(--ink); }
   .ed-nav a:focus-visible, .ed-tabs a:focus-visible, .ed-tabs button:focus-visible, .ed-sheet a:focus-visible { outline: 2px solid var(--scan); outline-offset: -2px; }
+  .ed-lang { margin-left: auto; font: 600 13px/1 var(--sans, system-ui); color: var(--ink-2); background: transparent; border: 1px solid var(--rule); border-radius: 999px; padding: 6px 10px; cursor: pointer; white-space: nowrap; }
+  .ed-lang:hover { color: var(--ink); border-color: var(--scan); }
+  .ed-lang-sheet { display: none; }
   .ed-nav .here { display: none; color: var(--ink-2); font-size: 14px; margin-left: auto; white-space: nowrap; }
+  .ed-nav .here + .ed-lang { margin-left: 10px; }
   h1 { font-family: var(--wide, inherit); }
   .leaflet-container { isolation: isolate; }
   .ed-tabs, .ed-sheet, .ed-scrim { display: none; }
@@ -69,6 +73,10 @@
     .ed-sheet a b { font-size: 16px; }
     .ed-sheet a span { font-size: 13px; color: var(--ink-2); }
     .ed-sheet a[aria-current="page"] { background: var(--track); }
+    .ed-nav .ed-lang { display: none; }
+    .ed-sheet .ed-lang-sheet { display: flex; flex-direction: column; align-items: flex-start; width: 100%; margin: 0; padding: 12px 10px; border: 0; border-radius: 12px; background: none; color: var(--ink); text-align: left; font: inherit; cursor: pointer; }
+    .ed-sheet .ed-lang-sheet b { font-size: 16px; }
+    .ed-sheet .ed-lang-sheet span { font-size: 13px; color: var(--ink-2); }
     .ed-sheet a:active { background: var(--track); }
     .toast { bottom: calc(76px + env(safe-area-inset-bottom)); }
     body:has(#splash:not([hidden])) .ed-tabs { display: none; }
@@ -83,7 +91,7 @@
   nav.className = 'ed-nav';
   nav.setAttribute('aria-label', en ? 'Main pages' : '主要頁面');
   nav.innerHTML = `<div class="ed-nav-in"><a class="brand" href="index.html">Earth Diff</a>${links.map(([h, l]) =>
-    `<a class="pg" href="${h}"${h === here ? ' aria-current="page"' : ''}>${L(l)}</a>`).join('')}${cur ? `<span class="here">${L(cur[1])}</span>` : ''}</div>`;
+    `<a class="pg" href="${h}"${h === here ? ' aria-current="page"' : ''}>${L(l)}</a>`).join('')}${cur ? `<span class="here">${L(cur[1])}</span>` : ''}<button type="button" class="ed-lang" lang="${en ? 'zh-Hant' : 'en'}">${en ? '中文' : 'EN'}</button></div>`;
   document.body.prepend(nav);
   const box = nav.firstElementChild, curA = nav.querySelector('.pg[aria-current]');
   if (curA && curA.offsetParent && curA.offsetLeft + curA.offsetWidth > box.clientWidth) box.scrollLeft = curA.offsetLeft - box.clientWidth / 2 + curA.offsetWidth / 2;
@@ -98,6 +106,7 @@
   const sheet = document.createElement('div'); sheet.className = 'ed-sheet'; sheet.id = 'edSheet';
   sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-label', en ? 'All pages' : '所有功能');
   sheet.innerHTML = links.map(([h, l, d, de]) => `<a href="${h}"${h === here ? ' aria-current="page"' : ''}><b>${L(l)}</b><span>${en ? de : d}</span></a>`).join('')
+    + `<button type="button" class="ed-lang ed-lang-sheet" lang="${en ? 'zh-Hant' : 'en'}"><b>${en ? '中文' : 'English'}</b><span>${en ? '切換成中文' : 'Switch to English'}</span></button>`
     + `<a href="index.html"><b>${L('回到地圖')}</b><span>${en ? 'Pick any place and compare any two dates' : '自己選地點、任兩個時間比對'}</span></a>`;
   document.body.append(bar, scrim, sheet);
   const btn = bar.querySelector('button');
@@ -129,6 +138,11 @@
     note.querySelector('button').onclick = () => { note.remove(); try { sessionStorage.setItem('ed-en-note', '1'); } catch (e) { /* ignore */ } };
     main.prepend(note);
   }
+
+  document.querySelectorAll('.ed-lang').forEach((b) => { b.onclick = () => {
+    try { localStorage.setItem('earth-diff-lang', en ? 'zh' : 'en'); } catch (e) { /* storage blocked */ }
+    location.reload();
+  }; });
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
