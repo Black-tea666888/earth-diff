@@ -3,6 +3,11 @@
 (function () {
   const here = location.pathname.split('/').pop() || 'index.html';
   const tabsOnly = document.body.dataset.nav === 'tabs';
+  let en = false;
+  try { en = localStorage.getItem('earth-diff-lang') === 'en'; } catch (e) { /* storage blocked */ }
+  const EN = { '查我家': 'Near me', '鄉鎮報告': 'Township report', '全台排行': 'Rankings', '本週變化': 'This week', '土石流': 'Debris flows',
+    '災害初篩': 'Hazard screening', '驗證案例': 'Validation', '地圖': 'Map', '排行': 'Rankings', '更多': 'More', '回到地圖': 'Back to the map' };
+  const L = (zh) => (en && EN[zh]) || zh;
   const I = {
     map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/>',
     home: '<path d="M4 11 12 4l8 7"/><path d="M6 10v10h12V10"/><circle cx="12" cy="14" r="2"/>',
@@ -78,7 +83,7 @@
   nav.className = 'ed-nav';
   nav.setAttribute('aria-label', '主要頁面');
   nav.innerHTML = `<div class="ed-nav-in"><a class="brand" href="index.html">Earth Diff</a>${links.map(([h, l]) =>
-    `<a class="pg" href="${h}"${h === here ? ' aria-current="page"' : ''}>${l}</a>`).join('')}${cur ? `<span class="here">${cur[1]}</span>` : ''}</div>`;
+    `<a class="pg" href="${h}"${h === here ? ' aria-current="page"' : ''}>${L(l)}</a>`).join('')}${cur ? `<span class="here">${L(cur[1])}</span>` : ''}</div>`;
   document.body.prepend(nav);
   const box = nav.firstElementChild, curA = nav.querySelector('.pg[aria-current]');
   if (curA && curA.offsetParent && curA.offsetLeft + curA.offsetWidth > box.clientWidth) box.scrollLeft = curA.offsetLeft - box.clientWidth / 2 + curA.offsetWidth / 2;
@@ -87,13 +92,13 @@
   const bar = document.createElement('nav');
   bar.className = 'ed-tabs';
   bar.setAttribute('aria-label', '快速切換');
-  bar.innerHTML = tabs.map(([h, l, k]) => `<a href="${h}"${h === here || (h === 'index.html' && here === 'hk.html') ? ' aria-current="page"' : ''}>${svg(k)}${l}</a>`).join('')
-    + `<button type="button" aria-expanded="false" aria-controls="edSheet"${!inTabs ? ' aria-current="page"' : ''}>${svg('more')}更多</button>`;
+  bar.innerHTML = tabs.map(([h, l, k]) => `<a href="${h}"${h === here || (h === 'index.html' && here === 'hk.html') ? ' aria-current="page"' : ''}>${svg(k)}${L(l)}</a>`).join('')
+    + `<button type="button" aria-expanded="false" aria-controls="edSheet"${!inTabs ? ' aria-current="page"' : ''}>${svg('more')}${L('更多')}</button>`;
   const scrim = document.createElement('div'); scrim.className = 'ed-scrim';
   const sheet = document.createElement('div'); sheet.className = 'ed-sheet'; sheet.id = 'edSheet';
   sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-label', '所有功能');
-  sheet.innerHTML = links.map(([h, l, d]) => `<a href="${h}"${h === here ? ' aria-current="page"' : ''}><b>${l}</b><span>${d}</span></a>`).join('')
-    + '<a href="index.html"><b>回到地圖</b><span>自己選地點、任兩個時間比對</span></a>';
+  sheet.innerHTML = links.map(([h, l, d]) => `<a href="${h}"${h === here ? ' aria-current="page"' : ''}><b>${L(l)}</b><span>${d}</span></a>`).join('')
+    + `<a href="index.html"><b>${L('回到地圖')}</b><span>自己選地點、任兩個時間比對</span></a>`;
   document.body.append(bar, scrim, sheet);
   const btn = bar.querySelector('button');
   const setOpen = (on) => {
@@ -110,6 +115,20 @@
   let y0 = null;
   sheet.addEventListener('touchstart', (e) => { y0 = sheet.scrollTop <= 0 ? e.touches[0].clientY : null; }, { passive: true });
   sheet.addEventListener('touchend', (e) => { if (y0 != null && e.changedTouches[0].clientY - y0 > 60) setOpen(false); y0 = null; }, { passive: true });
+
+  // English visitors: sub-pages are still Chinese only, so say so plainly and offer the browser's translation.
+  let hideNote = false;
+  try { hideNote = sessionStorage.getItem('ed-en-note') === '1'; } catch (e) { /* storage blocked */ }
+  const main = document.querySelector('main');
+  if (en && !tabsOnly && main && !hideNote) {
+    const note = document.createElement('div');
+    note.className = 'card'; note.lang = 'en';
+    note.style.cssText = 'margin:0 0 16px;font-size:14px;display:flex;gap:10px;align-items:flex-start';
+    note.innerHTML = '<span style="flex:1">This page is only in Traditional Chinese for now. Your browser can translate it: in Chrome, right-click and choose <b>Translate</b>; in Safari, tap <b>aA</b> then <b>Translate</b>. The <a href="index.html">map</a> is fully in English.</span>'
+      + '<button type="button" class="btn ghost" style="padding:6px 10px;font-size:13px">OK</button>';
+    note.querySelector('button').onclick = () => { note.remove(); try { sessionStorage.setItem('ed-en-note', '1'); } catch (e) { /* ignore */ } };
+    main.prepend(note);
+  }
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
