@@ -2366,7 +2366,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { const m 
 
 // "This week" on the intro: the three townships with the most new bare ground + vegetation loss in the latest weekly screening,
 // then how the places this browser watches did in the same screening.
-fetch('data/weekly.json', { cache: 'no-cache' }).then((r) => r.json()).then((w) => {
+Promise.all([fetch('data/weekly.json', { cache: 'no-cache' }).then((r) => r.json()), fetch('data/events.json').then((r) => r.json()).then((d) => d.events || []).catch(() => [])]).then(([w, events]) => {
   const el = $('splashWeek');
   if (!el || !w.generated || !w.all?.length) return;
   const net = (a) => a.haBare + a.haLoss - (a.haGain || 0);
@@ -2376,7 +2376,8 @@ fetch('data/weekly.json', { cache: 'no-cache' }).then((r) => r.json()).then((w) 
   const byC = new Map(w.all.map((a) => [String(a.c), a]));
   const thr = w.thresholdHa || 8;
   const mine = watched.slice(0, 4).map((x) => byC.get(String(x.c))).filter(Boolean);
-  const row = (a, lead, hot) => `<li><a href="town.html?c=${a.c}"><span class="sw-n">${lead}</span><span class="sw-t">${esc(a.k + a.n)}</span><span class="sw-v${hot ? '' : ' calm'}">${Math.round(Math.max(0, net(a)))} ${t('公頃', 'ha')}</span></a></li>`;
+  const evFor = (a) => events.find((e) => (e.counties.includes(a.k) || e.towns.includes(a.k + a.n)) && e.date >= w.windowA.start && e.date <= w.windowB.end);
+  const row = (a, lead, hot) => `<li><a href="town.html?c=${a.c}"><span class="sw-n">${lead}</span><span class="sw-t">${esc(a.k + a.n)}${evFor(a) ? `<small class="sw-ev">${t('可能相關', 'Possibly')}：${esc(evFor(a).title)}</small>` : ''}</span><span class="sw-v${hot ? '' : ' calm'}">${Math.round(Math.max(0, net(a)))} ${t('公頃', 'ha')}</span></a></li>`;
   el.innerHTML = `<div class="sw-head"><b>${t('本週變化最大', 'Most change this week')}</b><span>${t(`${w.generated.slice(0, 10)} 更新・淨變化（扣掉季節性農地）`, `Updated ${w.generated.slice(0, 10)} · net change, seasonal farmland removed`)}</span></div>`
     + `<ol>${top.map((a, i) => row(a, i + 1, true)).join('')}</ol>`
     + (mine.length ? `<div class="sw-head sw-mine"><b>${t('我關注的地點', 'My places')}</b></div><ol>${mine.map((a) => row(a, net(a) >= thr ? '●' : '○', net(a) >= thr)).join('')}</ol>` : '')

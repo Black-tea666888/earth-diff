@@ -48,6 +48,7 @@
   <ul class="items" id="list"></ul>
 </main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="events.js?v=1"></script>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -55,7 +56,7 @@
   const map = L.map('map', { preferCanvas: true, scrollWheelZoom: false }).setView([23.75, 121.2], 8);
   L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16, attribution: 'Imagery © Esri' }).addTo(map);
   L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16 }).addTo(map);
-  Promise.all([fetch('data/alerts.json', { cache: 'no-cache' }).then((r) => r.json()), fetch('data/towns-index.json').then((r) => r.json())]).then(([d, idx]) => {
+  Promise.all([fetch('data/alerts.json', { cache: 'no-cache' }).then((r) => r.json()), fetch('data/towns-index.json').then((r) => r.json()), EDEvents.load()]).then(([d, idx, events]) => {
     // Older files list unflagged townships without code or coordinates; fill them from the township index.
     const byName = new Map(idx.map((x) => [x.k + x.n, x]));
     const fill = (a) => { const x = byName.get(a.k + a.n); return x ? { c: x.c, lat: x.lat, lon: x.lon, ...a, ...(a.lat == null ? { lat: x.lat, lon: x.lon } : {}), c: a.c ?? x.c } : a; };
@@ -79,6 +80,7 @@
     $('list').innerHTML = d.items.length ? d.items.slice().sort((a, b) => (b.haBare + b.haLoss - (b.haGain || 0)) - (a.haBare + a.haLoss - (a.haGain || 0))).map((it) => `<li class="item">
       <h3>${esc(it.k)}${esc(it.n)}</h3>
       <div class="nums">淨變化 <b>${(it.haBare + it.haLoss - (it.haGain || 0)).toFixed(1)}</b> 公頃（新裸露地 ${it.haBare}・植被減少 ${it.haLoss}・植被增加 ${it.haGain ?? '–'}）${it.datesA ? `・影像 ${it.datesA} / ${it.datesB} 張` : ''}</div>
+      ${EDEvents.line(EDEvents.match(events, it.k, it.n, d.windowA.start, d.windowB.end))}
       <div class="acts"><a href="${range(it)}">看這段變化</a><a href="town.html?c=${it.c}">鄉鎮報告</a><a href="${hazard(it)}">附近土石流潛勢溪流</a></div></li>`).join('')
       : '<li class="card">本次沒有超過門檻的地區。</li>';
   }).catch(() => { $('meta').textContent = '無法讀取清單。'; });

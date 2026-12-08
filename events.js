@@ -1,0 +1,16 @@
+// Known events that may explain a township's change (data/events.json). Exposes window.EDEvents.
+(function () {
+  let p = null;
+  const load = () => (p ??= fetch('data/events.json').then((r) => r.json()).then((d) => d.events || []).catch(() => []));
+  // Events in this county or township whose date falls inside [from, to] (ISO dates; either may be omitted).
+  const match = (events, k, n, from, to) => events.filter((e) =>
+    (e.counties.includes(k) || e.towns.includes(k + n)) && (!from || e.date >= from) && (!to || e.date <= to));
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  // A short line such as "可能相關：2026-10 薔琵颱風強風農損（中央社）".
+  const line = (list) => (list.length ? `<span class="ev">可能相關：${list.map((e) =>
+    `<a href="${esc(e.url)}" rel="noopener" title="${esc(e.detail)}">${esc(e.date.slice(0, 7))} ${esc(e.title)}</a>`).join('、')}</span>` : '');
+  const css = document.createElement('style');
+  css.textContent = '.ev { display: block; margin-top: 3px; font-size: 12.5px; color: var(--warn-ink, #fcd34d); } .ev a { color: inherit; }';
+  document.head.appendChild(css);
+  window.EDEvents = { load, match, line };
+})();

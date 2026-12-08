@@ -1,0 +1,45 @@
+{
+  "note": "已知事件：用來說明某個鄉鎮為什麼變化大。只放有可靠出處的事件；出現在清單不代表衛星變化一定是這個原因。",
+  "events": [
+    {
+      "id": "typhoon-2026-10-qiangpi",
+      "date": "2026-10-22",
+      "title": "薔琵颱風強風農損",
+      "detail": "宜蘭一度出現 17 級強陣風，農損逾 1.5 億元，宜蘭縣全品項救助。",
+      "counties": ["宜蘭縣"],
+      "towns": [],
+      "source": "中央社",
+      "url": "https://cna.com.tw/news/ahel/202610250079.aspx"
+    },
+    {
+      "id": "mataian-2025-09",
+      "date": "2025-09-23",
+      "title": "馬太鞍溪堰塞湖溢流",
+      "detail": "洪水與泥沙灌進光復市區，下游鳳林、萬榮部分田區遭泥流掩埋，之後持續清淤與重建。",
+      "counties": [],
+      "towns": ["花蓮縣光復鄉", "花蓮縣鳳林鎮", "花蓮縣萬榮鄉"],
+      "source": "公視新聞網",
+      "url": "https://news.pts.org.tw/hotTopic/562"
+    },
+    {
+      "id": "fengwong-2025-11",
+      "date": "2025-11-12",
+      "title": "鳳凰颱風淹水",
+      "detail": "宜蘭蘇澳、冬山等鄉鎮發生淹水災情。",
+      "counties": [],
+      "towns": ["宜蘭縣蘇澳鎮", "宜蘭縣冬山鄉"],
+      "source": "公視新聞網",
+      "url": "https://news.pts.org.tw/article/803065"
+    },
+    {
+      "id": "hualien-quake-2024-04",
+      "date": "2024-04-03",
+      "title": "0403 花蓮地震崩塌",
+      "detail": "太魯閣、蘇花公路一帶多處落石與大面積崩塌。",
+      "counties": [],
+      "towns": ["花蓮縣秀林鄉"],
+      "source": "維基百科",
+      "url": "https://en.wikipedia.org/wiki/2024_Hualien_earthquake"
+    }
+  ]
+}

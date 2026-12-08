@@ -63,6 +63,7 @@
 <div class="toast" id="toast" role="status"></div>
 <script src="nav.js?v=9"></script>
 <script src="edlib.js?v=3"></script>
+<script src="events.js?v=1"></script>
 <script>
 (async () => {
   const { METRICS, esc, km, load, value, fmt, mapLink, townLink, isWatched, toggleWatch, share } = ED;
@@ -106,11 +107,13 @@
   const rankIn = (list, m, x) => 1 + list.filter((y) => value(y, m) > value(x, m)).length;
   const avg = (list, m) => list.reduce((a, y) => a + value(y, m), 0) / list.length;
 
-  const [alerts, weekly, debris] = await Promise.all([
+  const [alerts, weekly, debris, events] = await Promise.all([
     fetch('data/alerts.json', { cache: 'no-cache' }).then((r) => r.json()).catch(() => null),
     fetch('data/weekly.json', { cache: 'no-cache' }).then((r) => r.json()).catch(() => null),
     fetch('data/debris-by-town.json').then((r) => r.json()).catch(() => null),
+    EDEvents.load(),
   ]);
+  const myEvents = EDEvents.match(events, tw.k, tw.n, '2018-01-01').sort((a, b) => b.date.localeCompare(a.date));
   const dsRow = debris && debris.towns[tw.k + tw.n];
   const ds = { length: dsRow ? dsRow[0] : 0 }, dsHi = dsRow ? dsRow[1] : 0;
   const flag = alerts && (alerts.items || []).find((a) => String(a.c) === String(tw.c));
@@ -145,6 +148,7 @@
       ${debris ? (ds.length ? `<a class="tag ${dsHi ? 'hot' : ''}" href="hazard.html?lat=${tw.lat}&lon=${tw.lon}&name=${encodeURIComponent(label(tw))}" style="text-decoration:none">土石流潛勢溪流 ${ds.length} 條${dsHi ? `（高風險 ${dsHi}）` : ''}</a>` : '<span class="tag">沒有公告的土石流潛勢溪流</span>') : ''}
       ${tw.s.r === false ? '<span class="tag">雲多，影像較少，數字僅供參考</span>' : ''}
     </div>
+    ${myEvents.length ? `<div class="card" style="margin-top:12px"><b>已知事件</b>${myEvents.map((e) => `<p style="margin:6px 0 0;font-size:14px">${esc(e.date.slice(0, 7))}・<b>${esc(e.title)}</b>：${esc(e.detail)} <a href="${esc(e.url)}" rel="noopener">${esc(e.source)}</a></p>`).join('')}<p class="note" style="margin:6px 0 0">衛星變化不一定都是這些事件造成的。</p></div>` : ''}
     <div class="green"><span>綠覆率 ${g0.toFixed(1)}%</span><div class="bar"><i style="width:${Math.min(100, g1).toFixed(1)}%"></i></div><span>→ <b>${g1.toFixed(1)}%</b></span></div>
     <div class="row" style="margin-top:14px">
       <a class="btn" href="${mapLink(tw)}">看地圖上的前後影像</a>

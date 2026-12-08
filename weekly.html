@@ -64,11 +64,12 @@
   <p class="note" style="margin-top:16px">「淨變化」= 新裸露地 + 植被減少 − 植被增加。季節性農地會同時出現減少和增加，扣掉後比較接近真正的變化（崩塌、淤積、開發），<a href="verify.html">看驗證</a>。衛星初篩，只代表可能有明顯變化，請以實地查證為準。比較的是最近 120 天與一年前同期，每週一更新。「看這段變化」會用同樣的兩段日期在地圖上重新計算。</p>
 </main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="events.js?v=1"></script>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-  let rows = [], mode = 'net', prev = null, d = null, shown = 40, sel = null;
+  let rows = [], mode = 'net', prev = null, d = null, shown = 40, sel = null, events = [];
   const score = (r) => (mode === 'net' ? (r.haBare || 0) + (r.haLoss || 0) - (r.haGain || 0) : mode === 'loss' ? (r.haBare || 0) + (r.haLoss || 0) : (r.haGain || 0));
   const delta = (r) => {
     const p = prev && prev.get(String(r.c)); if (!p) return '';
@@ -112,7 +113,7 @@
       const v = Math.max(0, score(r));
       return `<li class="it${r.c === sel ? ' sel' : ''}" data-c="${r.c}"><span class="rank">${r._rank}</span>
         <div class="name"><b>${esc(r.k)}${esc(r.n)}</b>
-          <div class="nums">${mode === 'gain' ? `植被增加 ${r.haGain} 公頃` : mode === 'net' ? `淨變化 <b>${score(r).toFixed(1)}</b> 公頃（裸露 ${r.haBare}＋減少 ${r.haLoss}−增加 ${r.haGain}）` : `新裸露地 ${r.haBare} 公頃｜植被減少 ${r.haLoss} 公頃`}${delta(r)}</div>
+          <div class="nums">${mode === 'gain' ? `植被增加 ${r.haGain} 公頃` : mode === 'net' ? `淨變化 <b>${score(r).toFixed(1)}</b> 公頃（裸露 ${r.haBare}＋減少 ${r.haLoss}−增加 ${r.haGain}）` : `新裸露地 ${r.haBare} 公頃｜植被減少 ${r.haLoss} 公頃`}${delta(r)}</div>${d && d.windowA ? EDEvents.line(EDEvents.match(events, r.k, r.n, d.windowA.start, d.windowB.end)) : ''}
           <div class="bar ${mode === 'gain' ? 'gain' : ''}"><i style="width:${(v / top * 100).toFixed(1)}%"></i></div></div>
         <span class="acts"><a class="go" href="town.html?c=${r.c}">報告</a><a class="go" href="${link(r)}">看這段變化</a></span></li>`;
     }).join('') : '<p class="empty">找不到符合的鄉鎮。</p>';
@@ -142,6 +143,7 @@
       ? `${j.generated.slice(0, 10)} 更新・比較 ${j.windowB.start} 到 ${j.windowB.end}，和一年前同期（${j.windowA.start} 到 ${j.windowA.end}）・共 ${rows.length} 個鄉鎮`
       : '第一次更新尚未完成，請稍後再來。';
     draw();
+    EDEvents.load().then((ev) => { events = ev; draw(); });
     fetch('data/weekly-history/index.json', { cache: 'no-cache' }).then((r) => r.json()).then((idx) => {
       const day = j.generated && j.generated.slice(0, 10), older = idx.filter((x) => x < day);
       if (!older.length) return;
