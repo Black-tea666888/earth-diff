@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-08T06:02:19.047Z",
+  "generated": "2026-12-08T06:11:19.752Z",
   "windowB": {
     "start": "2026-08-10",
     "end": "2026-12-08"
@@ -9,14 +9,16 @@
     "end": "2025-12-08"
   },
   "thresholdHa": 8,
-  "rule": "新裸露地 + 植被減少 − 植被增加 ≥ 門檻（扣掉季節性農地的來回變化）",
+  "spotMinHa": 3,
+  "spotBigHa": 10,
+  "rule": "淨變化（新裸露地 + 植被減少 − 植被增加）≥ 門檻，且最集中的 500 公尺範圍至少 3 公頃；或單一 500 公尺範圍淨變化 ≥ 10 公頃",
   "counties": [
     "花蓮縣",
     "南投縣"
   ],
   "checked": 26,
   "failed": 0,
-  "note": "衛星初篩結果，不是確認的災害。已用 4 個已知事件和 4 個對照點驗證（verify.html），案例仍少，整體準確度未知，請以現場查證及主管機關公告為準。",
+  "note": "衛星初篩結果，不是確認的災害。已用已知事件、大型工程和對照點驗證（verify.html），案例仍少，整體準確度未知，請以現場查證及主管機關公告為準。",
   "items": [
     {
       "c": 1001507,
@@ -90,7 +92,9 @@
       "haLoss": 0.3,
       "haGain": 36.5,
       "datesA": 4,
-      "datesB": 4
+      "datesB": 4,
+      "top": 0,
+      "flag": false
     },
     {
       "c": 1000802,
@@ -102,7 +106,9 @@
       "haLoss": 0.4,
       "haGain": 49.7,
       "datesA": 4,
-      "datesB": 4
+      "datesB": 4,
+      "top": 0,
+      "flag": false
     },
     {
       "c": 1000803,
@@ -114,7 +120,9 @@
       "haLoss": 0.3,
       "haGain": 15.6,
       "datesA": 4,
-      "datesB": 4
+      "datesB": 4,
+      "top": 0,
+      "flag": false
     },
     {
       "c": 1000804,
@@ -126,7 +134,9 @@
       "haLoss": 0.2,
       "haGain": 80.4,
       "datesA": 4,
-      "datesB": 4
+      "datesB": 4,
+      "top": 0,
+      "flag": false
     },
     {
       "c": 1000805,
@@ -138,7 +148,9 @@
       "haLoss": 0.7,
       "haGain": 15.6,
       "datesA": 4,
-      "datesB": 4
+      "datesB": 4,
+      "top": 0,
+      "flag": false
     },
     {
       "c": 1000806,
@@ -150,7 +162,9 @@
       "haLoss": 0.5,
       "haGain": 70.1,
       "datesA": 4,
-      "datesB": 4
+      "datesB": 4,
+      "top": 0,
+      "flag": false
     },
     {
       "c": 1000807,
@@ -162,7 +176,9 @@
       "haLoss": 0,
       "haGain": 68.2,
       "datesA": 4,
-      "datesB": 4
+      "datesB": 4,
+      "top": 0,
+      "flag": false
     },
     {
       "c": 1000808,
@@ -174,7 +190,9 @@
       "haLoss": 0.1,
       "haGain": 22.1,
       "datesA": 4,
-      "datesB": 4
+      "datesB": 4,
+      "top": 0,
+      "flag": false
     },
     {
       "c": 1000809,
@@ -186,7 +204,9 @@
       "haLoss": 0.1,
       "haGain": 3.4,
       "datesA": 4,
-      "datesB": 4
+      "datesB": 4,
+      "top": 0,
+      "flag": false
     },
     {
       "c": 1000810,
@@ -198,7 +218,9 @@
       "haLoss": 0,
       "haGain": 16.5,
       "datesA": 4,
-      "datesB": 4
+      "datesB": 4,
+      "top": 0,
+      "flag": false
     },
     {
       "c": 1000811,
@@ -210,7 +232,9 @@
       "haLoss": 0.6,
       "haGain": 18.6,
       "datesA": 4,
-      "datesB": 4
+      "datesB": 4,
+      "top": 0,
+      "flag": false
     },
     {
       "c": 1000812,
@@ -222,7 +246,9 @@
       "haLoss": 0,
       "haGain": 33.2,
       "datesA": 4,
-      "datesB": 4
+      "datesB": 4,
+      "top": 0,
+      "flag": false
     },
     {
       "c": 1000813,
@@ -234,7 +260,9 @@
       "haLoss": 0.1,
       "haGain": 116.7,
       "datesA": 4,
-      "datesB": 4
+      "datesB": 4,
+      "top": 0,
+      "flag": false
     },
     {
       "c": 1001501,
@@ -247,6 +275,8 @@
       "haGain": 69.4,
       "datesA": 4,
       "datesB": 4,
+      "top": 1.5,
+      "flag": false,
       "spots": [
         {
           "lat": 23.97708,
@@ -265,7 +295,9 @@
       "haLoss": 0.1,
       "haGain": 59,
       "datesA": 4,
-      "datesB": 4
+      "datesB": 4,
+      "top": 0,
+      "flag": false
     },
     {
       "c": 1001503,
@@ -277,7 +309,9 @@
       "haLoss": 0.1,
       "haGain": 54.1,
       "datesA": 4,
-      "datesB": 4
+      "datesB": 4,
+      "top": 0,
+      "flag": false
     },
     {
       "c": 1001504,
@@ -289,7 +323,9 @@
       "haLoss": 2,
       "haGain": 121.9,
       "datesA": 4,
-      "datesB": 4
+      "datesB": 4,
+      "top": 0,
+      "flag": false
     },
     {
       "c": 1001505,
@@ -301,7 +337,9 @@
       "haLoss": 0,
       "haGain": 155.3,
       "datesA": 4,
-      "datesB": 4
+      "datesB": 4,
+      "top": 0,
+      "flag": false
     },
     {
       "c": 1001506,
@@ -313,7 +351,9 @@
       "haLoss": 0.1,
       "haGain": 73.1,
       "datesA": 4,
-      "datesB": 4
+      "datesB": 4,
+      "top": 0,
+      "flag": false
     },
     {
       "c": 1001507,
@@ -326,6 +366,8 @@
       "haGain": 59.9,
       "datesA": 4,
       "datesB": 4,
+      "top": 21.4,
+      "flag": true,
       "spots": [
         {
           "lat": 23.67165,
@@ -354,7 +396,9 @@
       "haLoss": 0,
       "haGain": 3.5,
       "datesA": 4,
-      "datesB": 4
+      "datesB": 4,
+      "top": 0,
+      "flag": false
     },
     {
       "c": 1001509,
@@ -366,7 +410,9 @@
       "haLoss": 0,
       "haGain": 20.7,
       "datesA": 4,
-      "datesB": 4
+      "datesB": 4,
+      "top": 0,
+      "flag": false
     },
     {
       "c": 1001510,
@@ -379,6 +425,8 @@
       "haGain": 14,
       "datesA": 4,
       "datesB": 4,
+      "top": 1.2,
+      "flag": false,
       "spots": [
         {
           "lat": 23.16939,
@@ -397,7 +445,9 @@
       "haLoss": 0,
       "haGain": 65.3,
       "datesA": 4,
-      "datesB": 4
+      "datesB": 4,
+      "top": 0,
+      "flag": false
     },
     {
       "c": 1001512,
@@ -410,6 +460,8 @@
       "haGain": 60.4,
       "datesA": 4,
       "datesB": 4,
+      "top": 17.7,
+      "flag": true,
       "spots": [
         {
           "lat": 23.69882,
@@ -438,7 +490,9 @@
       "haLoss": 0.1,
       "haGain": 24.8,
       "datesA": 4,
-      "datesB": 4
+      "datesB": 4,
+      "top": 0,
+      "flag": false
     }
   ]
 }
