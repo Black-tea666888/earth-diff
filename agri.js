@@ -277,6 +277,7 @@ async function loadEvent(id) {
   if (!r.ok) throw new Error(r.status);
   const e = await r.json();
   if (e.config) cfg = { ...cfg, ...e.config };
+  sortKey = e.towns.some((t) => t.base) ? 'excess' : 'damagedPct';
   show(e);
   history.replaceState(null, '', `#${id}`);
 }
