@@ -5,9 +5,26 @@
     "name_en": "Typhoon Danas",
     "start": "2025-07-06",
     "end": "2025-07-08",
-    "region": ["嘉義縣", "臺南市麻豆區"],
+    "region": [
+      "嘉義縣",
+      "臺南市",
+      "雲林縣"
+    ],
     "official": "農業部統計（2025-07-21）：丹娜絲颱風與 0708 豪雨農業損失 32.8 億元，臺南市 45%、嘉義縣 22%、雲林縣 16%。",
     "official_en": "Ministry of Agriculture (21 Jul 2025): NT$3.28 billion in farm losses from Typhoon Danas and the 8 July rain; Tainan 45%, Chiayi County 22%, Yunlin 16%.",
     "source": "https://www.moa.gov.tw/redirect_files.php?id=57175"
+  },
+  {
+    "id": "qiangpi-2026",
+    "name": "薔琵颱風",
+    "name_en": "Typhoon Qiangpi",
+    "start": "2026-10-21",
+    "end": "2026-10-23",
+    "region": [
+      "宜蘭縣"
+    ],
+    "official": "中央社（2026-10-25）：宜蘭一度出現 17 級強陣風，農損逾 1.5 億元，宜蘭縣全品項救助。",
+    "official_en": "CNA (25 Oct 2026): gusts reached Beaufort 17 in Yilan; crop losses topped NT$150 million and all crops in Yilan qualified for relief.",
+    "source": "https://cna.com.tw/news/ahel/202610250079.aspx"
   }
 ]
