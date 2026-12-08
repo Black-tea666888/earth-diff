@@ -63,7 +63,7 @@
 <div class="toast" id="toast" role="status"></div>
 <script src="nav.js?v=9"></script>
 <script src="edlib.js?v=3"></script>
-<script src="events.js?v=1"></script>
+<script src="events.js?v=2"></script>
 <script>
 (async () => {
   const { METRICS, esc, km, load, value, fmt, mapLink, townLink, isWatched, toggleWatch, share } = ED;
@@ -149,6 +149,7 @@
       ${tw.s.r === false ? '<span class="tag">雲多，影像較少，數字僅供參考</span>' : ''}
     </div>
     ${myEvents.length ? `<div class="card" style="margin-top:12px"><b>已知事件</b>${myEvents.map((e) => `<p style="margin:6px 0 0;font-size:14px">${esc(e.date.slice(0, 7))}・<b>${esc(e.title)}</b>：${esc(e.detail)} <a href="${esc(e.url)}" rel="noopener">${esc(e.source)}</a></p>`).join('')}<p class="note" style="margin:6px 0 0">衛星變化不一定都是這些事件造成的。</p></div>` : ''}
+    <p class="note" style="margin:8px 0 0">知道這裡發生過什麼（崩塌、淹水、施工、光電）？<a href="${EDEvents.reportUrl(tw.k, tw.n)}" rel="noopener">回報事件</a></p>
     <div class="green"><span>綠覆率 ${g0.toFixed(1)}%</span><div class="bar"><i style="width:${Math.min(100, g1).toFixed(1)}%"></i></div><span>→ <b>${g1.toFixed(1)}%</b></span></div>
     <div class="row" style="margin-top:14px">
       <a class="btn" href="${mapLink(tw)}">看地圖上的前後影像</a>
