@@ -46,7 +46,7 @@ for (const t of targets) {
   const geom = geomOf.get(t.k + t.n);
   if (!geom) { console.log(`${t.k}${t.n} no polygon`); continue; }
   try {
-    const r = await agri.analyzeTown(t, geom, ev, cfg, { parallel: 3 });
+    const r = await agri.analyzeTown(t, geom, ev, cfg, { parallel: 3, keep: cfg.baseline !== false });
     const errs = r.boxes.filter((b) => b.error);
     if (errs.length) console.log(`  ${errs.length} box errors, e.g. ${errs[0].error}`);
     const done = r.boxes.filter((b) => !b.skipped && !b.error).length;
@@ -62,8 +62,13 @@ for (const t of targets) {
     let base = null;
     if (cfg.baseline !== false) {
       const back = (d) => `${+d.slice(0, 4) - 1}${d.slice(4)}`;
-      try { base = (await agri.analyzeTown(t, geom, { start: back(ev.start), end: back(ev.end) }, cfg, { parallel: 3 })).stats; } catch (e) { console.log(`  baseline failed ${e.message}`); }
-      if (base) console.log(`  same dates a year earlier: ${base.damagedPct}%`);
+      try {
+        const br = await agri.analyzeTown(t, geom, { start: back(ev.start), end: back(ev.end) }, cfg, { parallel: 3, keep: true });
+        base = br.stats;
+        const cmp = agri.compareYears(r.lat, r.raw, br.raw);
+        if (cmp.stats) { Object.assign(s, cmp.stats); await png(cmp.layer, cmp.W, cmp.H, path.join(outDir, `${t.c}-new.png`)); }
+      } catch (e) { console.log(`  baseline failed ${e.message}`); }
+      if (base) console.log(`  same dates a year earlier: ${base.damagedPct}%; new damage ${s.newHa ?? '–'} ha (${s.newPct ?? '–'}%)`);
     }
     rows.push({ c: t.c, k: t.k, n: t.n, en: t.en, lat: t.lat, lon: t.lon, bounds: r.lat.bounds.map((v) => +v.toFixed(6)), nx: r.lat.nx, ny: r.lat.ny, wc: r.wc, stats: s, ...(base ? { base } : {}), boxes: r.boxes });
     console.log(`${t.k}${t.n} crop ${s.cropAssessedHa} ha assessed, damaged ${s.damagedHa} ha (${s.damagedPct}%) ${Math.round((Date.now() - t0) / 1000)} s`);
@@ -73,8 +78,9 @@ for (const t of targets) {
 const sumOf = (f) => +rows.reduce((a, r) => a + (f(r.stats) || 0), 0).toFixed(1);
 const totals = {
   cropHa: sumOf((s) => s.cropHa), cropAssessedHa: sumOf((s) => s.cropAssessedHa), damagedHa: sumOf((s) => s.damagedHa),
-  levelHa: [0, 1, 2, 3].map((k) => sumOf((s) => s.levelHa[k])), cropNoDataHa: sumOf((s) => s.cropNoDataHa), floodHa: sumOf((s) => s.floodHa), skippedCropHa: sumOf((s) => s.skippedCropHa),
+  levelHa: [0, 1, 2, 3].map((k) => sumOf((s) => s.levelHa[k])), cropNoDataHa: sumOf((s) => s.cropNoDataHa), floodHa: sumOf((s) => s.floodHa), newHa: sumOf((s) => s.newHa), bothHa: sumOf((s) => s.bothHa), skippedCropHa: sumOf((s) => s.skippedCropHa),
 };
+totals.newPct = totals.bothHa ? +((100 * totals.newHa) / totals.bothHa).toFixed(1) : null;
 totals.damagedPct = totals.cropAssessedHa ? +((100 * totals.damagedHa) / totals.cropAssessedHa).toFixed(1) : null;
 const bRows = rows.filter((r) => r.base?.cropAssessedHa);
 if (bRows.length) {

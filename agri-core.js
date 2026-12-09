@@ -284,7 +284,7 @@ export const packCells = (c) => ({ cw: c.cw, ch: c.ch, pre: b64(c.pre), post: b6
 export const unpackCells = (c) => (typeof c.pre !== 'string' ? c : { cw: c.cw, ch: c.ch, pre: unb64(c.pre, Int8Array), post: unb64(c.post, Int8Array), d: unb64(c.d, Int8Array), crop: unb64(c.crop), dmg: unb64(c.dmg) });
 
 // Whole township: lattice, every box, stats, mosaic. onBox(done, total) reports progress.
-export async function analyzeTown(town, geom, ev, cfg = DEFAULTS, { onBox, signal, parallel = 3 } = {}) {
+export async function analyzeTown(town, geom, ev, cfg = DEFAULTS, { onBox, signal, parallel = 3, keep = false } = {}) {
   const lat = lattice(town.b, cfg);
   const boxes = new Array(lat.boxes.length);
   let next = 0, done = 0;
@@ -300,5 +300,37 @@ export async function analyzeTown(town, geom, ev, cfg = DEFAULTS, { onBox, signa
   const stats = townStats(boxes);
   const m = mosaic(lat, boxes);
   const meta = boxes.filter((b) => !b.empty).map((b) => ({ i: b.i, j: b.j, townHa: b.townHa, cropHa: b.cropHa, ...(b.skipped ? { skipped: b.skipped } : {}), ...(b.error ? { error: b.error } : {}), ...(b.pre ? { pre: b.pre } : {}), ...(b.post ? { post: b.post } : {}) }));
-  return { lat, stats, mosaic: m, boxes: meta, wc: boxes.find((b) => b.wc)?.wc };
+  return { lat, stats, mosaic: m, boxes: meta, wc: boxes.find((b) => b.wc)?.wc, ...(keep ? { raw: boxes } : {}) };
+}
+
+// Pixel by pixel against the same dates a year earlier (same lattice): farmland damaged this time
+// that was undamaged then is "new" damage; damaged both times is likely seasonal (harvest, ploughing).
+export function compareYears(lat, now, before, scale = 2) {
+  const bw = 500 / scale, W = lat.nx * bw, H = lat.ny * bw;
+  const layer = new Uint8ClampedArray(W * H * 4);
+  let both = 0, fresh = 0, seasonal = 0, px = 0;
+  for (let k = 0; k < now.length; k++) {
+    const a = now[k], b = before[k];
+    if (!a?.cls || !b?.cls) continue;
+    const pxHa = (a.grid.pixelM * a.grid.pixelM) / 10000;
+    px = pxHa;
+    const lv = new Int8Array(a.cls.length).fill(-1);
+    for (let i = 0; i < a.cls.length; i++) {
+      if (!a.crop[i] || a.cls[i] < L0 || b.cls[i] < L0) continue;
+      both++;
+      const dn = a.cls[i] > L0, db = b.cls[i] > L0;
+      if (dn && !db) { fresh++; lv[i] = 2; } else if (dn && db) { seasonal++; lv[i] = 1; } else lv[i] = 0;
+    }
+    for (let y = 0; y < bw; y++) for (let x = 0; x < bw; x++) {
+      const c = [0, 0, 0];
+      let any = false;
+      for (let dy = 0; dy < scale; dy++) for (let dx = 0; dx < scale; dx++) { const v = lv[(y * scale + dy) * 500 + x * scale + dx]; if (v >= 0) { c[v]++; any = true; } }
+      if (!any) continue;
+      const o = (((a.j * bw + y) * W) + a.i * bw + x) * 4;
+      const col = c[2] >= c[1] && c[2] >= c[0] ? [220, 38, 38, 255] : c[1] >= c[0] ? [150, 150, 150, 170] : [190, 227, 160, 200];
+      layer[o] = col[0]; layer[o + 1] = col[1]; layer[o + 2] = col[2]; layer[o + 3] = col[3];
+    }
+  }
+  const r = (v) => +(v * px).toFixed(1);
+  return { layer, W, H, stats: both ? { bothHa: r(both), newHa: r(fresh), seasonalHa: r(seasonal), newPct: +((100 * fresh) / both).toFixed(1) } : null };
 }
