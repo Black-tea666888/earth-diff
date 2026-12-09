@@ -47,6 +47,22 @@ export function lattice(bbox, cfg = DEFAULTS) {
   return { nx, ny, bounds: [w, n - ny * dLat, w + nx * dLon, n], boxes };
 }
 
+// Keep the main body of a township: drop far-off islets (e.g. Toucheng's outlying islands), which would
+// stretch the 5 km lattice over open sea. Parts within ~25 km of the largest part are kept.
+export function mainBody(geom) {
+  if (geom.type !== 'MultiPolygon' || geom.coordinates.length < 2) return geom;
+  const box = (poly) => { let w = 180, s = 90, e = -180, n = -90; for (const [x, y] of poly[0]) { w = Math.min(w, x); e = Math.max(e, x); s = Math.min(s, y); n = Math.max(n, y); } return [w, s, e, n]; };
+  const parts = geom.coordinates.map((p) => ({ p, b: box(p) }));
+  const big = parts.reduce((a, q) => ((q.b[2] - q.b[0]) * (q.b[3] - q.b[1]) > (a.b[2] - a.b[0]) * (a.b[3] - a.b[1]) ? q : a));
+  const near = (q) => q.b[0] < big.b[2] + 0.25 && q.b[2] > big.b[0] - 0.25 && q.b[1] < big.b[3] + 0.25 && q.b[3] > big.b[1] - 0.25;
+  return { type: 'MultiPolygon', coordinates: parts.filter(near).map((q) => q.p) };
+}
+export function bboxOf(geom) {
+  let w = 180, s = 90, e = -180, n = -90;
+  for (const poly of geom.type === 'Polygon' ? [geom.coordinates] : geom.coordinates) for (const [x, y] of poly[0]) { w = Math.min(w, x); e = Math.max(e, x); s = Math.min(s, y); n = Math.max(n, y); }
+  return [w, s, e, n];
+}
+
 // Rasterise a (Multi)Polygon onto a grid: 1 where the pixel centre is inside (even-odd rule, so holes work).
 export function rasterize(geom, grid) {
   const { w, h } = grid, mask = new Uint8Array(w * h);
@@ -285,7 +301,8 @@ export const unpackCells = (c) => (typeof c.pre !== 'string' ? c : { cw: c.cw, c
 
 // Whole township: lattice, every box, stats, mosaic. onBox(done, total) reports progress.
 export async function analyzeTown(town, geom, ev, cfg = DEFAULTS, { onBox, signal, parallel = 3, keep = false } = {}) {
-  const lat = lattice(town.b, cfg);
+  geom = mainBody(geom);
+  const lat = lattice(bboxOf(geom), cfg);
   const boxes = new Array(lat.boxes.length);
   let next = 0, done = 0;
   const worker = async () => {
