@@ -1,12 +1,12 @@
 {
-  "generated": "2026-12-08T06:11:19.752Z",
+  "generated": "2026-12-10T18:02:36.493Z",
   "windowB": {
-    "start": "2026-08-10",
-    "end": "2026-12-08"
+    "start": "2026-08-12",
+    "end": "2026-12-10"
   },
   "windowA": {
-    "start": "2025-08-10",
-    "end": "2025-12-08"
+    "start": "2025-08-12",
+    "end": "2025-12-10"
   },
   "thresholdHa": 8,
   "spotMinHa": 3,
@@ -27,26 +27,26 @@
       "en": "Guangfu Township",
       "lat": 23.66941,
       "lon": 121.42329,
-      "haBare": 202.4,
-      "haLoss": 8.9,
-      "haGain": 59.9,
+      "haBare": 202.5,
+      "haLoss": 8.2,
+      "haGain": 59.5,
       "datesA": 4,
       "datesB": 4,
       "spots": [
         {
           "lat": 23.67165,
           "lon": 121.44046,
-          "ha": 21.4
+          "ha": 21.6
         },
         {
-          "lat": 23.67586,
-          "lon": 121.4402,
-          "ha": 17.1
+          "lat": 23.67587,
+          "lon": 121.44019,
+          "ha": 17
         },
         {
-          "lat": 23.6763,
+          "lat": 23.67629,
           "lon": 121.43614,
-          "ha": 15.5
+          "ha": 15.6
         }
       ]
     },
@@ -58,8 +58,8 @@
       "lat": 23.71493,
       "lon": 121.411,
       "haBare": 89.3,
-      "haLoss": 2.1,
-      "haGain": 60.4,
+      "haLoss": 2,
+      "haGain": 59.2,
       "datesA": 4,
       "datesB": 4,
       "spots": [
@@ -70,13 +70,13 @@
         },
         {
           "lat": 23.69823,
-          "lon": 121.433,
+          "lon": 121.43301,
           "ha": 11.9
         },
         {
-          "lat": 23.6957,
+          "lat": 23.69569,
           "lon": 121.42377,
-          "ha": 11.4
+          "ha": 11.5
         }
       ]
     }
@@ -88,9 +88,9 @@
       "n": "南投市",
       "lat": 23.90829,
       "lon": 120.68388,
-      "haBare": 3.3,
+      "haBare": 3.4,
       "haLoss": 0.3,
-      "haGain": 36.5,
+      "haGain": 39.4,
       "datesA": 4,
       "datesB": 4,
       "top": 0,
@@ -102,9 +102,9 @@
       "n": "埔里鎮",
       "lat": 23.96643,
       "lon": 120.96926,
-      "haBare": 6.2,
+      "haBare": 6.4,
       "haLoss": 0.4,
-      "haGain": 49.7,
+      "haGain": 50.1,
       "datesA": 4,
       "datesB": 4,
       "top": 0,
@@ -116,9 +116,9 @@
       "n": "草屯鎮",
       "lat": 23.97358,
       "lon": 120.68065,
-      "haBare": 3.5,
+      "haBare": 3.3,
       "haLoss": 0.3,
-      "haGain": 15.6,
+      "haGain": 15.4,
       "datesA": 4,
       "datesB": 4,
       "top": 0,
@@ -130,9 +130,9 @@
       "n": "竹山鎮",
       "lat": 23.7579,
       "lon": 120.67157,
-      "haBare": 4.4,
+      "haBare": 3.9,
       "haLoss": 0.2,
-      "haGain": 80.4,
+      "haGain": 100.9,
       "datesA": 4,
       "datesB": 4,
       "top": 0,
@@ -144,9 +144,9 @@
       "n": "集集鎮",
       "lat": 23.82834,
       "lon": 120.78657,
-      "haBare": 4,
-      "haLoss": 0.7,
-      "haGain": 15.6,
+      "haBare": 3.6,
+      "haLoss": 0.6,
+      "haGain": 15.7,
       "datesA": 4,
       "datesB": 4,
       "top": 0,
@@ -160,7 +160,7 @@
       "lon": 120.70298,
       "haBare": 1.8,
       "haLoss": 0.5,
-      "haGain": 70.1,
+      "haGain": 75.5,
       "datesA": 4,
       "datesB": 4,
       "top": 0,
@@ -174,7 +174,7 @@
       "lon": 120.75331,
       "haBare": 0,
       "haLoss": 0,
-      "haGain": 68.2,
+      "haGain": 77.8,
       "datesA": 4,
       "datesB": 4,
       "top": 0,
@@ -188,7 +188,7 @@
       "lon": 120.76611,
       "haBare": 0.9,
       "haLoss": 0.1,
-      "haGain": 22.1,
+      "haGain": 22.9,
       "datesA": 4,
       "datesB": 4,
       "top": 0,
@@ -202,7 +202,7 @@
       "lon": 120.93545,
       "haBare": 1.5,
       "haLoss": 0.1,
-      "haGain": 3.4,
+      "haGain": 3.6,
       "datesA": 4,
       "datesB": 4,
       "top": 0,
@@ -216,7 +216,7 @@
       "lon": 120.85758,
       "haBare": 0.8,
       "haLoss": 0,
-      "haGain": 16.5,
+      "haGain": 17,
       "datesA": 4,
       "datesB": 4,
       "top": 0,
@@ -228,9 +228,9 @@
       "n": "水里鄉",
       "lat": 23.81139,
       "lon": 120.85607,
-      "haBare": 1.5,
-      "haLoss": 0.6,
-      "haGain": 18.6,
+      "haBare": 1,
+      "haLoss": 0.7,
+      "haGain": 18.1,
       "datesA": 4,
       "datesB": 4,
       "top": 0,
@@ -244,7 +244,7 @@
       "lon": 120.85431,
       "haBare": 0.3,
       "haLoss": 0,
-      "haGain": 33.2,
+      "haGain": 34,
       "datesA": 4,
       "datesB": 4,
       "top": 0,
@@ -256,9 +256,9 @@
       "n": "仁愛鄉",
       "lat": 24.02156,
       "lon": 121.13199,
-      "haBare": 0.1,
-      "haLoss": 0.1,
-      "haGain": 116.7,
+      "haBare": 0.2,
+      "haLoss": 0,
+      "haGain": 117.9,
       "datesA": 4,
       "datesB": 4,
       "top": 0,
@@ -270,18 +270,18 @@
       "n": "花蓮市",
       "lat": 23.99638,
       "lon": 121.60142,
-      "haBare": 4.3,
+      "haBare": 4.5,
       "haLoss": 0.4,
-      "haGain": 69.4,
+      "haGain": 49.9,
       "datesA": 4,
       "datesB": 4,
-      "top": 1.5,
+      "top": 1.4,
       "flag": false,
       "spots": [
         {
-          "lat": 23.97708,
-          "lon": 121.6246,
-          "ha": 1.5
+          "lat": 23.97711,
+          "lon": 121.62457,
+          "ha": 1.4
         }
       ]
     },
@@ -293,7 +293,7 @@
       "lon": 121.45184,
       "haBare": 0,
       "haLoss": 0.1,
-      "haGain": 59,
+      "haGain": 81.7,
       "datesA": 4,
       "datesB": 4,
       "top": 0,
@@ -305,13 +305,20 @@
       "n": "玉里鎮",
       "lat": 23.3356,
       "lon": 121.31519,
-      "haBare": 3.6,
+      "haBare": 5.3,
       "haLoss": 0.1,
-      "haGain": 54.1,
+      "haGain": 36.5,
       "datesA": 4,
       "datesB": 4,
-      "top": 0,
-      "flag": false
+      "top": 1.3,
+      "flag": false,
+      "spots": [
+        {
+          "lat": 23.31487,
+          "lon": 121.32575,
+          "ha": 1.3
+        }
+      ]
     },
     {
       "c": 1001504,
@@ -319,9 +326,9 @@
       "n": "新城鄉",
       "lat": 24.03942,
       "lon": 121.60447,
-      "haBare": 3.8,
+      "haBare": 3.9,
       "haLoss": 2,
-      "haGain": 121.9,
+      "haGain": 120.2,
       "datesA": 4,
       "datesB": 4,
       "top": 0,
@@ -335,7 +342,7 @@
       "lon": 121.56366,
       "haBare": 1.1,
       "haLoss": 0,
-      "haGain": 155.3,
+      "haGain": 156.7,
       "datesA": 4,
       "datesB": 4,
       "top": 0,
@@ -347,9 +354,9 @@
       "n": "壽豐鄉",
       "lat": 23.87032,
       "lon": 121.5089,
-      "haBare": 1.6,
-      "haLoss": 0.1,
-      "haGain": 73.1,
+      "haBare": 1.2,
+      "haLoss": 0.2,
+      "haGain": 49.4,
       "datesA": 4,
       "datesB": 4,
       "top": 0,
@@ -361,28 +368,28 @@
       "n": "光復鄉",
       "lat": 23.66941,
       "lon": 121.42329,
-      "haBare": 202.4,
-      "haLoss": 8.9,
-      "haGain": 59.9,
+      "haBare": 202.5,
+      "haLoss": 8.2,
+      "haGain": 59.5,
       "datesA": 4,
       "datesB": 4,
-      "top": 21.4,
+      "top": 21.6,
       "flag": true,
       "spots": [
         {
           "lat": 23.67165,
           "lon": 121.44046,
-          "ha": 21.4
+          "ha": 21.6
         },
         {
-          "lat": 23.67586,
-          "lon": 121.4402,
-          "ha": 17.1
+          "lat": 23.67587,
+          "lon": 121.44019,
+          "ha": 17
         },
         {
-          "lat": 23.6763,
+          "lat": 23.67629,
           "lon": 121.43614,
-          "ha": 15.5
+          "ha": 15.6
         }
       ]
     },
@@ -392,9 +399,9 @@
       "n": "豐濱鄉",
       "lat": 23.60117,
       "lon": 121.52106,
-      "haBare": 0.7,
+      "haBare": 0.6,
       "haLoss": 0,
-      "haGain": 3.5,
+      "haGain": 3.4,
       "datesA": 4,
       "datesB": 4,
       "top": 0,
@@ -406,13 +413,20 @@
       "n": "瑞穗鄉",
       "lat": 23.51572,
       "lon": 121.40735,
-      "haBare": 0.4,
+      "haBare": 1.6,
       "haLoss": 0,
-      "haGain": 20.7,
+      "haGain": 13.4,
       "datesA": 4,
       "datesB": 4,
-      "top": 0,
-      "flag": false
+      "top": 1.2,
+      "flag": false,
+      "spots": [
+        {
+          "lat": 23.51928,
+          "lon": 121.38671,
+          "ha": 1.2
+        }
+      ]
     },
     {
       "c": 1001510,
@@ -420,18 +434,18 @@
       "n": "富里鄉",
       "lat": 23.17951,
       "lon": 121.25033,
-      "haBare": 6.7,
+      "haBare": 6.6,
       "haLoss": 0.1,
       "haGain": 14,
       "datesA": 4,
       "datesB": 4,
-      "top": 1.2,
+      "top": 1.1,
       "flag": false,
       "spots": [
         {
-          "lat": 23.16939,
-          "lon": 121.23435,
-          "ha": 1.2
+          "lat": 23.16954,
+          "lon": 121.23444,
+          "ha": 1.1
         }
       ]
     },
@@ -443,7 +457,7 @@
       "lon": 121.62485,
       "haBare": 0.4,
       "haLoss": 0,
-      "haGain": 65.3,
+      "haGain": 65,
       "datesA": 4,
       "datesB": 4,
       "top": 0,
@@ -456,8 +470,8 @@
       "lat": 23.71493,
       "lon": 121.411,
       "haBare": 89.3,
-      "haLoss": 2.1,
-      "haGain": 60.4,
+      "haLoss": 2,
+      "haGain": 59.2,
       "datesA": 4,
       "datesB": 4,
       "top": 17.7,
@@ -470,13 +484,13 @@
         },
         {
           "lat": 23.69823,
-          "lon": 121.433,
+          "lon": 121.43301,
           "ha": 11.9
         },
         {
-          "lat": 23.6957,
+          "lat": 23.69569,
           "lon": 121.42377,
-          "ha": 11.4
+          "ha": 11.5
         }
       ]
     },
@@ -486,9 +500,9 @@
       "n": "卓溪鄉",
       "lat": 23.34643,
       "lon": 121.30347,
-      "haBare": 2.4,
+      "haBare": 2.5,
       "haLoss": 0.1,
-      "haGain": 24.8,
+      "haGain": 17.9,
       "datesA": 4,
       "datesB": 4,
       "top": 0,
