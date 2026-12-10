@@ -31,8 +31,8 @@
     "official": "農業部（2026-11-06 最末報）：全台農業損失 9.97 億元，臺中市 30%、雲林縣 16%、臺東縣 11%、宜蘭縣 9%、花蓮縣 7%。",
     "official_en": "Ministry of Agriculture (6 Nov 2026, final): NT$997 million in farm losses; Taichung 30%, Yunlin 16%, Taitung 11%, Yilan 9%, Hualien 7%.",
     "source": "https://www.moa.gov.tw/redirect_files.php?id=62031",
-    "check": "只分析了宜蘭縣，但宜蘭只占全台損失 9%；損失最大的臺中市（30%）還沒跑。",
-    "check_en": "Only Yilan was analysed, yet Yilan had just 9% of the losses; Taichung (30%) has not been run.",
+    "check": "擴大到宜蘭、臺中、雲林：雲林沿海（臺西 38%、麥寮 37%、四湖 33%）新增受損最高；損失最大的臺中市只有 8%，臺中的損失多半在果樹，衛星看不出來。",
+    "check_en": "Widened to Yilan, Taichung and Yunlin: the Yunlin coast has the highest new damage (Taixi 38%, Mailiao 37%, Sihu 33%). Taichung, with the largest losses, shows only 8%; its losses were mostly fruit trees, which the satellite cannot see.",
     "verdict": "partial"
   },
   {
