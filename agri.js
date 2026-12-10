@@ -327,10 +327,21 @@ $('custom').addEventListener('submit', async (e) => {
     for (let q = 0; q < list.length; q++) {
       const t = list[q];
       $('cmsg').textContent = T(`計算中：${t.n}（${q + 1}/${list.length}）`, `Working on ${t.en || t.n} (${q + 1}/${list.length})`);
-      const r = await agri.analyzeTown(t, lite.get(t.c), { start, end }, cfg, { signal: ctl.signal, onBox: (d, n) => { bar.style.width = `${((q + d / n) / list.length) * 100}%`; } });
+      const withBase = $('cbase').checked, steps = withBase ? 2 : 1;
+      const prog = (part) => (d, n) => { bar.style.width = `${((q + (part + d / n) / steps) / list.length) * 100}%`; };
+      const r = await agri.analyzeTown(t, lite.get(t.c), { start, end }, cfg, { signal: ctl.signal, keep: withBase, onBox: prog(0) });
       const { W, H, layers, cells: cl } = r.mosaic;
       const img = Object.fromEntries(Object.entries(layers).map(([k, v]) => [k, toURL(v, W, H)]));
-      e2.towns.push({ c: t.c, k: t.k, n: t.n, en: t.en, lat: t.lat, lon: t.lon, bounds: r.lat.bounds, stats: r.stats, boxes: r.boxes, _img: img, _cells: cl });
+      let base = null;
+      if (withBase) {
+        const back = (d) => `${+d.slice(0, 4) - 1}${d.slice(4)}`;
+        $('cmsg').textContent = T(`計算去年同期：${t.n}（${q + 1}/${list.length}）`, `Same dates last year: ${t.en || t.n} (${q + 1}/${list.length})`);
+        const br = await agri.analyzeTown(t, lite.get(t.c), { start: back(start), end: back(end) }, cfg, { signal: ctl.signal, keep: true, onBox: prog(1) });
+        base = br.stats;
+        const cmp = agri.compareYears(r.lat, r.raw, br.raw);
+        if (cmp.stats) { Object.assign(r.stats, cmp.stats); img.new = toURL(cmp.layer, cmp.W, cmp.H); }
+      }
+      e2.towns.push({ c: t.c, k: t.k, n: t.n, en: t.en, lat: t.lat, lon: t.lon, bounds: r.lat.bounds, stats: r.stats, ...(base ? { base } : {}), boxes: r.boxes, _img: img, _cells: cl });
       e2.totals = totalsOf(e2.towns);
       show(e2);
     }
@@ -341,7 +352,10 @@ $('custom').addEventListener('submit', async (e) => {
 });
 function totalsOf(list) {
   const sum = (f) => +list.reduce((a, t) => a + (f(t.stats) || 0), 0).toFixed(1);
-  const o = { cropHa: sum((s) => s.cropHa), cropAssessedHa: sum((s) => s.cropAssessedHa), damagedHa: sum((s) => s.damagedHa), levelHa: [0, 1, 2, 3].map((k) => sum((s) => s.levelHa[k])), cropNoDataHa: sum((s) => s.cropNoDataHa), floodHa: sum((s) => s.floodHa) };
+  const o = { cropHa: sum((s) => s.cropHa), cropAssessedHa: sum((s) => s.cropAssessedHa), damagedHa: sum((s) => s.damagedHa), levelHa: [0, 1, 2, 3].map((k) => sum((s) => s.levelHa[k])), cropNoDataHa: sum((s) => s.cropNoDataHa), floodHa: sum((s) => s.floodHa), newHa: sum((s) => s.newHa), bothHa: sum((s) => s.bothHa) };
+  o.newPct = o.bothHa ? +((100 * o.newHa) / o.bothHa).toFixed(1) : null;
+  const bl = list.filter((t) => t.base?.cropAssessedHa);
+  if (bl.length) o.baseDamagedPct = +((100 * bl.reduce((a, t) => a + t.base.damagedHa, 0)) / bl.reduce((a, t) => a + t.base.cropAssessedHa, 0)).toFixed(1);
   o.damagedPct = o.cropAssessedHa ? +((100 * o.damagedHa) / o.cropAssessedHa).toFixed(1) : null;
   return o;
 }

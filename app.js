@@ -2368,7 +2368,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { const m 
 
 // "This week" on the intro: the three townships with the most new bare ground + vegetation loss in the latest weekly screening,
 // then how the places this browser watches did in the same screening.
-Promise.all([fetch('data/weekly.json', { cache: 'no-cache' }).then((r) => r.json()), fetch('data/events.json').then((r) => r.json()).then((d) => d.events || []).catch(() => [])]).then(([w, events]) => {
+Promise.all([fetch('data/weekly.json', { cache: 'no-cache' }).then((r) => r.json()), fetch('data/events.json').then((r) => r.json()).then((d) => d.events || []).catch(() => []), fetch('data/agri/index.json').then((r) => r.json()).catch(() => [])]).then(([w, events, agriIdx]) => {
   const el = $('splashWeek');
   if (!el || !w.generated || !w.all?.length) return;
   const net = (a) => a.haBare + a.haLoss - (a.haGain || 0);
@@ -2380,11 +2380,21 @@ Promise.all([fetch('data/weekly.json', { cache: 'no-cache' }).then((r) => r.json
   const thr = w.thresholdHa || 8;
   const mine = watched.slice(0, 4).map((x) => byC.get(String(x.c))).filter(Boolean);
   const evFor = (a) => events.find((e) => (e.counties.includes(a.k) || e.towns.includes(a.k + a.n)) && e.date >= w.windowA.start && e.date <= w.windowB.end);
+  // Latest typhoon crop-damage event: farmland newly damaged compared with the same dates last year.
+  const agriCard = (e) => {
+    if (!e?.byTown) return '';
+    const tops = Object.entries(e.byTown).map(([c, v]) => [byC.get(c), v[3]]).filter(([a, p]) => a && p != null).sort((x, y) => y[1] - x[1]).slice(0, 3);
+    if (!tops.length) return '';
+    return `<div class="sw-head sw-mine"><b>${t('最新颱風農損', 'Latest typhoon crop damage')}</b><span>${esc(t(e.name, e.name_en || e.name))}・${t('比去年同期新增受損', 'new damage vs same dates last year')}${e.newPct != null ? ` ${e.newPct}%` : ''}</span></div>`
+      + `<ol>${tops.map(([a, p], i) => `<li><a href="agri.html#${encodeURIComponent(e.id)}/${a.c}"><span class="sw-n">${i + 1}</span><span class="sw-t">${esc(a.k + a.n)}</span><span class="sw-v">${p}%</span></a></li>`).join('')}</ol>`
+      + `<a class="sw-more" href="agri.html#${encodeURIComponent(e.id)}">${t('看農損地圖', 'Crop damage map')}</a>`;
+  };
   const row = (a, lead, hot) => `<li><a href="town.html?c=${a.c}"><span class="sw-n">${lead}</span><span class="sw-t">${esc(a.k + a.n)}${evFor(a) ? `<small class="sw-ev">${t('可能相關', 'Possibly')}：${esc(t(evFor(a).title, evFor(a).title_en || evFor(a).title))}</small>` : ''}</span><span class="sw-v${hot ? '' : ' calm'}">${Math.round(Math.max(0, net(a)))} ${t('公頃', 'ha')}</span></a></li>`;
   el.innerHTML = `<div class="sw-head"><b>${t('本週變化最大', 'Most change this week')}</b><span>${t(`${w.generated.slice(0, 10)} 更新・淨變化（扣掉季節性農地）`, `Updated ${w.generated.slice(0, 10)} · net change, seasonal farmland removed`)}</span></div>`
     + `<ol>${top.map((a, i) => row(a, i + 1, true)).join('')}</ol>`
     + (mine.length ? `<div class="sw-head sw-mine"><b>${t('我關注的地點', 'My places')}</b></div><ol>${mine.map((a) => row(a, isFlag(a) ? '●' : '○', isFlag(a))).join('')}</ol>` : '')
-    + `<a class="sw-more" href="weekly.html">${t('看完整本週變化榜', 'Full weekly ranking')}</a>`;
+    + `<a class="sw-more" href="weekly.html">${t('看完整本週變化榜', 'Full weekly ranking')}</a>`
+    + agriCard(agriIdx[0]);
   el.hidden = false;
 }).catch(() => {});
 

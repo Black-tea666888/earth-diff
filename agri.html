@@ -81,6 +81,7 @@
       <label><span data-en="Event end">事件結束</span><input id="cend" type="date" required></label>
       <label><span data-en="County or city">縣市</span><select id="ccounty"></select></label>
       <label><span data-en="Township">鄉鎮市區</span><select id="ctown"></select></label>
+      <label style="flex-direction:row;align-items:center;gap:8px;color:var(--ink)"><input type="checkbox" id="cbase" checked style="width:18px;height:18px"><span data-en="Also compare with the same dates last year (twice as long)">同時比較去年同期（時間加倍）</span></label>
       <label style="justify-content:flex-end"><button class="btn" id="crun" data-en="Run in my browser">在瀏覽器執行</button></label>
       <p class="note" style="grid-column:1/-1;margin:0" data-en="Runs here, township by township (about 1 minute each). It uses the settings below and a simplified township outline. Analysed events are run on the server with the full outline.">在你的瀏覽器裡逐鄉鎮計算（每個約 1 分鐘），用下方的設定與簡化過的鄉鎮邊界；「已分析事件」在伺服器上用完整邊界計算。</p>
       <div class="prog" style="grid-column:1/-1" hidden id="prog"><i></i></div>
@@ -119,6 +120,6 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="nav.js?v=13"></script>
 <script src="edlib.js?v=5"></script>
-<script type="module" src="agri.js?v=6"></script>
+<script type="module" src="agri.js?v=7"></script>
 </body>
 </html>
