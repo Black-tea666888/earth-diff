@@ -12,7 +12,10 @@
     ],
     "official": "農業部統計（2025-07-21）：丹娜絲颱風與 0708 豪雨農業損失 32.8 億元，臺南市 45%、嘉義縣 22%、雲林縣 16%。",
     "official_en": "Ministry of Agriculture (21 Jul 2025): NT$3.28 billion in farm losses from Typhoon Danas and the 8 July rain; Tainan 45%, Chiayi County 22%, Yunlin 16%.",
-    "source": "https://www.moa.gov.tw/redirect_files.php?id=57175"
+    "source": "https://www.moa.gov.tw/redirect_files.php?id=57175",
+    "check": "嘉義縣中埔、竹崎（香蕉、竹筍受損區）新增受損都超過 30%；臺南東山、白河果園區也浮現。但麻豆文旦落果看不出來。",
+    "check_en": "Zhongpu and Zhuqi in Chiayi (banana and bamboo-shoot losses) both show over 30% new damage; orchards in Dongshan and Baihe, Tainan, show up too. Pomelo drop in Madou does not.",
+    "verdict": "partial"
   },
   {
     "id": "qiangpi-2026",
@@ -21,11 +24,16 @@
     "start": "2026-10-21",
     "end": "2026-10-23",
     "region": [
-      "宜蘭縣"
+      "宜蘭縣",
+      "臺中市",
+      "雲林縣"
     ],
     "official": "農業部（2026-11-06 最末報）：全台農業損失 9.97 億元，臺中市 30%、雲林縣 16%、臺東縣 11%、宜蘭縣 9%、花蓮縣 7%。",
     "official_en": "Ministry of Agriculture (6 Nov 2026, final): NT$997 million in farm losses; Taichung 30%, Yunlin 16%, Taitung 11%, Yilan 9%, Hualien 7%.",
-    "source": "https://www.moa.gov.tw/redirect_files.php?id=62031"
+    "source": "https://www.moa.gov.tw/redirect_files.php?id=62031",
+    "check": "只分析了宜蘭縣，但宜蘭只占全台損失 9%；損失最大的臺中市（30%）還沒跑。",
+    "check_en": "Only Yilan was analysed, yet Yilan had just 9% of the losses; Taichung (30%) has not been run.",
+    "verdict": "partial"
   },
   {
     "id": "kongrey-2024",
@@ -39,7 +47,10 @@
     ],
     "official": "農業部（2024-11-13）：農業損失 24.1 億元，臺東縣 37%、雲林縣 22%、臺中市 13%、花蓮縣 13%；受損最多的是二期水稻，被害 10,848 公頃。",
     "official_en": "Ministry of Agriculture (13 Nov 2024): NT$2.41 billion in farm losses; Taitung 37%, Yunlin 22%, Taichung 13%, Hualien 13%. Second-crop rice was hit most, 10,848 ha damaged.",
-    "source": "https://www.moa.gov.tw/redirect_files.php?id=54940"
+    "source": "https://www.moa.gov.tw/redirect_files.php?id=54940",
+    "check": "花蓮富里約 1,500 公頃待收稻田倒伏，這裡新增受損 27%、玉里 26%，在花東名列前茅。",
+    "check_en": "About 1,500 ha of rice ready for harvest was flattened in Fuli, Hualien; Fuli shows 27% new damage and Yuli 26%, among the highest in Hualien and Taitung.",
+    "verdict": "hit"
   },
   {
     "id": "krathon-2024",
@@ -52,6 +63,9 @@
     ],
     "official": "農業部（2024-10-16 最末報）：農業損失 6.45 億元，屏東縣 53%、高雄市 24%；農作物被害 6,778 公頃，以香蕉最多。",
     "official_en": "Ministry of Agriculture (16 Oct 2024, final): NT$645 million in farm losses; Pingtung 53%, Kaohsiung 24%; 6,778 ha of crops damaged, bananas most.",
-    "source": "https://www.moa.gov.tw/redirect_files.php?id=54509"
+    "source": "https://www.moa.gov.tw/redirect_files.php?id=54509",
+    "check": "屏東香蕉受損最多，但官方沒有公布鄉鎮分布，還無法逐鄉鎮比對；衛星新增受損最高的是新園、屏東市、潮州。",
+    "check_en": "Bananas in Pingtung were hit most, but no township breakdown was published, so townships cannot be checked yet; the highest new damage is in Xinyuan, Pingtung City and Chaozhou.",
+    "verdict": "open"
   }
 ]

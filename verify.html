@@ -51,6 +51,9 @@
   <p class="note" id="ruleNote" style="margin-top:10px"></p>
   <div id="cases"></div>
 
+  <h2 data-en="Typhoon crop damage">颱風農損驗證</h2>
+  <p class="note" data-en="Each analysed typhoon, the official report, and whether the townships the satellite flags match what was reported. New damage = farmland damaged this time but not on the same dates the year before.">每場已分析的颱風、官方報告，以及衛星標出的鄉鎮是否和通報相符。新增受損 = 這次受損、前一年同期沒有受損的農地。</p>
+  <div id="agriv"></div>
   <h2 data-en="How it is checked">怎麼驗證</h2>
   <div class="card">
     <ol class="steps">
@@ -69,6 +72,27 @@
   </div>
 </main>
 <script src="nav.js?v=13"></script>
+<script src="edlib.js?v=5"></script>
+<script>
+(async () => {
+  const T = window.T, EN = window.EN, esc = (x) => String(x ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  try {
+    const [idx, evs, towns] = await Promise.all(['data/agri/index.json', 'data/agri-events.json', 'data/towns-index.json'].map((u) => fetch(u).then((r) => r.json())));
+    const byC = new Map(towns.map((t) => [String(t.c), t]));
+    const V = { hit: [T('相符', 'Matches'), 'ok'], partial: [T('部分相符', 'Partly'), 'hot'], open: [T('待比對', 'Not checked yet'), ''] };
+    document.getElementById('agriv').innerHTML = idx.map((e) => {
+      const d = evs.find((x) => x.id === e.id) || {};
+      const top = Object.entries(e.byTown || {}).filter(([, v]) => v[3] != null).sort((a, b) => b[1][3] - a[1][3]).slice(0, 5).map(([c, v]) => { const t = byC.get(c); return t ? `${esc(EN ? t.en || t.n : t.n)} ${v[3]}%` : ''; }).filter(Boolean).join(EN ? ', ' : '、');
+      const v = V[d.verdict] || V.open;
+      return `<div class="card"><div class="row" style="justify-content:space-between"><b>${esc(EN ? e.name_en : e.name)}・${esc(e.start.slice(0, 7))}</b><span class="tag ${v[1]}">${v[0]}</span></div>
+        <p class="note" style="margin:6px 0">${T('官方：', 'Official: ')}${esc(EN ? d.official_en : d.official)}</p>
+        <p style="margin:6px 0">${T('衛星新增受損最高：', 'Highest new damage: ')}${top || '–'}</p>
+        <p style="margin:6px 0">${esc(EN ? d.check_en : d.check)}</p>
+        <a href="agri.html#${encodeURIComponent(e.id)}">${T('看農損地圖', 'Crop damage map')}</a></div>`;
+    }).join('');
+  } catch { /* no crop-damage data */ }
+})();
+</script>
 <script>
 (async () => {
   const $ = (id) => document.getElementById(id);

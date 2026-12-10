@@ -372,6 +372,9 @@ function totalsOf(list) {
   let idx = [];
   try { idx = await (await fetch('data/agri/index.json')).json(); } catch { /* none yet */ }
   $('evsel').innerHTML = idx.map((e) => `<option value="${esc(e.id)}">${esc(EN ? e.name_en || e.name : e.name)}（${esc(e.start.slice(0, 7))}）</option>`).join('') || `<option>${T('尚無已分析事件', 'No analysed events yet')}</option>`;
+  const regionText = (r) => (r || []).map((x) => (EN && window.ED?.county ? window.ED.county(x) : x)).join(EN ? ', ' : '、');
+  $('evtbl').innerHTML = idx.length ? `<thead><tr><th scope="col">${T('事件', 'Event')}</th><th scope="col">${T('期間', 'Dates')}</th><th scope="col" class="hm">${T('範圍', 'Area')}</th><th scope="col">${T('比去年新增', 'New vs last year')}</th><th scope="col" class="hm">${T('受損比例', 'Share damaged')}</th><th scope="col">${T('淹水農地', 'Flooded')}</th></tr></thead><tbody>${idx.map((e) => `<tr><td><a href="#${esc(e.id)}" data-ev="${esc(e.id)}">${esc(EN ? e.name_en || e.name : e.name)}</a></td><td>${esc(e.start)}</td><td class="hm" style="white-space:normal;text-align:left">${esc(regionText(e.region))}</td><td>${e.newPct == null ? '–' : fmt(e.newPct, 1) + '%'}</td><td class="hm">${e.damagedPct == null ? '–' : fmt(e.damagedPct, 1) + '%'}</td><td>${e.floodHa == null ? '–' : fmt(e.floodHa) + ' ' + T('公頃', 'ha')}</td></tr>`).join('')}</tbody>` : '';
+  $('evtbl').addEventListener('click', (ev) => { const a = ev.target.closest('[data-ev]'); if (!a) return; ev.preventDefault(); $('evsel').value = a.dataset.ev; loadEvent(a.dataset.ev).then(() => window.scrollTo({ top: 0, behavior: 'smooth' })).catch(() => {}); });
   $('evsel').addEventListener('change', () => loadEvent($('evsel').value).catch(() => {}));
   const [want, wantTown] = decodeURIComponent(location.hash.slice(1)).split('/');
   const first = idx.find((e) => e.id === want) || idx[0];
