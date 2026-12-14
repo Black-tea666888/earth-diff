@@ -52,6 +52,12 @@
   .prog { height: 6px; background: var(--track); border-radius: 3px; overflow: hidden; margin-top: 10px; }
   .prog i { display: block; height: 100%; width: 0; background: var(--scan); transition: width .3s; }
   @media (max-width: 720px) { .hm { display: none; } }
+  .swipe { position: absolute; top: 0; bottom: 0; width: 0; z-index: 650; pointer-events: none; }
+  .swipe::before { content: ''; position: absolute; top: 0; bottom: 0; left: -1px; width: 2px; background: #fff; box-shadow: 0 0 6px rgba(0,0,0,.6); }
+  .swipe button { position: absolute; top: 50%; left: -22px; width: 44px; height: 44px; margin-top: -22px; border-radius: 50%; border: 2px solid #fff; background: rgba(12,25,35,.85); color: #fff; font-size: 18px; cursor: ew-resize; pointer-events: auto; touch-action: none; }
+  .swipe .lab { position: absolute; top: 10px; font: 700 12px/1 system-ui, sans-serif; color: #fff; background: rgba(0,0,0,.55); padding: 5px 8px; border-radius: 6px; white-space: nowrap; }
+  .swipe .lab.l { right: 10px; } .swipe .lab.r { left: 10px; }
+  #map { position: relative; }
   .leaflet-popup-content { font: 13.5px/1.5 system-ui, "Noto Sans TC", sans-serif; min-width: 210px; }
   .leaflet-popup-content table td { padding: 2px 4px; border: 0; }
 </style>
@@ -93,6 +99,7 @@
 
   <div class="tools">
     <div class="seg" role="group" aria-label="圖層" data-en-aria="Layer" id="layers">
+      <button type="button" aria-pressed="false" data-l="swipe" data-en="Swipe before/after">前後滑動</button>
       <button type="button" aria-pressed="false" data-l="pre" data-en="Before NDVI">災前 NDVI</button>
       <button type="button" aria-pressed="false" data-l="post" data-en="After NDVI">災後 NDVI</button>
       <button type="button" aria-pressed="false" data-l="diff" data-en="Change">差值</button>
@@ -123,6 +130,6 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="nav.js?v=14"></script>
 <script src="edlib.js?v=5"></script>
-<script type="module" src="agri.js?v=8"></script>
+<script type="module" src="agri.js?v=9"></script>
 </body>
 </html>

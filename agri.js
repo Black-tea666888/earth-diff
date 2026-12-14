@@ -27,14 +27,44 @@ function imgUrl(t, k) {
   const m = imgs.get(t.c);
   return m ? m[k] : `cache/agri/${ev.id}/${t.c}-${k}.png?v=${encodeURIComponent(ev.generated || '')}`;
 }
+// Swipe mode: "after" NDVI everywhere, "before" NDVI clipped to the left of a draggable divider.
+map.createPane('agriPre').style.zIndex = 420;
+const prePane = map.getPane('agriPre');
+const swipeEl = document.createElement('div');
+swipeEl.className = 'swipe'; swipeEl.hidden = true;
+swipeEl.innerHTML = `<span class="lab l">${T('災前', 'Before')}</span><span class="lab r">${T('災後', 'After')}</span><button type="button" aria-label="${T('拖曳比較災前與災後', 'Drag to compare before and after')}">⇆</button>`;
+map.getContainer().appendChild(swipeEl);
+let swipeX = 0.5;
+function clipSwipe() {
+  if (layer !== 'swipe') { prePane.style.clipPath = ''; swipeEl.hidden = true; return; }
+  const size = map.getSize(), x = Math.round(size.x * swipeX);
+  const nw = map.containerPointToLayerPoint([0, 0]), se = map.containerPointToLayerPoint(size);
+  prePane.style.clipPath = `polygon(${nw.x}px ${nw.y}px, ${nw.x + x}px ${nw.y}px, ${nw.x + x}px ${se.y}px, ${nw.x}px ${se.y}px)`;
+  swipeEl.hidden = false; swipeEl.style.left = `${x}px`;
+}
+map.on('move zoom resize viewreset zoomend moveend', clipSwipe);
+{
+  const btn = swipeEl.querySelector('button');
+  L.DomEvent.disableClickPropagation(swipeEl);
+  const at = (e) => { const r = map.getContainer().getBoundingClientRect(); swipeX = Math.min(0.98, Math.max(0.02, (e.clientX - r.left) / r.width)); clipSwipe(); };
+  btn.addEventListener('pointerdown', (e) => { btn.setPointerCapture(e.pointerId); map.dragging.disable(); e.preventDefault(); });
+  btn.addEventListener('pointermove', (e) => { if (btn.hasPointerCapture(e.pointerId)) at(e); });
+  const up = (e) => { if (btn.hasPointerCapture?.(e.pointerId)) btn.releasePointerCapture(e.pointerId); map.dragging.enable(); };
+  btn.addEventListener('pointerup', up); btn.addEventListener('pointercancel', up);
+  btn.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); swipeX = Math.min(0.98, Math.max(0.02, swipeX + (e.key === 'ArrowLeft' ? -0.05 : 0.05))); clipSwipe(); } });
+}
 function drawOverlays() {
   overlays.clearLayers();
   if (!ev) return;
   const op = $('op').value / 100;
   for (const t of ev.towns) {
     const [w, s, e, n] = t.bounds;
-    L.imageOverlay(imgUrl(t, layer), [[s, w], [n, e]], { opacity: op, className: 'agri-ov', interactive: false }).addTo(overlays);
+    if (layer === 'swipe') {
+      L.imageOverlay(imgUrl(t, 'post'), [[s, w], [n, e]], { opacity: op, interactive: false }).addTo(overlays);
+      L.imageOverlay(imgUrl(t, 'pre'), [[s, w], [n, e]], { opacity: op, interactive: false, pane: 'agriPre' }).addTo(overlays);
+    } else L.imageOverlay(imgUrl(t, layer), [[s, w], [n, e]], { opacity: op, className: 'agri-ov', interactive: false }).addTo(overlays);
   }
+  clipSwipe();
 }
 async function drawOutlines() {
   outlines.clearLayers();
@@ -62,6 +92,7 @@ const LEG = {
 LEG.new = () => `<span><i style="background:rgb(220,38,38)"></i>${T('今年受損、去年同期沒有（較可能是事件造成）', 'Damaged now, not on the same dates last year (more likely the event)')}</span><span><i style="background:rgba(150,150,150,.7)"></i>${T('兩年都下降（多半是收割、翻耕）', 'Dropped both years (mostly harvest, ploughing)')}</span><span><i style="background:rgba(190,227,160,.8)"></i>${T('今年沒有受損', 'No damage now')}</span>`;
 LEG.flood = () => `<span><i style="background:rgb(37,99,235)"></i>${T('災後出現積水的農地', 'Farmland with standing water after the event')}</span><span><i style="background:rgba(210,210,210,.7)"></i>${T('其他農地', 'Other farmland')}</span><span class="note">${T('災前沒有水、災後 NDWI > 0', 'no water before, NDWI > 0 after')}</span>`;
 LEG.post = () => LEG.pre().replace(T('災前 NDVI：', 'NDVI before: '), T('災後 NDVI：', 'NDVI after: '));
+LEG.swipe = () => LEG.pre().replace(T('災前 NDVI：', 'NDVI before: '), T('左邊災前、右邊災後 NDVI，拖曳中間的把手：', 'NDVI before (left) and after (right), drag the handle: '));
 const legendText = () => LEG[layer]();
 function drawLegend() {
   const [t0, t1, t2] = cfg.thresholds;
@@ -225,7 +256,7 @@ $('png').addEventListener('click', async () => {
     g.fillStyle = '#ffffff'; g.fillRect(0, top, W, mapH);
     const X = (x) => ((x - w) / (e - w)) * W, Y = (y) => top + ((n - y) / (n - s)) * mapH;
     for (const t of ev.towns) {
-      try { const im = await loadImg(imgUrl(t, layer)); g.drawImage(im, X(t.bounds[0]), Y(t.bounds[3]), X(t.bounds[2]) - X(t.bounds[0]), Y(t.bounds[1]) - Y(t.bounds[3])); } catch { /* skip */ }
+      try { const im = await loadImg(imgUrl(t, layer === 'swipe' ? 'post' : layer)); g.drawImage(im, X(t.bounds[0]), Y(t.bounds[3]), X(t.bounds[2]) - X(t.bounds[0]), Y(t.bounds[1]) - Y(t.bounds[3])); } catch { /* skip */ }
     }
     await liteP;
     g.strokeStyle = '#1f2937'; g.lineWidth = 1.5;
