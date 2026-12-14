@@ -91,6 +91,12 @@
     body:has(#splash:not([hidden])) .ed-tabs { display: none; }
     body:has(#splash:not([hidden])) { padding-bottom: 0; }
   }
+  .ed-top { position: fixed; right: 16px; bottom: 20px; z-index: 900; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--rule); background: color-mix(in srgb, var(--paper) 92%, transparent); color: var(--ink); box-shadow: 0 6px 18px rgba(0,0,0,.25); cursor: pointer; display: grid; place-items: center; opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity .2s, transform .2s; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  .ed-top.on { opacity: 1; transform: none; pointer-events: auto; }
+  .ed-top:hover { border-color: var(--scan); }
+  .ed-top:focus-visible { outline: 2px solid var(--scan); outline-offset: 2px; }
+  @media (max-width: 720px) { .ed-top { bottom: calc(76px + env(safe-area-inset-bottom)); right: auto; left: 12px; } }
+  @media (prefers-reduced-motion: reduce) { .ed-top { transition: none; } }
   @media (max-width: 720px) and (prefers-reduced-motion: reduce) { .ed-sheet, .ed-scrim { transition: none; } }`;
   head.appendChild(st);
 
@@ -164,6 +170,20 @@
     else if (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey) { e.preventDefault(); openPalette(); }
   });
   window.EDOpenPalette = openPalette;
+
+  // Back to top on long pages.
+  if (!tabsOnly) {
+    const top = document.createElement('button');
+    top.type = 'button'; top.className = 'ed-top';
+    top.setAttribute('aria-label', en ? 'Back to top' : '回到頂端');
+    top.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
+    top.tabIndex = -1;
+    document.body.appendChild(top);
+    let shown = false;
+    const tick = () => { const on = scrollY > innerHeight * 1.5; if (on !== shown) { shown = on; top.classList.toggle('on', on); top.tabIndex = on ? 0 : -1; } };
+    addEventListener('scroll', tick, { passive: true });
+    top.onclick = () => { scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); document.querySelector('main h1, h1')?.focus?.({ preventScroll: true }); };
+  }
 
   document.querySelectorAll('.ed-lang').forEach((b) => { b.onclick = () => {
     try { localStorage.setItem('earth-diff-lang', en ? 'zh' : 'en'); } catch (e) { /* storage blocked */ }
