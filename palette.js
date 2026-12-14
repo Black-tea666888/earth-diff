@@ -133,7 +133,8 @@
       }
       if (q !== norm(input.value)) return; // typed on meanwhile
       sel = Math.min(sel, Math.max(0, shown.length - 1));
-      list.innerHTML = html + (shown.length ? shown.map((it, i) => `<li role="option" id="edp-o${i}" data-i="${i}" aria-selected="${i === sel}"><span class="k">${T(...KIND[it.kind])}</span><b>${hilite(it.title, q)}</b><span class="s">${esc(it.sub)}</span></li>`).join('')
+      const badge = q || recent().length;
+      list.innerHTML = html + (shown.length ? shown.map((it, i) => `<li role="option" id="edp-o${i}" data-i="${i}" aria-selected="${i === sel}">${badge ? `<span class="k">${T(...KIND[it.kind])}</span>` : ''}<b>${hilite(it.title, q)}</b><span class="s">${esc(it.sub)}</span></li>`).join('')
         : `<li class="edp-empty" role="presentation">${T('找不到。試試鄉鎮名、縣市或「農損」。', 'Nothing found. Try a township, a county or "crop".')}</li>`);
       input.setAttribute('aria-activedescendant', shown.length ? `edp-o${sel}` : '');
     };

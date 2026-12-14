@@ -28,27 +28,51 @@
   "shortcuts": [
     {
       "name": "查我家附近",
-      "url": "find.html"
-    },
-    {
-      "name": "土石流與坡地",
-      "url": "hazard.html"
-    },
-    {
-      "name": "全台排行",
-      "url": "rank.html"
+      "short_name": "查我家",
+      "url": "find.html",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
     },
     {
       "name": "本週變化",
-      "url": "weekly.html"
+      "url": "weekly.html",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
     },
     {
-      "name": "災害初篩",
-      "url": "alerts.html"
+      "name": "颱風農損",
+      "url": "agri.html",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
     },
     {
-      "name": "驗證案例",
-      "url": "verify.html"
+      "name": "土石流與坡地",
+      "short_name": "土石流",
+      "url": "hazard.html",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
     }
+  ],
+  "id": "./",
+  "categories": [
+    "education",
+    "utilities",
+    "weather"
   ]
 }
