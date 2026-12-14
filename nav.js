@@ -14,6 +14,7 @@
     rank: '<path d="M5 20V11M12 20V5M19 20v-6"/>',
     hazard: '<path d="M3 19c3-1 4-5 7-6s4 2 7 1 3-4 4-6"/><path d="M3 15c2-1 3-3 5-3"/><circle cx="17" cy="18" r="1.5"/>',
     more: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
   };
   const svg = (k) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k]}</svg>`;
   const links = [
@@ -47,16 +48,23 @@
   .ed-nav a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--scan); }
   .ed-nav a:hover { color: var(--ink); }
   .ed-nav a:focus-visible, .ed-tabs a:focus-visible, .ed-tabs button:focus-visible, .ed-sheet a:focus-visible { outline: 2px solid var(--scan); outline-offset: -2px; }
-  .ed-lang { margin-left: auto; font: 600 13px/1 var(--sans, system-ui); color: var(--ink-2); background: transparent; border: 1px solid var(--rule); border-radius: 999px; padding: 6px 10px; cursor: pointer; white-space: nowrap; }
+  .ed-find { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font: 500 13px/1 var(--sans, system-ui); color: var(--ink-2); background: var(--surface, transparent); border: 1px solid var(--rule); border-radius: 999px; padding: 6px 8px 6px 10px; cursor: pointer; white-space: nowrap; margin-right: 8px; }
+  .ed-find:hover { color: var(--ink); border-color: var(--scan); }
+  .ed-find kbd { font: 600 11px/1 ui-monospace, monospace; border: 1px solid var(--rule); border-radius: 5px; padding: 2px 4px; }
+  .ed-find svg { width: 16px; height: 16px; }
+  .ed-lang { font: 600 13px/1 var(--sans, system-ui); color: var(--ink-2); background: transparent; border: 1px solid var(--rule); border-radius: 999px; padding: 6px 10px; cursor: pointer; white-space: nowrap; }
   .ed-lang:hover { color: var(--ink); border-color: var(--scan); }
   .ed-lang-sheet { display: none; }
   .ed-nav .here { display: none; color: var(--ink-2); font-size: 14px; margin-left: auto; white-space: nowrap; }
-  .ed-nav .here + .ed-lang { margin-left: 10px; }
   h1 { font-family: var(--wide, inherit); }
   .leaflet-container { isolation: isolate; }
   .ed-tabs, .ed-sheet, .ed-scrim { display: none; }
   @media (max-width: 720px) {
     .ed-nav .pg { display: none; }
+    .ed-nav .here + .ed-find { margin-left: 10px; }
+    .ed-find .lbl, .ed-find kbd { display: none; }
+    .ed-find { padding: 7px; margin-right: 0; }
+    .ed-find svg { width: 18px; height: 18px; }
     .ed-nav .here { display: block; }
     body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
     .ed-tabs { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 1000; padding: 4px 4px env(safe-area-inset-bottom);
@@ -92,7 +100,7 @@
   nav.className = 'ed-nav';
   nav.setAttribute('aria-label', en ? 'Main pages' : '主要頁面');
   nav.innerHTML = `<div class="ed-nav-in"><a class="brand" href="index.html">Earth Diff</a>${links.map(([h, l]) =>
-    `<a class="pg" href="${h}"${h === here ? ' aria-current="page"' : ''}>${L(l)}</a>`).join('')}${cur ? `<span class="here">${L(cur[1])}</span>` : ''}<button type="button" class="ed-lang" lang="${en ? 'zh-Hant' : 'en'}">${en ? '中文' : 'EN'}</button></div>`;
+    `<a class="pg" href="${h}"${h === here ? ' aria-current="page"' : ''}>${L(l)}</a>`).join('')}${cur ? `<span class="here">${L(cur[1])}</span>` : ''}<button type="button" class="ed-find" aria-label="${en ? 'Search (Ctrl K)' : '搜尋（Ctrl K）'}" aria-keyshortcuts="Control+K Meta+K">${svg('search')}<span class="lbl">${en ? 'Search' : '搜尋'}</span><kbd>${/Mac|iP/.test(navigator.platform) ? '⌘' : 'Ctrl'} K</kbd></button><button type="button" class="ed-lang" lang="${en ? 'zh-Hant' : 'en'}">${en ? '中文' : 'EN'}</button></div>`;
   document.body.prepend(nav);
   const box = nav.firstElementChild, curA = nav.querySelector('.pg[aria-current]');
   if (curA && curA.offsetParent && curA.offsetLeft + curA.offsetWidth > box.clientWidth) box.scrollLeft = curA.offsetLeft - box.clientWidth / 2 + curA.offsetWidth / 2;
@@ -106,7 +114,7 @@
   const scrim = document.createElement('div'); scrim.className = 'ed-scrim';
   const sheet = document.createElement('div'); sheet.className = 'ed-sheet'; sheet.id = 'edSheet';
   sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-label', en ? 'All pages' : '所有功能');
-  sheet.innerHTML = links.map(([h, l, d, de]) => `<a href="${h}"${h === here ? ' aria-current="page"' : ''}><b>${L(l)}</b><span>${en ? de : d}</span></a>`).join('')
+  sheet.innerHTML = `<button type="button" class="ed-lang-sheet ed-find-sheet"><b>${en ? 'Search' : '搜尋'}</b><span>${en ? 'Any township, county, page or event' : '任何鄉鎮、縣市、頁面或事件'}</span></button>` + links.map(([h, l, d, de]) => `<a href="${h}"${h === here ? ' aria-current="page"' : ''}><b>${L(l)}</b><span>${en ? de : d}</span></a>`).join('')
     + `<button type="button" class="ed-lang ed-lang-sheet" lang="${en ? 'zh-Hant' : 'en'}"><b>${en ? '中文' : 'English'}</b><span>${en ? '切換成中文' : 'Switch to English'}</span></button>`
     + `<a href="index.html"><b>${L('回到地圖')}</b><span>${en ? 'Pick any place and compare any two dates' : '自己選地點、任兩個時間比對'}</span></a>`;
   document.body.append(bar, scrim, sheet);
@@ -139,6 +147,23 @@
     note.querySelector('button').onclick = () => { note.remove(); try { sessionStorage.setItem('ed-en-note', '1'); } catch (e) { /* ignore */ } };
     main.prepend(note);
   }
+
+  // Command palette (palette.js), loaded on first use.
+  const openPalette = () => {
+    setOpen(false);
+    if (window.EDPalette) return window.EDPalette.open();
+    const sc = document.createElement('script');
+    sc.src = 'palette.js?v=1';
+    sc.onload = () => window.EDPalette?.open();
+    document.head.appendChild(sc);
+  };
+  document.querySelectorAll('.ed-find, .ed-find-sheet, [data-palette]').forEach((b) => { b.onclick = openPalette; });
+  document.addEventListener('keydown', (e) => {
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable;
+    if ((e.key === 'k' || e.key === 'K') && (e.ctrlKey || e.metaKey) && !e.altKey) { e.preventDefault(); openPalette(); }
+    else if (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey) { e.preventDefault(); openPalette(); }
+  });
+  window.EDOpenPalette = openPalette;
 
   document.querySelectorAll('.ed-lang').forEach((b) => { b.onclick = () => {
     try { localStorage.setItem('earth-diff-lang', en ? 'zh' : 'en'); } catch (e) { /* storage blocked */ }
