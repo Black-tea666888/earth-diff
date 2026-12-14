@@ -43,6 +43,12 @@
   .ghost { background: var(--surface); color: var(--ink); border: 1px solid var(--rule); }
   .note { color: var(--ink-2); font-size: 13px; margin-top: 12px; }
   canvas { display: none; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .chips button { background: var(--track); color: var(--ink); border: 1px solid var(--rule); padding: 8px 12px; font-size: 14px; border-radius: 999px; }
+  .chips button:hover { border-color: var(--scan); }
+  .ideas h2 { font-size: 15px; margin: 0; color: var(--ink-2); font-weight: 600; }
+  .ideas .wk { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-top: 1px solid var(--rule); color: var(--ink); text-decoration: none; }
+  .ideas .wk span { color: var(--ink-2); white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -56,6 +62,7 @@
   <button type="button" class="ghost" id="gps" style="margin-top:8px;width:100%" data-en="Use my current location">用我現在的位置</button>
   <div id="watchBox"></div>
   <div id="out"></div>
+  <div id="ideas"></div>
   <canvas id="cv" width="1080" height="1080"></canvas>
 </main>
 <script src="edlib.js?v=5"></script>
@@ -84,6 +91,7 @@
   const shareLink = (tw) => `${location.origin}${location.pathname.replace(/find\.html$/, '')}index.html#${[tw.lat.toFixed(4), tw.lon.toFixed(4), 5, 'year', YA, YB].join(',')}`;
 
   function render(place, tw) {
+    $('ideas').hidden = true;
     const s = stats[String(tw.c)];
     const d = km(place.lat, place.lon, tw.lat, tw.lon).toFixed(1);
     const h = s ? s.h : [0, 0, 0, 0, 0];
@@ -91,7 +99,7 @@
     const link = shareLink(tw);
     $('out').innerHTML = `<div class="card">
       <p class="big">${esc(ED.label(tw))}</p>
-      <div class="note">${T(`你查的地點離這個鄉鎮中心約 ${d} 公里（資料以鄉鎮 5 公里範圍計算）`, `Your place is about ${d} km from the township centre (figures cover a 5 km box there).`)}</div>
+      <div class="note">${+d < 0.1 ? T('資料以鄉鎮中心 5 公里範圍計算。', 'Figures cover a 5 km box at the township centre.') : T(`你查的地點離這個鄉鎮中心約 ${d} 公里（資料以鄉鎮 5 公里範圍計算）`, `Your place is about ${d} km from the township centre (figures cover a 5 km box there).`)}</div>
       <div class="ba" id="ba" style="--x:50%;margin-top:12px">
         <img src="cache/towns/${tw.c}/a.jpg" alt="${YA} ${T('年衛星影像', 'satellite image')}"><img class="after" src="cache/towns/${tw.c}/b.jpg" alt="${YB} ${T('年衛星影像', 'satellite image')}">
         <span class="lab l">${YA}</span><span class="lab r">${YB}</span><div class="handle"></div>
@@ -243,6 +251,18 @@
     }; });
   };
   loadData().catch(() => {});
+  // Before the first search: a few places to try and this week's biggest changes, one tap each.
+  const EXAMPLES = ['花蓮縣光復鄉', '新竹縣寶山鄉', '嘉義縣溪口鄉', '彰化縣線西鄉', '臺中市西屯區', '高雄市橋頭區'];
+  const showTown = async (c) => { if (!towns) await loadData(); const t = towns.find((x) => String(x.c) === String(c)); if (t) { render({ lat: t.lat, lon: t.lon, name: ED.label(t) }, t); window.scrollTo({ top: 0, behavior: 'smooth' }); } };
+  Promise.all([loadData(), fetch('data/weekly.json').then((r) => r.json()).catch(() => null)]).then(([, wkd]) => {
+    const ex = EXAMPLES.map((n) => towns.find((t) => t.k + t.n === n)).filter(Boolean);
+    const net = (a) => (a.haBare || 0) + (a.haLoss || 0) - (a.haGain || 0);
+    const wk = (wkd?.all || []).filter((a) => a.flag).sort((a, b) => net(b) - net(a)).slice(0, 5);
+    if ($('out').innerHTML) return;
+    $('ideas').innerHTML = `<div class="card ideas"><h2>${T('試試這些地方', 'Try one of these')}</h2><div class="chips">${ex.map((t) => `<button type="button" data-c="${t.c}">${esc(ED.label(t))}</button>`).join('')}</div></div>`
+      + (wk.length ? `<div class="card ideas"><h2>${T('本週變化最大', 'Most change this week')}</h2><div style="margin-top:8px">${wk.map((a) => { const t = towns.find((x) => String(x.c) === String(a.c)); return t ? `<a class="wk" href="town.html?c=${t.c}">${esc(ED.label(t))}<span>${T('淨變化', 'net')} ${Math.round(net(a))} ${T('公頃', 'ha')}</span></a>` : ''; }).join('')}</div></div>` : '');
+    $('ideas').querySelectorAll('[data-c]').forEach((b) => { b.onclick = () => showTown(b.dataset.c); });
+  }).catch(() => {});
   Promise.all([
     fetch('data/alerts.json', { cache: 'no-cache' }).then((r) => r.json()).catch(() => null),
     fetch('data/weekly.json', { cache: 'no-cache' }).then((r) => r.json()).catch(() => null),
@@ -267,6 +287,9 @@
     $('go').disabled = true; $('out').innerHTML = `<p class="note">${T('查詢中…', 'Searching…')}</p>`;
     try {
       if (!towns) await loadData();
+      const nq = q.replace(/台/g, '臺').replace(/\s/g, '').toLowerCase();
+      const local = towns.find((t) => nq === (t.k + t.n) || nq === t.n || nq === (t.en || '').toLowerCase().replace(/\s/g, '') || (nq.length >= 3 && (t.k + t.n).startsWith(nq) && towns.filter((x) => (x.k + x.n).startsWith(nq)).length === 1));
+      if (local) { render({ lat: local.lat, lon: local.lon, name: ED.label(local) }, local); return; }
       const place = await geocode(q);
       if (!place) { $('out').innerHTML = `<p class="note">${T('找不到這個地址，請試試加上縣市與鄉鎮名稱。', 'Address not found. Try adding the county and township.')}</p>`; return; }
       render(place, nearest(place.lat, place.lon));
