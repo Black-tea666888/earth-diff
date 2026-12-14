@@ -171,6 +171,15 @@
   });
   window.EDOpenPalette = openPalette;
 
+  // Offline notice: pages already visited still open from the cache, but new data cannot load.
+  const off = document.createElement('div');
+  off.setAttribute('role', 'status');
+  off.style.cssText = 'position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:3100;background:#7c2d12;color:#fff;font:500 13.5px/1.3 system-ui,"Noto Sans TC",sans-serif;padding:8px 14px;border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.3);display:none;max-width:92vw;text-align:center';
+  off.textContent = en ? 'You are offline. Pages you opened before still work; new data will load when you are back online.' : '目前離線。看過的頁面仍可開啟，新資料要等恢復連線後才會載入。';
+  document.body.appendChild(off);
+  const net = () => { off.style.display = navigator.onLine ? 'none' : 'block'; };
+  addEventListener('online', net); addEventListener('offline', net); net();
+
   // Back to top on long pages.
   if (!tabsOnly) {
     const top = document.createElement('button');
