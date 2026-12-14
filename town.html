@@ -153,7 +153,7 @@
       ${flag ? `<span class="tag hot">${T(`最近一次災害初篩：有標示（新裸露地 ${flag.haBare} 公頃）`, `Latest hazard screening: flagged (${flag.haBare} ha new bare ground)`)}</span>` : alerts ? `<span class="tag ok">${T('最近一次災害初篩：沒有標示', 'Latest hazard screening: not flagged')}</span>` : ''}
       ${wkRank ? `<span class="tag">${T(`本週變化榜第 ${wkRank} 名`, `#${wkRank} this week`)}</span>` : ''}
       ${debris ? (ds.length ? `<a class="tag ${dsHi ? 'hot' : ''}" href="hazard.html?lat=${tw.lat}&lon=${tw.lon}&name=${encodeURIComponent(label(tw))}" style="text-decoration:none">${T(`土石流潛勢溪流 ${ds.length} 條${dsHi ? `（高風險 ${dsHi}）` : ''}`, `${ds.length} debris-flow streams${dsHi ? ` (${dsHi} high risk)` : ''}`)}</a>` : `<span class="tag">${T('沒有公告的土石流潛勢溪流', 'No listed debris-flow streams')}</span>`) : ''}
-      ${agriHits.map((e) => { const [p, b] = e.byTown[tw.c], x = b == null ? null : p - b; return `<a class="tag ${x != null && x >= 10 ? 'hot' : ''}" href="agri.html#${encodeURIComponent(e.id)}/${tw.c}" style="text-decoration:none">${T(`${esc(e.name)}農損：受損 ${p}%${b != null ? `（去年同期 ${b}%）` : ''}`, `${esc(e.name_en || e.name)} crop damage: ${p}%${b != null ? ` (same dates last year ${b}%)` : ''}`)}</a>`; }).join('')}
+      ${agriHits.map((e) => { const [p, b, , nw] = e.byTown[tw.c]; return `<a class="tag ${nw != null && nw >= 15 ? 'hot' : ''}" href="agri.html#${encodeURIComponent(e.id)}/${tw.c}" style="text-decoration:none">${nw != null ? T(`${esc(e.name)}：農地比去年新增受損 ${nw}%`, `${esc(e.name_en || e.name)}: ${nw}% of farmland newly damaged`) : T(`${esc(e.name)}農損：受損 ${p}%${b != null ? `（去年同期 ${b}%）` : ''}`, `${esc(e.name_en || e.name)} crop damage: ${p}%${b != null ? ` (same dates last year ${b}%)` : ''}`)}</a>`; }).join('')}
       ${tw.s.r === false ? `<span class="tag">${T('雲多，影像較少，數字僅供參考', 'Cloudy: few images, treat figures with care')}</span>` : ''}
     </div>
     ${myEvents.length ? `<div class="card" style="margin-top:12px"><b>${T('已知事件', 'Known events')}</b>${myEvents.map((e) => `<p style="margin:6px 0 0;font-size:14px">${esc(e.date.slice(0, 7))}・<b>${esc(EN && e.title_en || e.title)}</b>${T('：', ': ')}${esc(EN && e.detail_en || e.detail)} <a href="${esc(e.url)}" rel="noopener">${esc(EN && e.source_en || e.source)}</a></p>`).join('')}<p class="note" style="margin:6px 0 0">${T('衛星變化不一定都是這些事件造成的。', 'The satellite change is not necessarily caused by these events.')}</p></div>` : ''}
@@ -241,18 +241,18 @@
       const weeks = await Promise.all(days.map((d) => fetch(`data/weekly-history/${d}.json`).then((r) => r.json())));
       const pts = weeks.map((w) => { const r = w.rows.find((x) => String(x[0]) === String(tw.c)); return { day: w.day, bare: r ? r[1] : null, loss: r ? r[2] : null }; });
       const max = Math.max(8, ...pts.map((p) => (p.bare || 0) + (p.loss || 0)));
-      const W = 100 / Math.max(pts.length, 6);
+      const W = 100 / 12, off = (12 - pts.length) * W; // newest on the right, one slot per week
       const bars = pts.map((p, i) => {
         const b = (p.bare || 0) / max * 100, l = (p.loss || 0) / max * 100;
         return `<g><title>${p.day}: ${T('新裸露地', 'new bare')} ${p.bare ?? '–'}, ${T('植被減少', 'veg. loss')} ${p.loss ?? '–'} ${T('公頃', 'ha')}</title>
-          <rect x="${i * W + W * 0.18}" y="${100 - b}" width="${W * 0.64}" height="${b}" fill="#dc2626" rx="1"/>
-          <rect x="${i * W + W * 0.18}" y="${100 - b - l}" width="${W * 0.64}" height="${l}" fill="#ca8a04" rx="1"/></g>`;
+          <rect x="${off + i * W + W * 0.18}" y="${100 - b}" width="${W * 0.64}" height="${b}" fill="#dc2626" rx="1"/>
+          <rect x="${off + i * W + W * 0.18}" y="${100 - b - l}" width="${W * 0.64}" height="${l}" fill="#ca8a04" rx="1"/></g>`;
       }).join('');
       const thrY = 100 - 8 / max * 100;
       const last = pts[pts.length - 1];
       $('hist').innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none" style="width:100%;height:120px;display:block" role="img" aria-label="${T('每週新裸露地與植被減少', 'Weekly new bare ground and vegetation loss')}">
           <line x1="0" x2="100" y1="${thrY}" y2="${thrY}" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="2 2" vector-effect="non-scaling-stroke"/>${bars}</svg>
-        <div class="row" style="justify-content:space-between;font-size:12px;color:var(--ink-2);margin-top:4px"><span>${pts[0].day}</span><span>${last.day}</span></div>
+        <div style="position:relative;height:16px;font-size:12px;color:var(--ink-2);margin-top:4px">${pts.length >= 4 ? `<span style="position:absolute;left:${off}%">${pts[0].day.slice(5)}</span><span style="position:absolute;right:0">${last.day.slice(5)}</span>` : `<span style="position:absolute;right:0">${pts.length > 1 ? pts[0].day.slice(5) + ' – ' : ''}${last.day.slice(5)}</span>`}</div>
         <p class="note" style="margin:8px 0 0"><span style="color:#dc2626">■</span> ${T('新裸露地', 'New bare ground')} <span style="color:#ca8a04">■</span> ${T('植被減少，虛線是 8 公頃警示門檻。', 'Vegetation loss. Dashed line: 8 ha alert threshold.')}${T(`最近一次：新裸露地 ${last.bare ?? '–'} 公頃、植被減少 ${last.loss ?? '–'} 公頃。`, ` Latest: ${last.bare ?? '–'} ha new bare ground, ${last.loss ?? '–'} ha vegetation loss.`)}${pts.length < 3 ? T('每週一更新，紀錄會一週一週累積。', ' Updated every Monday; the history builds up week by week.') : ''}</p>`;
     } catch (e) { $('hist').innerHTML = `<p class="note" style="margin:0">${T('還沒有每週紀錄。', 'No weekly history yet.')}</p>`; }
   })();
