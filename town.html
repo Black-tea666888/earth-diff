@@ -20,7 +20,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="alternate" type="application/atom+xml" title="Earth Diff：台灣地表變化" href="data/feed.xml">
 <link rel="icon" href="favicon.svg">
-<link rel="stylesheet" href="sub.css?v=3">
+<link rel="stylesheet" href="sub.css?v=4">
 <style>
   .green { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; margin-top: 12px; font-size: 14px; }
   .green .bar { height: 10px; position: relative; }
@@ -47,6 +47,10 @@
   .chip:hover { border-color: var(--scan); }
   .chip img { width: 40px; height: 40px; border-radius: 8px; object-fit: cover; flex: none; }
   .cmp { display: flex; gap: 8px; margin-top: 8px; }
+  .sib { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13.5px; margin: 4px 0 10px; }
+  .sib a { text-decoration: none; padding: 6px 10px; border: 1px solid var(--rule); border-radius: 999px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 38%; }
+  .sib a:hover { border-color: var(--scan); }
+  .sib span { color: var(--ink-2); white-space: nowrap; }
   .jump { position: sticky; top: 49px; z-index: 40; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 18px -16px 0; padding: 8px 16px; background: color-mix(in srgb, var(--ground) 90%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
   .jump::-webkit-scrollbar { display: none; }
   .jump a { flex: none; font-size: 13.5px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--rule); color: var(--ink-2); text-decoration: none; background: var(--surface); }
@@ -150,6 +154,7 @@
   $('app').innerHTML = `
     <h1>${esc(label(tw))}</h1>
     <p class="sub">${T(`${esc(tw.en || '')}・${ED.YA} → ${ED.YB} 年衛星地表變化（以鄉鎮中心 5 公里範圍計算）`, `${ED.YA} → ${ED.YB} satellite land change (5 km box at the township centre)`)}</p>
+    ${(() => { const i = county.findIndex((x) => x.c === tw.c), pv = county[(i - 1 + county.length) % county.length], nx = county[(i + 1) % county.length]; return county.length > 1 ? `<nav class="sib" aria-label="${T('同縣市其他鄉鎮', 'Other townships in this county')}"><a href="town.html?c=${pv.c}" rel="prev" aria-keyshortcuts="ArrowLeft">‹ ${esc(EN ? pv.en || pv.n : pv.n)}</a><span>${esc(cty(tw.k))} ${i + 1} / ${county.length}</span><a href="town.html?c=${nx.c}" rel="next" aria-keyshortcuts="ArrowRight">${esc(EN ? nx.en || nx.n : nx.n)} ›</a></nav>` : ''; })()}
     <div class="status">
       ${flag ? `<span class="tag hot">${T(`最近一次災害初篩：有標示（新裸露地 ${flag.haBare} 公頃）`, `Latest hazard screening: flagged (${flag.haBare} ha new bare ground)`)}</span>` : alerts ? `<span class="tag ok">${T('最近一次災害初篩：沒有標示', 'Latest hazard screening: not flagged')}</span>` : ''}
       ${wkRank ? `<span class="tag">${T(`本週變化榜第 ${wkRank} 名`, `#${wkRank} this week`)}</span>` : ''}
@@ -258,6 +263,15 @@
     } catch (e) { $('hist').innerHTML = `<p class="note" style="margin:0">${T('還沒有每週紀錄。', 'No weekly history yet.')}</p>`; }
   })();
 
+  // ← / → move to the neighbouring township in the same county (not while typing or dragging the slider).
+  if (!window.__sibKeys) {
+    window.__sibKeys = true;
+    document.addEventListener('keydown', (e) => {
+      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable || document.querySelector('.edp')) return;
+      const a = document.querySelector(e.key === 'ArrowLeft' ? '.sib a[rel=prev]' : e.key === 'ArrowRight' ? '.sib a[rel=next]' : null);
+      if (a) { e.preventDefault(); location.href = a.href; }
+    });
+  }
   $('watchBtn').onclick = () => { const on = toggleWatch(tw); $('watchBtn').textContent = on ? T('已關注', 'Watching') : T('加入我的地點', 'Add to my places'); toast(on ? T('已加入我的地點', 'Added to my places') : T('已移除', 'Removed')); };
   $('imgBtn').onclick = async () => { $('imgBtn').disabled = true; const ok = await ED.photoCard(tw); $('imgBtn').disabled = false; if (!ok) toast(T('這個鄉鎮沒有衛星圖', 'No satellite images for this township')); };
   $('shareBtn').onclick = async () => { const r = await share(T(`${label(tw)}地表變化報告`, `${label(tw)}: land change report`), townLink(tw, vs)); if (r === 'copied') toast(T('連結已複製', 'Link copied')); };

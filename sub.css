@@ -67,3 +67,20 @@ input, select { font: inherit; padding: 10px 12px; border: 1px solid var(--rule)
 .ba .lab.l { left: 10px; } .ba .lab.r { right: 10px; }
 .ba input[type=range] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize; margin: 0; }
 @media (prefers-reduced-motion: reduce) { .toast, .btn, .ba .cls { transition: none; } .skel { animation: none; } }
+
+/* ---------- print: a clean paper copy of any report ---------- */
+@media print {
+  :root, :root:not([data-theme="dark"]), :root[data-theme="light"], :root[data-theme="dark"] {
+    --ground: #fff; --paper: #fff; --surface: #fff; --surface-2: #f3f4f4; --ink: #111; --ink-2: #444; --rule: #ccc; --track: #e5e7e7; --scan: #0a4f86; --on-scan: #fff;
+    color-scheme: light;
+  }
+  body { background: #fff; color: #111; font-size: 11pt; }
+  .ed-nav, .ed-tabs, .ed-sheet, .ed-scrim, .ed-top, .jump, .sib, .btn, button, form, .leaflet-control-container, [role="status"] { display: none !important; }
+  main { max-width: none; padding: 0; }
+  .card { break-inside: avoid; box-shadow: none; }
+  h2 { break-after: avoid; }
+  a { color: inherit; text-decoration: none; }
+  img, canvas, svg { max-width: 100% !important; break-inside: avoid; }
+  .ba { max-width: 120mm; margin-left: auto; margin-right: auto; }
+  @page { margin: 14mm; }
+}
