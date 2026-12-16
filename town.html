@@ -123,7 +123,7 @@
     EDEvents.load(),
     fetch('data/agri/index.json').then((r) => r.json()).catch(() => []),
   ]);
-  const agriHits = agriIdx.filter((e) => e.byTown && e.byTown[tw.c] && e.byTown[tw.c][0] != null);
+  const agriHits = agriIdx.filter((e) => e.byTown && e.byTown[tw.c] && e.byTown[tw.c][0] != null && !(e.byTown[tw.c][4] != null && e.byTown[tw.c][4] < 100));
   const myEvents = EDEvents.match(events, tw.k, tw.n, '2018-01-01').sort((a, b) => b.date.localeCompare(a.date));
   const dsRow = debris && debris.towns[tw.k + tw.n];
   const ds = { length: dsRow ? dsRow[0] : 0 }, dsHi = dsRow ? dsRow[1] : 0;

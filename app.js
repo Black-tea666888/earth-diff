@@ -2383,7 +2383,7 @@ Promise.all([fetch('data/weekly.json', { cache: 'no-cache' }).then((r) => r.json
   // Latest typhoon crop-damage event: farmland newly damaged compared with the same dates last year.
   const agriCard = (e) => {
     if (!e?.byTown) return '';
-    const tops = Object.entries(e.byTown).map(([c, v]) => [byC.get(c), v[3]]).filter(([a, p]) => a && p != null).sort((x, y) => y[1] - x[1]).slice(0, 3);
+    const tops = Object.entries(e.byTown).filter(([, v]) => v[4] == null || v[4] >= 100).map(([c, v]) => [byC.get(c), v[3]]).filter(([a, p]) => a && p != null).sort((x, y) => y[1] - x[1]).slice(0, 3);
     if (!tops.length) return '';
     return `<div class="sw-head sw-mine"><b>${t('最新颱風農損', 'Latest typhoon crop damage')}</b><span>${esc(t(e.name, e.name_en || e.name))}・${t('比去年同期新增受損', 'new damage vs same dates last year')}${e.newPct != null ? ` ${e.newPct}%` : ''}</span></div>`
       + `<ol>${tops.map(([a, p], i) => `<li><a href="agri.html#${encodeURIComponent(e.id)}/${a.c}"><span class="sw-n">${i + 1}</span><span class="sw-t">${esc(a.k + a.n)}</span><span class="sw-v">${p}%</span></a></li>`).join('')}</ol>`
