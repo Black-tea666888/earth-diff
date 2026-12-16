@@ -52,7 +52,7 @@
   form.ev input, form.ev select { font: inherit; font-size: 15px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); }
   .prog { height: 6px; background: var(--track); border-radius: 3px; overflow: hidden; margin-top: 10px; }
   .prog i { display: block; height: 100%; width: 0; background: var(--scan); transition: width .3s; }
-  @media (max-width: 720px) { .hm { display: none; } }
+  @media (max-width: 720px) { .hm { display: none; } #layers { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; scrollbar-width: none; -webkit-overflow-scrolling: touch; } #layers::-webkit-scrollbar { display: none; } #layers button { white-space: nowrap; flex: none; } }
   .swipe { position: absolute; top: 0; bottom: 0; width: 0; z-index: 650; pointer-events: none; }
   .swipe::before { content: ''; position: absolute; top: 0; bottom: 0; left: -1px; width: 2px; background: #fff; box-shadow: 0 0 6px rgba(0,0,0,.6); }
   .swipe button { position: absolute; top: 50%; left: -22px; width: 44px; height: 44px; margin-top: -22px; border-radius: 50%; border: 2px solid #fff; background: rgba(12,25,35,.85); color: #fff; font-size: 18px; cursor: ew-resize; pointer-events: auto; touch-action: none; }
@@ -131,6 +131,6 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="nav.js?v=17"></script>
 <script src="edlib.js?v=5"></script>
-<script type="module" src="agri.js?v=9"></script>
+<script type="module" src="agri.js?v=10"></script>
 </body>
 </html>

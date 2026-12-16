@@ -292,11 +292,13 @@ $('png').addEventListener('click', async () => {
 });
 
 // ---------- controls ----------
+const centerLayerBtn = () => { const c = $('layers'), b = c.querySelector('[aria-pressed=true]'); if (b && c.scrollWidth > c.clientWidth) c.scrollLeft = b.offsetLeft - c.offsetLeft - (c.clientWidth - b.offsetWidth) / 2; };
+requestAnimationFrame(centerLayerBtn);
 $('layers').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   layer = b.dataset.l;
   $('layers').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-  drawOverlays(); drawLegend();
+  drawOverlays(); drawLegend(); centerLayerBtn();
 });
 $('op').addEventListener('input', () => overlays.eachLayer((l) => l.setOpacity($('op').value / 100)));
 $('mode').addEventListener('click', (e) => {
