@@ -15,6 +15,9 @@
     hazard: '<path d="M3 19c3-1 4-5 7-6s4 2 7 1 3-4 4-6"/><path d="M3 15c2-1 3-3 5-3"/><circle cx="17" cy="18" r="1.5"/>',
     more: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
     search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+    auto: '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>',
   };
   const svg = (k) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k]}</svg>`;
   const links = [
@@ -52,6 +55,9 @@
   .ed-find:hover { color: var(--ink); border-color: var(--scan); }
   .ed-find kbd { font: 600 11px/1 ui-monospace, monospace; border: 1px solid var(--rule); border-radius: 5px; padding: 2px 4px; }
   .ed-find svg { width: 16px; height: 16px; }
+  .ed-theme { display: inline-grid; place-items: center; width: 32px; height: 32px; margin-right: 8px; color: var(--ink-2); background: transparent; border: 1px solid var(--rule); border-radius: 50%; cursor: pointer; }
+  .ed-theme:hover { color: var(--ink); border-color: var(--scan); }
+  .ed-theme svg { width: 16px; height: 16px; }
   .ed-lang { font: 600 13px/1 var(--sans, system-ui); color: var(--ink-2); background: transparent; border: 1px solid var(--rule); border-radius: 999px; padding: 6px 10px; cursor: pointer; white-space: nowrap; }
   .ed-lang:hover { color: var(--ink); border-color: var(--scan); }
   .ed-lang-sheet { display: none; }
@@ -82,7 +88,7 @@
     .ed-sheet a b { font-size: 16px; }
     .ed-sheet a span { font-size: 13px; color: var(--ink-2); }
     .ed-sheet a[aria-current="page"] { background: var(--track); }
-    .ed-nav .ed-lang { display: none; }
+    .ed-nav .ed-lang, .ed-nav .ed-theme { display: none; }
     .ed-sheet .ed-lang-sheet { display: flex; flex-direction: column; align-items: flex-start; width: 100%; margin: 0; padding: 12px 10px; border: 0; border-radius: 12px; background: none; color: var(--ink); text-align: left; font: inherit; cursor: pointer; }
     .ed-sheet .ed-lang-sheet b { font-size: 16px; }
     .ed-sheet .ed-lang-sheet span { font-size: 13px; color: var(--ink-2); }
@@ -106,7 +112,7 @@
   nav.className = 'ed-nav';
   nav.setAttribute('aria-label', en ? 'Main pages' : '主要頁面');
   nav.innerHTML = `<div class="ed-nav-in"><a class="brand" href="index.html">Earth Diff</a>${links.map(([h, l]) =>
-    `<a class="pg" href="${h}"${h === here ? ' aria-current="page"' : ''}>${L(l)}</a>`).join('')}${cur ? `<span class="here">${L(cur[1])}</span>` : ''}<button type="button" class="ed-find" aria-label="${en ? 'Search (Ctrl K)' : '搜尋（Ctrl K）'}" aria-keyshortcuts="Control+K Meta+K">${svg('search')}<span class="lbl">${en ? 'Search' : '搜尋'}</span><kbd>${/Mac|iP/.test(navigator.platform) ? '⌘' : 'Ctrl'} K</kbd></button><button type="button" class="ed-lang" lang="${en ? 'zh-Hant' : 'en'}">${en ? '中文' : 'EN'}</button></div>`;
+    `<a class="pg" href="${h}"${h === here ? ' aria-current="page"' : ''}>${L(l)}</a>`).join('')}${cur ? `<span class="here">${L(cur[1])}</span>` : ''}<button type="button" class="ed-find" aria-label="${en ? 'Search (Ctrl K)' : '搜尋（Ctrl K）'}" aria-keyshortcuts="Control+K Meta+K">${svg('search')}<span class="lbl">${en ? 'Search' : '搜尋'}</span><kbd>${/Mac|iP/.test(navigator.platform) ? '⌘' : 'Ctrl'} K</kbd></button><button type="button" class="ed-theme"></button><button type="button" class="ed-lang" lang="${en ? 'zh-Hant' : 'en'}">${en ? '中文' : 'EN'}</button></div>`;
   document.body.prepend(nav);
   const box = nav.firstElementChild, curA = nav.querySelector('.pg[aria-current]');
   if (curA && curA.offsetParent && curA.offsetLeft + curA.offsetWidth > box.clientWidth) box.scrollLeft = curA.offsetLeft - box.clientWidth / 2 + curA.offsetWidth / 2;
@@ -122,6 +128,7 @@
   sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-label', en ? 'All pages' : '所有功能');
   sheet.innerHTML = `<button type="button" class="ed-lang-sheet ed-find-sheet"><b>${en ? 'Search' : '搜尋'}</b><span>${en ? 'Any township, county, page or event' : '任何鄉鎮、縣市、頁面或事件'}</span></button>` + links.map(([h, l, d, de]) => `<a href="${h}"${h === here ? ' aria-current="page"' : ''}><b>${L(l)}</b><span>${en ? de : d}</span></a>`).join('')
     + `<button type="button" class="ed-lang ed-lang-sheet" lang="${en ? 'zh-Hant' : 'en'}"><b>${en ? '中文' : 'English'}</b><span>${en ? '切換成中文' : 'Switch to English'}</span></button>`
+    + `<button type="button" class="ed-lang-sheet ed-theme-sheet"><b></b><span></span></button>`
     + `<a href="index.html"><b>${L('回到地圖')}</b><span>${en ? 'Pick any place and compare any two dates' : '自己選地點、任兩個時間比對'}</span></a>`;
   document.body.append(bar, scrim, sheet);
   const btn = bar.querySelector('button');
@@ -159,7 +166,7 @@
     setOpen(false);
     if (window.EDPalette) return window.EDPalette.open();
     const sc = document.createElement('script');
-    sc.src = 'palette.js?v=1';
+    sc.src = 'palette.js?v=2';
     sc.onload = () => window.EDPalette?.open();
     document.head.appendChild(sc);
   };
@@ -170,6 +177,18 @@
     else if (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey) { e.preventDefault(); openPalette(); }
   });
   window.EDOpenPalette = openPalette;
+
+  // Day / night / follow system.
+  const TH = { light: ['淺色', 'Light', 'sun'], dark: ['深色', 'Dark', 'moon'], system: ['跟隨系統', 'System', 'auto'] };
+  const paintTheme = () => {
+    const m = window.EDTheme ? window.EDTheme.mode() : 'system', [zh, e, ic] = TH[m];
+    const next = en ? 'tap to switch' : '點一下切換';
+    document.querySelectorAll('.ed-theme').forEach((b) => { b.innerHTML = svg(ic); b.setAttribute('aria-label', en ? `Theme: ${e} (${next})` : `配色：${zh}（${next}）`); b.title = en ? `Theme: ${e}` : `配色：${zh}`; });
+    document.querySelectorAll('.ed-theme-sheet').forEach((b) => { b.querySelector('b').textContent = en ? `Theme: ${e}` : `配色：${zh}`; b.querySelector('span').textContent = en ? 'Light, dark or follow the system' : '淺色、深色或跟隨系統'; });
+  };
+  document.querySelectorAll('.ed-theme, .ed-theme-sheet').forEach((b) => { b.onclick = () => { window.EDTheme?.cycle(); paintTheme(); }; });
+  addEventListener('ed-theme', paintTheme);
+  paintTheme();
 
   // Offline notice: pages already visited still open from the cache, but new data cannot load.
   const off = document.createElement('div');

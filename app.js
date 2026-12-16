@@ -27,7 +27,7 @@ L.control.zoom({ position: 'topright' }).addTo(map); // keeps the bottom edge fr
 // Zoomed out: a dark canvas so the township colours read like an instrument
 // display. Zoomed in: satellite imagery with place names.
 // Day and night follow the system setting; colours come from the CSS tokens.
-const darkScheme = matchMedia('(prefers-color-scheme: dark)');
+const isNight = () => !(window.EDTheme ? window.EDTheme.isLight() : matchMedia('(prefers-color-scheme: light)').matches);
 const cssVar = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 // Esri gray canvases: keyless, served by the same host as the satellite imagery.
 const GRAY_ATTR = 'Esri, HERE, Garmin, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
@@ -37,7 +37,7 @@ const satBase = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/service
 const placeNames = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18, opacity: 0.85 });
 function syncBase() {
   const sat = map.getZoom() >= 11;
-  const night = darkScheme.matches;
+  const night = isNight();
   for (const [layer, want] of [[satBase, sat], [placeNames, sat], [darkBase, !sat && night], [lightBase, !sat && !night]]) {
     if (want && !map.hasLayer(layer)) layer.addTo(map);
     if (!want && map.hasLayer(layer)) map.removeLayer(layer);
@@ -52,7 +52,7 @@ const graticule = L.layerGroup();
 const syncGrid = () => { const z = map.getZoom() <= 10; if (z && !map.hasLayer(graticule)) graticule.addTo(map); if (!z && map.hasLayer(graticule)) map.removeLayer(graticule); };
 map.on('zoomend', syncGrid);
 syncGrid();
-darkScheme.addEventListener('change', () => {
+addEventListener('ed-theme', () => {
   syncBase();
   graticule.eachLayer((l) => l.setStyle({ color: cssVar('--scan') }));
   if (typeof restyle === 'function') restyle();

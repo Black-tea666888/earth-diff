@@ -30,6 +30,8 @@
     const get = (u) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null);
     const [towns, ev, agri] = await Promise.all([get('data/towns-index.json'), get('data/events.json'), get('data/agri/index.json')]);
     const items = [];
+    items.push({ kind: 'action', title: T('切換深色／淺色', 'Switch dark / light'), sub: T('再按一次回到跟隨系統', 'Again to follow the system'), key: norm('配色 深色 淺色 主題 夜間 dark light theme night mode'), run: () => { window.EDTheme?.cycle(); } });
+    items.push({ kind: 'action', title: en ? '切換成中文' : 'Switch to English', sub: en ? 'Chinese' : 'English', key: norm('語言 中文 英文 english chinese language lang'), run: () => { try { localStorage.setItem('earth-diff-lang', en ? 'zh' : 'en'); } catch { /* ignore */ } location.reload(); } });
     for (const [h, zh, e, dz, de, kw] of PAGES) items.push({ kind: 'page', href: h, title: T(zh, e), sub: T(dz, de), key: norm(`${zh} ${e} ${kw}`) });
     const counties = new Map();
     for (const t of towns || []) {
@@ -48,7 +50,7 @@
     return items;
   }
 
-  const KIND = { page: ['頁面', 'Page'], town: ['鄉鎮', 'Township'], county: ['縣市', 'County'], event: ['事件', 'Event'], agri: ['農損', 'Crop'] };
+  const KIND = { action: ['操作', 'Action'], page: ['頁面', 'Page'], town: ['鄉鎮', 'Township'], county: ['縣市', 'County'], event: ['事件', 'Event'], agri: ['農損', 'Crop'] };
   function score(it, q) {
     if (!q) return 0;
     const i = it.key.indexOf(q);
@@ -147,6 +149,7 @@
     };
     const go = (it, newTab) => {
       if (!it) return;
+      if (it.run) { close(); it.run(); return; }
       remember(it);
       if (newTab) { window.open(it.href, '_blank', 'noopener'); return; }
       close(false);

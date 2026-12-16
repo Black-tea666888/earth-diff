@@ -442,7 +442,11 @@ fieldset.group { min-width: 0; } /* fieldsets default to min-content width, whic
 .tour-set { display: inline-flex; align-items: center; gap: 4px; }
 /* ---------- one look for every system: controls are styled here, not by the OS ---------- */
 :root { color-scheme: dark; accent-color: var(--scan); }
-@media (prefers-color-scheme: light) { :root { color-scheme: light; } }
+@media (prefers-color-scheme: light) {
+:root:not([data-theme="dark"]) { color-scheme: light; }
+}
+:root[data-theme="light"] { color-scheme: light; }
+
 select, .bar-actions select, .tour-set select, .wb-bar select {
   -webkit-appearance: none; appearance: none; box-sizing: border-box;
   padding: 6px 30px 6px 10px; border: 1px solid var(--rule); border-radius: var(--r-sm);
@@ -566,7 +570,7 @@ input, select, textarea { color-scheme: inherit; }
 
 /* ---------- daylight theme: follows the system setting ---------- */
 @media (prefers-color-scheme: light) {
-  :root {
+:root:not([data-theme="dark"]) {
     --ground: #eaf0ef;
     --paper: #f8fbfa;
     --surface: #ffffff;
@@ -590,11 +594,40 @@ input, select, textarea { color-scheme: inherit; }
     --map-dot-line: #ffffff;
     color-scheme: light;
   }
-  .hero-btn.ghost { color: #dbe9f1; }
-  .readout { background: rgba(19, 38, 47, 0.82); }
-  .compare { box-shadow: 0 0 0 1px var(--rule); }
-  .hover-card, .choro-legend, .wb-bar { box-shadow: none; }
+:root:not([data-theme="dark"]) .hero-btn.ghost { color: #dbe9f1; }
+:root:not([data-theme="dark"]) .readout { background: rgba(19, 38, 47, 0.82); }
+:root:not([data-theme="dark"]) .compare { box-shadow: 0 0 0 1px var(--rule); }
+:root:not([data-theme="dark"]) .hover-card,:root:not([data-theme="dark"]) .choro-legend,:root:not([data-theme="dark"]) .wb-bar { box-shadow: none; }
 }
+:root[data-theme="light"] {
+    --ground: #eaf0ef;
+    --paper: #f8fbfa;
+    --surface: #ffffff;
+    --surface-2: #eef4f3;
+    --ink: #13262f;
+    --ink-2: #4f6670;
+    --rule: #d0dbd8;
+    --focus: #0a6fb8;
+    --scan: #0a6fb8;
+    --glass: rgba(250, 252, 251, 0.95);
+    --on-scan: #ffffff;
+    --card-end: #f6faf9;
+    --track: #e1e9e7;
+    --ghost-line: #9fb3b9;
+    --bar-top: #f7fbfa;
+    --map-bg: #dfe7e5;
+    --brand-a: #13262f;
+    --map-line: #8fa6ad;
+    --map-low: 226, 233, 231;
+    --map-dot: #0a6fb8;
+    --map-dot-line: #ffffff;
+    color-scheme: light;
+  }
+:root[data-theme="light"] .hero-btn.ghost { color: #dbe9f1; }
+:root[data-theme="light"] .readout { background: rgba(19, 38, 47, 0.82); }
+:root[data-theme="light"] .compare { box-shadow: 0 0 0 1px var(--rule); }
+:root[data-theme="light"] .hover-card,:root[data-theme="light"] .choro-legend,:root[data-theme="light"] .wb-bar { box-shadow: none; }
+
 
 /* ---------- panel tabs ---------- */
 .panel { padding-top: 0; }
