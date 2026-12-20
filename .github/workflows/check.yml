@@ -1,0 +1,36 @@
+name: Site checks
+
+# Fast checks (a few seconds): scripts parse, data JSON is valid, no broken local links,
+# and a changed script or stylesheet got a new ?v= on every page that loads it.
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths: ["**.js", "**.mjs", "**.css", "**.html", "manifest.webmanifest", ".github/workflows/check.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fetch the commit to compare versions against
+        id: base
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -n "$BASE" ] && [ "$BASE" != "0000000000000000000000000000000000000000" ] && git fetch -q --depth=1 origin "$BASE"; then
+            echo "sha=$BASE" >> "$GITHUB_OUTPUT"
+          fi
+      - env:
+          BASE: ${{ steps.base.outputs.sha }}
+        run: node tools/check.mjs $BASE
