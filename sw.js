@@ -1,11 +1,11 @@
 // Earth Diff service worker.
-// Pages, scripts and data: network first, so updates show at once; the cached copy is used only when offline.
+// Pages (every one is pre-cached, so each opens offline), scripts and data: network first, so updates show at once; the cached copy is used only when offline.
 // Vendor libraries (vendor/…, versioned with ?v=) never change: cache first.
 // Precomputed images (cache/…) are rebuilt by GitHub Actions now and then: the cached copy shows at once,
 // and a fresh copy is fetched in the background for next time (stale-while-revalidate).
 const VERSION = 'ed-v17';
 const SHELL = ['./', 'index.html', 'style.css', 'sub.css', 'nav.js', 'edlib.js', 'favicon.svg', 'manifest.webmanifest', 'lang.js', 'events.js',
-  'find.html', 'town.html', 'rank.html', 'weekly.html', 'hazard.html', 'alerts.html', 'verify.html', 'agri.html', 'agri-about.html', 'palette.js', 'theme.js',
+  'find.html', 'town.html', 'rank.html', 'weekly.html', 'hazard.html', 'alerts.html', 'verify.html', 'agri.html', 'agri-about.html', 'hk.html', 'explain.html', 'legal.html', 'palette.js', 'theme.js',
   'vendor/leaflet/leaflet.js?v=1.9.4', 'vendor/leaflet/leaflet.css?v=1.9.4'];
 
 self.addEventListener('install', (e) => {
