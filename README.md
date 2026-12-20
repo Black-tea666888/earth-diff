@@ -77,6 +77,8 @@ node test/run.mjs 25.075 121.24 5 2018-01-01 2018-12-31 2025-01-01 2025-12-31 ou
 
 GitHub Pages 會把檔案快取 10 分鐘。改了 JS 或 CSS 後，把 `index.html` 裡所有 `?v=` 的版本字串改成新的（例如日期加字母），回訪的人才不會拿到新舊混在一起的程式。
 
+每個 pull request（和改到程式的 push）都會跑「Site checks」（`node tools/check.mjs`，幾秒鐘）：所有 JS 能解析、`data/` 和 `cache/*/meta.json` 是合法 JSON、頁面裡的本機連結和 `sw.js` 預先快取的檔案都存在，而且改過的 JS／CSS 在每個載入它的頁面都換了新的 `?v=`。本機也可以跑：`node tools/check.mjs origin/main`。
+
 ## 檔案
 
 - `core.js`：搜尋、下載、合成、變化偵測、上色（無相依套件，瀏覽器與 Node 共用）
