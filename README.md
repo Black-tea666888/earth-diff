@@ -90,6 +90,7 @@ GitHub Pages 會把檔案快取 10 分鐘。改了 JS 或 CSS 後，把 `index.h
 - `data/towns.geojson`：鄉鎮市區界線，已簡化（見資料來源）
 - `explain.html`：原理說明頁
 - `index.html`、`style.css`：介面
+- `vendor/leaflet/`：Leaflet 1.9.4（BSD 2-Clause，放在本站，不靠外部 CDN；離線時地圖程式也能從快取載入）
 
 ## 資料來源
 
