@@ -89,6 +89,13 @@
     if (!j.length) return null;
     return { lat: +j[0].lat, lon: +j[0].lon, name: j[0].display_name };
   };
+  // The township an address names, e.g. 臺北市大安區 in "臺北市大安區羅斯福路四段1號" (also "臺北大安區").
+  // A township name alone counts only when no other county has one with the same name (not 大安區, 東區…).
+  const townInText = (nq) => {
+    const hit = (t) => nq.includes(t.k + t.n) || nq.includes(t.k.slice(0, -1) + t.n)
+      || (t.n.length >= 2 && nq.includes(t.n) && towns.filter((x) => x.n === t.n).length === 1);
+    return towns.filter(hit).sort((a, b) => (b.k + b.n).length - (a.k + a.n).length || b.n.length - a.n.length)[0] || null;
+  };
   const shareLink = (tw) => `${location.origin}${location.pathname.replace(/find\.html$/, '')}index.html#${[tw.lat.toFixed(4), tw.lon.toFixed(4), 5, 'year', YA, YB].join(',')}`;
 
   function render(place, tw) {
@@ -291,9 +298,21 @@
       const nq = q.replace(/台/g, '臺').replace(/\s/g, '').toLowerCase();
       const local = towns.find((t) => nq === (t.k + t.n) || nq === t.n || nq === (t.en || '').toLowerCase().replace(/\s/g, '') || (nq.length >= 3 && (t.k + t.n).startsWith(nq) && towns.filter((x) => (x.k + x.n).startsWith(nq)).length === 1));
       if (local) { render({ lat: local.lat, lon: local.lon, name: ED.label(local) }, local); return; }
-      const place = await geocode(q);
-      if (!place) { $('out').innerHTML = `<p class="note">${T('找不到這個地址，請試試加上縣市與鄉鎮名稱。', 'Address not found. Try adding the county and township.')}</p>`; return; }
-      render(place, nearest(place.lat, place.lon));
+      // A full address usually names its township ("台北市大安區羅斯福路…"). That township is used when the
+      // address lookup fails or finds nothing, and it beats the nearest township centre near a border.
+      const named = townInText(nq);
+      let place = null, failed = false;
+      try { place = await geocode(q); } catch { failed = true; }
+      if (place) { render(place, named && km(place.lat, place.lon, named.lat, named.lon) < 20 ? named : nearest(place.lat, place.lon)); return; }
+      if (named) {
+        render({ lat: named.lat, lon: named.lon, name: ED.label(named) }, named);
+        $('out').insertAdjacentHTML('afterbegin', `<p class="note">${failed
+          ? T(`地址查詢暫時連不上，先顯示你輸入的${esc(ED.label(named))}。`, `The address lookup is not answering right now, so this shows ${esc(ED.label(named))} from what you typed.`)
+          : T(`找不到這個確切地址，先顯示你輸入的${esc(ED.label(named))}。`, `That exact address was not found, so this shows ${esc(ED.label(named))} from what you typed.`)}</p>`);
+        return;
+      }
+      if (failed) throw new Error('geocode');
+      $('out').innerHTML = `<p class="note">${T('找不到這個地址，請試試加上縣市與鄉鎮名稱。', 'Address not found. Try adding the county and township.')}</p>`;
     } catch (err) {
       $('out').innerHTML = `<p class="note">${T('暫時查不到，請稍後再試。', 'Could not look that up. Please try again later.')}</p>`;
     } finally { $('go').disabled = false; }
