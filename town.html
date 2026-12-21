@@ -274,7 +274,8 @@
   }
   $('watchBtn').onclick = () => { const on = toggleWatch(tw); $('watchBtn').textContent = on ? T('已關注', 'Watching') : T('加入我的地點', 'Add to my places'); toast(on ? T('已加入我的地點', 'Added to my places') : T('已移除', 'Removed')); };
   $('imgBtn').onclick = async () => { $('imgBtn').disabled = true; const ok = await ED.photoCard(tw); $('imgBtn').disabled = false; if (!ok) toast(T('這個鄉鎮沒有衛星圖', 'No satellite images for this township')); };
-  $('shareBtn').onclick = async () => { const r = await share(T(`${label(tw)}地表變化報告`, `${label(tw)}: land change report`), townLink(tw, vs)); if (r === 'copied') toast(T('連結已複製', 'Link copied')); };
+  $('shareBtn').onclick = async () => { // r/<code>.html carries this township's title, numbers and image for link previews, then opens this page.
+    const r = await share(T(`${label(tw)}地表變化報告`, `${label(tw)}: land change report`), `r/${tw.c}.html${vs ? `?vs=${vs.c}` : ''}`); if (r === 'copied') toast(T('連結已複製', 'Link copied')); };
   const compare = (o) => {
     if (!o || o.c === tw.c) { toast(T('請輸入另一個鄉鎮', 'Type a different township')); return; }
     history.replaceState(null, '', townLink(tw, o));
