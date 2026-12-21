@@ -32,7 +32,8 @@
       fetch('data/town-stats.json').then((r) => r.json()),
     ]).then(([t, s]) => {
       if (s._y) { ED.YA = s._y[0]; ED.YB = s._y[1]; }
-      const towns = t.filter((x) => x.c && String(x.c).length === 7 && s[String(x.c)])
+      // Every Taiwan township, 金門縣 and 連江縣 included (their codes have 6 digits, the rest 7).
+      const towns = t.filter((x) => x.c && x.k !== '香港' && x.k !== '澳門' && s[String(x.c)])
         .map((x) => ({ ...x, s: s[String(x.c)] }));
       return { towns, stats: s };
     });

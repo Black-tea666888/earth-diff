@@ -779,7 +779,7 @@ function renderTownInfo() {
   const fig = `<p class="note">${t(`綠覆率 ${TOWN_A} 年 ${(st.g[0] * 100).toFixed(1)}% → ${TOWN_B} 年 ${(st.g[1] * 100).toFixed(1)}%，${tw.k}平均 ${(cAvg * 100).toFixed(1)}%。`,
       `Green cover ${(st.g[0] * 100).toFixed(1)}% in ${TOWN_A} → ${(st.g[1] * 100).toFixed(1)}% in ${TOWN_B}; ${countyLabel(tw.k)} average ${(cAvg * 100).toFixed(1)}%.`)}
       ${ok ? '' : t('這一區無雲影像太少，不列入排名。', 'Too few clear images here, so it is not ranked.')}</p>
-    <table class="tbl info-tbl"><thead><tr><th>${t('變化', 'Change')}</th><th>${t('面積', 'Area')}</th><th>${t(RG().zh + '排名', 'Rank in ' + RG().en)}</th><th>${t(`${tw.k}內`, `In ${countyLabel(tw.k)}`)}</th></tr></thead><tbody>${rows}</tbody></table>${String(tw.c).length === 7 ? `<p class="note"><a href="town.html?c=${tw.c}">${t('完整報告：全台排名、附近鄉鎮、互相比較', 'Full report: rankings, neighbours, compare')}</a></p>` : ''}`;
+    <table class="tbl info-tbl"><thead><tr><th>${t('變化', 'Change')}</th><th>${t('面積', 'Area')}</th><th>${t(RG().zh + '排名', 'Rank in ' + RG().en)}</th><th>${t(`${tw.k}內`, `In ${countyLabel(tw.k)}`)}</th></tr></thead><tbody>${rows}</tbody></table>${tw.k !== '香港' ? `<p class="note"><a href="town.html?c=${tw.c}">${t('完整報告：全台排名、附近鄉鎮、互相比較', 'Full report: rankings, neighbours, compare')}</a></p>` : ''}`;
   const TABS = [['fig', t('數據', 'Figures')], ['wiki', t('地方簡介', 'About')], ['clim', t('雨量氣溫', 'Climate')], ['src', t('資料來源', 'Sources')]];
   state.tab ??= 'fig';
   el.hidden = false;
@@ -2422,7 +2422,7 @@ function showPeek(tw) {
   }
   const s = stat(tw), h = s ? s.h : null;
   const num = (v) => (v >= 100 ? Math.round(v).toLocaleString() : (+v).toFixed(1));
-  const isTw = String(tw.c).length === 7;
+  const isTw = tw.k !== '香港'; // township reports cover all of Taiwan, 金門 and 馬祖 included
   el.innerHTML = `<div class="peek-main"><b>${esc(townName(tw))}</b>`
     + (h ? `<span>${t('新開發', 'New development')} <em>${num(h[0])}</em> ${t('公頃', 'ha')}・${t('植被增加', 'Vegetation gain')} ${num(h[2])} ${t('公頃', 'ha')}</span>` : '')
     + `</div><div class="peek-acts"><button type="button" class="btn primary" data-act="go">${t('看結果', 'Results')}</button>`

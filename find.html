@@ -68,7 +68,7 @@
   <div id="ideas"></div>
   <canvas id="cv" width="1080" height="1080"></canvas>
 </main>
-<script src="edlib.js?v=5"></script>
+<script src="edlib.js?v=6"></script>
 <script>
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -76,7 +76,7 @@
   const loadData = () => Promise.all([
     fetch('data/towns-index.json').then((r) => r.json()),
     fetch('data/town-stats.json').then((r) => r.json()),
-  ]).then(([t, s]) => { towns = t.filter((x) => x.c && String(x.c).length === 7 && x.k !== '香港' && x.k !== '澳門'); stats = s; if (s._y) [YA, YB] = s._y; });
+  ]).then(([t, s]) => { towns = t.filter((x) => x.c && x.k !== '香港' && x.k !== '澳門'); stats = s; if (s._y) [YA, YB] = s._y; });
   const km = (a, b, c, d) => {
     const R = 6371, r = Math.PI / 180, dLat = (c - a) * r, dLon = (d - b) * r;
     const h = Math.sin(dLat / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin(dLon / 2) ** 2;
