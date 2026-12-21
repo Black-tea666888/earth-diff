@@ -2,7 +2,8 @@
 // node tools/check.mjs [base-commit]
 //   1. every .js / .mjs file parses (node --check)
 //   2. every JSON file under data/, every cache/*/meta.json and the manifest parse
-//   3. every local src= / href= in the pages, and every file the service worker pre-caches, exists
+//   3. every local src= / href= in the pages, and every file the service worker pre-caches, exists;
+//      the township share pages in r/ match data/ (node tools/town-pages.mjs rebuilds them)
 //   4. with a base commit: a script or stylesheet that changed has a new ?v= wherever a page loads it
 //      (GitHub Pages caches files for 10 minutes, so an old ?v= can mix old and new code; see README "發布新版")
 import fs from 'node:fs';
@@ -55,6 +56,10 @@ else for (const m of shell[1].matchAll(/'([^']+)'/g)) {
   const f = m[1].split('?')[0];
   if (f !== './' && !fs.existsSync(f)) fail(`sw.js: pre-caches ${f}, which does not exist`);
 }
+
+// 3b. township share pages match the data they are built from
+try { execFileSync(process.execPath, ['tools/town-pages.mjs', '--check'], { stdio: 'pipe' }); }
+catch (e) { fail(String(e.stderr).trim()); }
 
 // 4. changed scripts and stylesheets got a new ?v=
 if (base) {
