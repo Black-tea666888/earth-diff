@@ -64,6 +64,8 @@
   .ed-nav .here { display: none; color: var(--ink-2); font-size: 14px; margin-left: auto; white-space: nowrap; }
   h1 { font-family: var(--wide, inherit); }
   .leaflet-container { isolation: isolate; }
+  .ed-credit { max-width: 980px; margin: 32px auto 12px; padding: 12px 16px 0; border-top: 1px solid var(--rule, #25404f); color: var(--ink-2); font: 12px/1.6 var(--sans, system-ui); text-align: center; }
+  .ed-credit a { color: inherit; }
   .ed-tabs, .ed-sheet, .ed-scrim { display: none; }
   @media (max-width: 720px) {
     .ed-nav .pg { display: none; }
@@ -198,6 +200,17 @@
   document.body.appendChild(off);
   const net = () => { off.style.display = navigator.onLine ? 'none' : 'block'; };
   addEventListener('online', net); addEventListener('offline', net); net();
+
+  // Source notice. Copernicus asks for it wherever modified Sentinel data is shown, and every page here
+  // shows Sentinel-derived images or numbers; pages that already carry it (the map, the licence page) are skipped.
+  if (!/Copernicus Sentinel data/.test(document.body.textContent)) {
+    const f = document.createElement('footer');
+    f.className = 'ed-credit';
+    f.innerHTML = `Contains modified Copernicus Sentinel data 2017–${new Date().getFullYear()} · ${en ? 'Landsat imagery courtesy of USGS' : 'Landsat 影像由 USGS 提供'} · `
+      + `<a href="legal.html">${en ? 'Copyright, licences and privacy' : '版權、授權與隱私'}</a>`;
+    const main = document.querySelector('main');
+    if (main) main.after(f); else document.body.append(f);
+  }
 
   // Back to top on long pages.
   if (!tabsOnly) {
