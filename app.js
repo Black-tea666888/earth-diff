@@ -549,7 +549,7 @@ function renderArea() {
     rankLine = `<p class="rank-line">${t(`「${m.zh}」${m.id === 'green' ? '平均' : '合計'}${RG().zh}第 ${r} 名（共 ${totals.length} 個縣市）`,
       `#${r} of ${totals.length} counties for ${m.en.toLowerCase()}`)}</p>`;
   }
-  $('areaCard').innerHTML = ok.length ? `<h3>${esc(k ? countyLabel(k) : t(RG().scopeZh, RG().scopeEn))}</h3>
+  $('areaCard').innerHTML = ok.length ? `<h3 aria-level="2">${esc(k ? countyLabel(k) : t(RG().scopeZh, RG().scopeEn))}</h3>
     <p class="note">${t(`${list.length} 個${RG().unitZh}，比較 ${TOWN_A} 和 ${TOWN_B} 年（各${RG().unitZh}周邊 5 × 5 公里）`,
       `${list.length} townships, ${TOWN_A} vs ${TOWN_B} (5 × 5 km around each township office)`)}</p>
     <dl class="figs">
@@ -2121,10 +2121,11 @@ async function startGlobe() {
   try {
     const gl = document.createElement('canvas').getContext('webgl2') || document.createElement('canvas').getContext('webgl');
     if (!gl) { splashShow(splashIdx); return; } // no WebGL: a before/after picture instead
-    const [{ createGlobe }, outline] = await Promise.all([
-      import('./globe.js'), fetch('data/towns-lite.geojson').then((r) => r.json()).catch(() => null)]);
+    // Take the globe layout before it downloads, so the text does not jump when it arrives.
     $('globeWrap').hidden = false;
     $('splash').classList.add('has-globe');
+    const [{ createGlobe }, outline] = await Promise.all([
+      import('./globe.js'), fetch('data/towns-lite.geojson').then((r) => r.json()).catch(() => null)]);
     globe = await createGlobe($('globe'), {
       outline, reduced: reducedMotion(), hiRes: matchMedia('(min-width: 1100px)').matches,
       // Tapping Taiwan or Hong Kong on the globe opens that region, same as the Explore button.
@@ -2161,8 +2162,10 @@ function openSplash() {
 {
   const brand = document.querySelector('.brand');
   brand.classList.add('is-link');
-  brand.tabIndex = 0;
-  brand.setAttribute('role', 'button');
+  // The button is inside the heading, so screen readers still find the page title as a heading.
+  const brandBtn = brand.querySelector('.brand-en');
+  brandBtn.tabIndex = 0;
+  brandBtn.setAttribute('role', 'button');
   brand.addEventListener('click', openSplash);
   brand.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openSplash(); } });
 }

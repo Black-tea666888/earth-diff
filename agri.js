@@ -142,7 +142,7 @@ const COLS = [
   ['l3', () => T('重度', 'Severe'), (s) => fmt(s.levelHa[3])],
   ['damagedHa', () => T('受損合計', 'Damaged'), (s) => fmt(s.damagedHa)],
   ['damagedPct', () => T('受損比例', 'Share'), (s) => (s.damagedPct == null ? '–' : `${fmt(s.damagedPct, 1)}%`)],
-  ['bar', () => '', (s) => bar(s)],
+  ['bar', () => T('程度分布', 'By severity'), (s) => bar(s)],
   ['basePct', () => T('去年同期', 'Same dates last year'), (s, t) => (t.base?.damagedPct == null ? '–' : `${fmt(t.base.damagedPct, 1)}%`)],
   ['excess', () => T('高於去年', 'Above last year'), (s, t) => { const x = excess(t); return x == null ? '–' : `<b style="color:${x >= 10 ? 'var(--hot-ink)' : 'inherit'}">${x > 0 ? '+' : ''}${fmt(x, 1)}</b>`; }],
   ['newHa', () => T('比去年新增', 'New vs last year'), (s) => (s.newHa == null ? '–' : `${fmt(s.newHa)}<span class="note"> ${s.bothHa < 100 ? T('（樣本少）', ' (few fields)') : fmt(s.newPct, 0) + '%'}</span>`)],

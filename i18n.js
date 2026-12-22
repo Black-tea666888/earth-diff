@@ -35,6 +35,11 @@ export function applyStatic(root = document) {
       el.setAttribute(target, lang === 'en' ? el.getAttribute(enAttr) : el.dataset[zhKey]);
     });
   }
+  const title = document.querySelector('meta[name="en-title"]');
+  if (title) {
+    if (title.dataset.zh === undefined) title.dataset.zh = document.title;
+    document.title = lang === 'en' ? title.content : title.dataset.zh;
+  }
   const btn = document.getElementById('langBtn');
   if (btn) btn.textContent = lang === 'en' ? '中文' : 'English';
 }

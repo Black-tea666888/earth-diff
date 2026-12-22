@@ -118,7 +118,7 @@
   nav.className = 'ed-nav';
   nav.setAttribute('aria-label', en ? 'Main pages' : '主要頁面');
   nav.innerHTML = `<div class="ed-nav-in"><a class="brand" href="index.html">Earth Diff</a><div class="pgs">${links.map(([h, l]) =>
-    `<a class="pg" href="${h}"${h === here ? ' aria-current="page"' : ''}>${L(l)}</a>`).join('')}</div>${cur ? `<span class="here">${L(cur[1])}</span>` : ''}<button type="button" class="ed-find" aria-label="${en ? 'Search (Ctrl K)' : '搜尋（Ctrl K）'}" aria-keyshortcuts="Control+K Meta+K">${svg('search')}<span class="lbl">${en ? 'Search' : '搜尋'}</span><kbd>${/Mac|iP/.test(navigator.platform) ? '⌘' : 'Ctrl'} K</kbd></button><button type="button" class="ed-theme"></button><button type="button" class="ed-lang" lang="${en ? 'zh-Hant' : 'en'}">${en ? '中文' : 'EN'}</button></div>`;
+    `<a class="pg" href="${h}"${h === here ? ' aria-current="page"' : ''}>${L(l)}</a>`).join('')}</div>${cur ? `<span class="here">${L(cur[1])}</span>` : ''}<button type="button" class="ed-find" aria-label="${en ? 'Search' : '搜尋'} ${/Mac|iP/.test(navigator.platform) ? '⌘' : 'Ctrl'} K" aria-keyshortcuts="Control+K Meta+K">${svg('search')}<span class="lbl">${en ? 'Search' : '搜尋'}</span> <kbd>${/Mac|iP/.test(navigator.platform) ? '⌘' : 'Ctrl'} K</kbd></button><button type="button" class="ed-theme"></button><button type="button" class="ed-lang" lang="${en ? 'zh-Hant' : 'en'}">${en ? '中文' : 'EN'}</button></div>`;
   document.body.prepend(nav);
   const box = nav.querySelector('.pgs'), curA = nav.querySelector('.pg[aria-current]');
   if (curA && curA.offsetParent && box.scrollWidth > box.clientWidth) box.scrollLeft = curA.offsetLeft - box.offsetLeft - box.clientWidth / 2 + curA.offsetWidth / 2;

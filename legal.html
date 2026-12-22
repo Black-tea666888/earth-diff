@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261223B">
+<link rel="stylesheet" href="style.css?v=20261223E">
 <style>
   .legal { max-width: 820px; margin: 0 auto; padding: 32px 24px 56px; }
   .legal h1 { font-size: clamp(26px, 5vw, 34px); margin: 0 0 10px; line-height: 1.2; }
@@ -26,7 +26,12 @@
   .legal .notice { display: block; margin: 6px 0 4px; padding: 8px 12px; border-left: 3px solid var(--scan); background: var(--surface); font-size: 14px; }
   .legal .meta { color: var(--ink-2); font-size: 14px; }
   .legal .back { display: inline-block; margin-bottom: 8px; color: var(--ink-2); font-size: 14px; }
+  html.en-wait .legal { visibility: hidden; }
 </style>
+<script>
+// English visitors: show the page once the English summary is in its place at the top, so nothing jumps.
+try { if (localStorage.getItem('earth-diff-lang') === 'en') document.documentElement.classList.add('en-wait'); } catch (e) { /* storage blocked */ }
+</script>
 </head>
 <body>
 <main class="legal">
@@ -124,7 +129,8 @@ try {
     at.after(h, p); document.title = 'Credits, licences and privacy | Earth Diff'; document.querySelector('.legal h1').textContent = 'Credits, licences and privacy';
   }
 } catch (e) { /* storage blocked */ }
+document.documentElement.classList.remove('en-wait');
 </script>
-<script src="nav.js?v=20"></script>
+<script src="nav.js?v=21"></script>
 </body>
 </html>
