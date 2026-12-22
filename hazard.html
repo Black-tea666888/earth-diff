@@ -82,7 +82,7 @@
 <div class="toast" id="toast" role="status"></div>
 <script src="vendor/leaflet/leaflet.js?v=1.9.4"></script>
 <script src="nav.js?v=20"></script>
-<script src="events.js?v=4"></script>
+<script src="events.js?v=5"></script>
 <script src="edlib.js?v=6"></script>
 <script>
 (async () => {
@@ -209,7 +209,7 @@
       return `<li class="it"><details><summary><span class="rank">${i + 1}</span><img src="cache/towns/${r.t.c}/thumb.jpg" alt="" width="44" height="44" loading="lazy">
         <span class="name"><b>${esc(ED.label(r.t))}</b>${flagged.includes(r) ? `<span class="rel hot">${T('建議查證', 'Worth checking')}</span>` : ''}${w ? EDEvents.farmTag(w) : ''}<span class="bar" style="display:block"><i style="width:${(v / top * 100).toFixed(1)}%"></i></span></span>
         <span class="val">${r.net == null ? '–' : v < 10 ? v.toFixed(1) : Math.round(v)}<small>${ha}</small></span></summary>
-        <div class="body">${w ? part(T('新裸露地', 'New bare'), w.haBare, '#dc2626') + part(T('植被減少', 'Veg. loss'), w.haLoss, '#ca8a04') + part(T('植被增加', 'Veg. gain'), w.haGain, '#16a34a') + EDEvents.farmLine(w) : ''}
+        <div class="body">${w ? EDEvents.spotPics(w, 'weekly', weekly && weekly.generated) + part(T('新裸露地', 'New bare'), w.haBare, '#dc2626') + part(T('植被減少', 'Veg. loss'), w.haLoss, '#ca8a04') + part(T('植被增加', 'Veg. gain'), w.haGain, '#16a34a') + EDEvents.farmLine(w) : ''}
         <p class="facts">${T('潛勢溪流', 'Streams')} <b>${r.s.n}</b>${T(' 條', '')}${r.s.hi ? T(`，高風險 <b>${r.s.hi}</b>`, `, <b>${r.s.hi}</b> high risk`) : ''}<br>${ED.YA} → ${ED.YB} ${T('新開發', 'new development')} <b>${r.longBare.toFixed(1)}</b> ${ha}</p>
         <div class="acts"><a class="btn" href="${townLink(r.t)}">${T('看報告', 'Report')}</a><a class="btn ghost" href="${range(r.t)}">${T('前後影像', 'Before and after')}</a></div></div></details></li>`;
     }).join('') || `<li class="note">${T('沒有符合的鄉鎮。', 'No matching township.')}</li>`;

@@ -48,7 +48,7 @@
   <ol class="rows" id="list"></ol>
 </main>
 <script src="vendor/leaflet/leaflet.js?v=1.9.4"></script>
-<script src="events.js?v=4"></script>
+<script src="events.js?v=5"></script>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -93,7 +93,7 @@
       const part = (label, v, color) => `<div class="part"><span>${label}</span><div class="bar"><i style="width:${(v / most * 100).toFixed(1)}%;background:${color}"></i></div><span>${v} ${ha}</span></div>`;
       return `<li class="it"><details${i ? '' : ' open'}><summary><span class="rank">${i + 1}</span><img src="cache/towns/${it.c}/thumb.jpg" alt="" width="44" height="44" loading="lazy">
       <span class="name"><b>${esc(nm(it))}</b></span><span class="val">${Math.round(net)}<small>${ha}</small></span></summary>
-      <div class="body">${part(T('新裸露地', 'New bare'), it.haBare, '#dc2626')}${part(T('植被減少', 'Veg. loss'), it.haLoss, '#ca8a04')}${part(T('植被增加', 'Veg. gain'), it.haGain || 0, '#16a34a')}${EDEvents.farmLine(it)}
+      <div class="body">${EDEvents.spotPics(it, 'alerts', d.generated)}${part(T('新裸露地', 'New bare'), it.haBare, '#dc2626')}${part(T('植被減少', 'Veg. loss'), it.haLoss, '#ca8a04')}${part(T('植被增加', 'Veg. gain'), it.haGain || 0, '#16a34a')}${EDEvents.farmLine(it)}
       ${EDEvents.line(EDEvents.match(events, it.k, it.n, d.windowA.start, d.windowB.end))}<div class="facts">${spotsLine(it)}</div>
       <div class="acts"><a class="btn" href="${range(it)}">${T('前後影像', 'Before and after')}</a><a class="btn ghost" href="town.html?c=${it.c}">${T('看報告', 'Report')}</a><a class="btn ghost" href="${hazard(it)}">${T('附近土石流', 'Debris flows nearby')}</a></div></div></details></li>`;
     }).join('')

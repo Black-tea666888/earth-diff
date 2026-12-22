@@ -11,7 +11,7 @@
   const line = (list) => (list.length ? `<span class="ev">${EN ? 'Possibly related: ' : '可能相關：'}${list.map((e) =>
     `<a href="${esc(e.url)}" rel="noopener" title="${esc(EN && e.detail_en || e.detail)}">${esc(e.date.slice(0, 7))} ${esc(EN && e.title_en || e.title)}</a>`).join(EN ? '; ' : '、')}</span>` : '');
   const css = document.createElement('style');
-  css.textContent = '.ev { display: block; margin-top: 3px; font-size: 12.5px; color: var(--warn-ink, #fcd34d); } .ev a { color: inherit; } .rows .name .farm { color: var(--ink-2); }';
+  css.textContent = '.ev { display: block; margin-top: 3px; font-size: 12.5px; color: var(--warn-ink, #fcd34d); } .ev a { color: inherit; } .rows .name .farm { color: var(--ink-2); } .pics { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; max-width: 460px; margin: 4px 0 10px; } .pics figure { position: relative; margin: 0; } .pics img { display: block; width: 100%; height: auto; border-radius: 6px; background: var(--track); } .pics figcaption { position: absolute; left: 8px; bottom: 8px; font-size: 12px; font-weight: 600; color: #fff; background: rgba(10, 22, 31, .72); border-radius: 6px; padding: 2px 8px; }';
   document.head.appendChild(css);
   const reportUrl = (k, n) => {
     const title = `回報事件：${k || ''}${n || ''}`;
@@ -26,5 +26,8 @@
     const p = farmShare(a);
     return p == null ? '' : `<p class="facts">${EN ? `On farmland <b>${p}%</b>` : `在農地上 <b>${p}%</b>`}${p >= MOSTLY ? (EN ? '. This may be fallow fields or harvest, but flooding and land clearing look the same.' : '，可能是休耕或收割，但淹水、整地看起來也一樣。') : ''}</p>`;
   };
-  window.EDEvents = { load, match, line, reportUrl, farmShare, farmTag, farmLine };
+  // Before and after pictures of the most-changed spot, saved by the screening for flagged townships.
+  const spotPics = (a, dir, stamp) => (a.img ? `<div class="pics">${[['a', EN ? 'A year earlier' : '一年前'], ['b', EN ? 'Now' : '現在']].map(([k, l]) =>
+    `<figure><img src="cache/spots/${dir}/${a.c}-${k}.jpg?v=${String(stamp || '').slice(0, 10)}" width="420" height="420" loading="lazy" alt="${EN ? 'Most-changed spot, ' : '變化最集中處，'}${l}"><figcaption>${l}</figcaption></figure>`).join('')}</div>` : '');
+  window.EDEvents = { spotPics, load, match, line, reportUrl, farmShare, farmTag, farmLine };
 })();

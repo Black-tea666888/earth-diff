@@ -51,7 +51,7 @@
   <button class="btn ghost more" id="more" hidden data-en="Show more">顯示更多</button>
 </main>
 <script src="vendor/leaflet/leaflet.js?v=1.9.4"></script>
-<script src="events.js?v=4"></script>
+<script src="events.js?v=5"></script>
 <script src="edlib.js?v=6"></script>
 <script>
 (() => {
@@ -111,7 +111,7 @@
       return `<li class="it${r.c === sel ? ' sel' : ''}" data-c="${r.c}"><details${opened.has(String(r.c)) ? ' open' : ''}><summary><span class="rank">${r._rank}</span><img src="cache/towns/${r.c}/thumb.jpg" alt="" width="44" height="44" loading="lazy">
         <span class="name"><b>${esc(nm(r))}</b>${ev ? `<span class="rel">${T('有可能相關的事件', 'Possibly related event')}</span>` : ''}${mode === 'gain' ? '' : EDEvents.farmTag(r)}<span class="bar ${mode === 'gain' ? 'gain' : ''}" style="display:block"><i style="width:${(v / top * 100).toFixed(1)}%"></i></span></span>
         <span class="val">${Math.abs(score(r)) < 10 ? score(r).toFixed(1) : Math.round(score(r))}<small>${T('公頃', 'ha')}</small></span></summary>
-        <div class="body">${part(T('新裸露地', 'New bare'), r.haBare, '#dc2626')}${part(T('植被減少', 'Veg. loss'), r.haLoss, '#ca8a04')}${part(T('植被增加', 'Veg. gain'), r.haGain, '#16a34a')}${mode === 'gain' ? '' : EDEvents.farmLine(r)}${delta(r)}${ev}
+        <div class="body">${mode === 'gain' ? '' : EDEvents.spotPics(r, 'weekly', d && d.generated)}${part(T('新裸露地', 'New bare'), r.haBare, '#dc2626')}${part(T('植被減少', 'Veg. loss'), r.haLoss, '#ca8a04')}${part(T('植被增加', 'Veg. gain'), r.haGain, '#16a34a')}${mode === 'gain' ? '' : EDEvents.farmLine(r)}${delta(r)}${ev}
         <div class="acts"><a class="btn" href="town.html?c=${r.c}">${T('看報告', 'Report')}</a><a class="btn ghost" href="${link(r)}">${T('前後影像', 'Before and after')}</a>${r.spots && mode !== 'gain' ? `<a class="btn ghost" href="${spotLink(r, r.spots[0])}">${T('最集中處', 'Hotspot')}</a>` : ''}</div></div></details></li>`;
     }).join('') : `<p class="empty">${T('找不到符合的鄉鎮。', 'No matching township.')}</p>`;
     $('more').hidden = l.length <= shown;
