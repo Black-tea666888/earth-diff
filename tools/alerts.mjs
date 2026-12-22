@@ -4,6 +4,7 @@
 // Writes data/alerts.json. These are satellite leads to be checked on site, not confirmed events.
 import fs from 'node:fs';
 import path from 'node:path';
+import sharp from 'sharp';
 import * as core from '../core.js';
 import { yearsApart, pairedComposites } from '../pairs.js';
 import { cropland } from '../agri-core.js';
@@ -56,6 +57,21 @@ function hotspots(ch, grid, farm, cellM = 500) {
   });
 }
 
+// Before and after pictures of the most-changed spot of each flagged township (1.4 km across), shown in the lists.
+const SPOT_DIR = path.join(root, 'cache', 'spots', path.basename(OUT, '.json'));
+const SPOT_KM = 1.4;
+async function spotImages(t, grid, spot, a, b) {
+  const size = Math.round((SPOT_KM * 1000) / grid.pixelM), clamp = (v, max) => Math.max(0, Math.min(max - size, Math.round(v - size / 2)));
+  const left = clamp(((spot.lon - grid.west) / (grid.east - grid.west)) * grid.w, grid.w), top = clamp(((grid.north - spot.lat) / (grid.north - grid.south)) * grid.h, grid.h);
+  for (const [k, scene] of [['a', a], ['b', b]]) {
+    await sharp(Buffer.from(core.rgbaTrueColor(scene, grid).buffer), { raw: { width: grid.w, height: grid.h, channels: 4 } })
+      .removeAlpha().extract({ left, top, width: size, height: size }).resize(420, 420, { kernel: 'lanczos3' })
+      .jpeg({ quality: 80, mozjpeg: true }).toFile(path.join(SPOT_DIR, `${t.c}-${k}.jpg`));
+  }
+}
+fs.rmSync(SPOT_DIR, { recursive: true, force: true });
+fs.mkdirSync(SPOT_DIR, { recursive: true });
+
 const YEARS = yearsApart([A.start, A.end], [B.start, B.end]);
 
 async function composite(grid, w) {
@@ -97,12 +113,13 @@ async function screen(t) {
     // Scattered small patches alone do not flag. Thresholds set on the validation cases in data/validation.json.
     const top = spots.length ? spots[0].ha : 0;
     const flag = enough && ((net >= THRESH_HA && top >= SPOT_MIN) || top >= SPOT_BIG);
-    all.push({ c: t.c, k: t.k, n: t.n, lat: t.lat, lon: t.lon, haBare: +haBare.toFixed(1), haLoss: +haLoss.toFixed(1), haGain: +(ch.areaHa[3] || 0).toFixed(1), haFarm, datesA: a.dates.length, datesB: b.dates.length, top, flag, ...(spots.length ? { spots } : {}) });
+    const img = flag && spots.length ? await spotImages(t, grid, spots[0], a, b).then(() => 1, (e) => { console.log(`${t.k}${t.n} no spot image: ${e.message}`); return 0; }) : 0;
+    all.push({ c: t.c, k: t.k, n: t.n, lat: t.lat, lon: t.lon, haBare: +haBare.toFixed(1), haLoss: +haLoss.toFixed(1), haGain: +(ch.areaHa[3] || 0).toFixed(1), haFarm, datesA: a.dates.length, datesB: b.dates.length, top, flag, ...(img ? { img } : {}), ...(spots.length ? { spots } : {}) });
     if (flag) {
       items.push({
         c: t.c, k: t.k, n: t.n, en: t.en, lat: t.lat, lon: t.lon,
         haBare: +haBare.toFixed(1), haLoss: +haLoss.toFixed(1), haGain: +haGain.toFixed(1), haFarm, datesA: a.dates.length, datesB: b.dates.length,
-        ...(spots.length ? { spots } : {}),
+        ...(img ? { img } : {}), ...(spots.length ? { spots } : {}),
       });
     }
   } catch (e) { failed++; console.log(`${t.k}${t.n} FAILED ${e.message}`); }
