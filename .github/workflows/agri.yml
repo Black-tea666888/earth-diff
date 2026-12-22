@@ -62,6 +62,7 @@ jobs:
             node tools/agri-index.mjs
             git add data/agri/index.json
             git diff --cached --quiet || git commit -qm "Crop damage index"
-            git push && break
+            git push && exit 0
             sleep $((i*5))
           done
+          echo "::error::Could not push the results"; exit 1
