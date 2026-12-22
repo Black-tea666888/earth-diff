@@ -21,7 +21,7 @@
 <link rel="alternate" type="application/atom+xml" title="Earth Diff：台灣地表變化" href="data/feed.xml">
 <link rel="icon" href="favicon.svg">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=1.9.4">
-<link rel="stylesheet" href="sub.css?v=4">
+<link rel="stylesheet" href="sub.css?v=5">
 <style>
   .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
   .stats div { background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 10px 12px; font-size: 13px; color: var(--ink-2); }
@@ -47,7 +47,7 @@
   <div class="card warn">
     <p class="note" style="margin:0" data-en-html="This is satellite screening: it only means the land here may have changed noticeably. It is &lt;b&gt;not a confirmed disaster&lt;/b&gt; and accuses no one. It has been checked against known events, construction sites and control sites; that is still few cases and overall accuracy is unknown, &lt;a href=&quot;verify.html&quot;&gt;see the validation&lt;/a&gt;. Rely on field checks and official announcements; to report danger call 1999 or the county government.">這是衛星初篩結果，只代表「這裡的地表可能有明顯變化」，<b>不是已確認的災害</b>，也不指控任何人或業者。已用已知事件、大型工程和對照點驗證，案例仍少，整體準確度未知，<a href="verify.html">看驗證案例</a>。請以現場查證及主管機關公告為準；發現危險請撥 1999 或通報當地縣市政府。</p>
   </div>
-  <div class="stats" id="stats"></div>
+  <div class="stats" id="stats" style="min-height:102px"></div>
   <div id="map" role="region" aria-label="初篩結果地圖" data-en-aria="Map of screening results"></div>
   <div class="legend"><span><i style="background:#dc2626"></i><span data-en="Above threshold">超過門檻</span></span><span><i style="background:#8a96a3"></i><span data-en="Checked, below">已檢查、未超過</span></span><span data-en="Bigger circle, larger change">圓越大，變化面積越大</span><span><i style="background:#f59e0b"></i><span data-en="Hotspot">變化最集中處</span></span></div>
   <p class="note" style="margin-top:10px" data-en-html="Want new results? &lt;a href=&quot;data/feed.xml&quot;&gt;Subscribe by RSS&lt;/a&gt; and each update appears in your reader.">想收到新的初篩結果？<a href="data/feed.xml">訂閱 RSS</a>，每次更新都會出現在你的閱讀器裡。</p>
@@ -106,6 +106,6 @@
   }).catch(() => { $('meta').textContent = T('無法讀取清單。', 'Could not load the list.'); });
 })();
 </script>
-<script src="nav.js?v=18"></script>
+<script src="nav.js?v=19"></script>
 </body>
 </html>

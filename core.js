@@ -245,11 +245,13 @@ export function composite(scenes, grid) {
 }
 
 // Share of comparable (clear) pixels that are clearly vegetated (NDVI > 0.4).
+// Open water never counts: over dark sea both bands are near zero, so noise alone can push NDVI past 0.4.
 export function greenCover(comp) {
   let clear = 0, green = 0;
   for (let i = 0; i < comp.clear.length; i++) {
     if (!comp.clear[i]) continue;
     clear++;
+    if (comp.wet?.[i] || nd(comp.green[i], comp.nir[i]) >= 0) continue;
     if (nd(comp.nir[i], comp.red[i]) > 0.4) green++;
   }
   return clear ? green / clear : NaN;

@@ -3,129 +3,131 @@
 <head>
 <meta charset="utf-8">
 <script src="theme.js?v=1"></script>
+<meta name="en-title" content="Hong Kong districts · Earth Diff">
+<meta name="en-ready" content="1">
+<script src="lang.js?v=1"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Earth Diff · 香港 · Hong Kong</title>
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261208ET">
+<title>香港 18 區地表變化 · Earth Diff</title>
+<meta name="description" content="香港 18 區 2018 到 2025 年的衛星地表變化：新開發、植被增減、水體變化排行，附地圖和前後對照影像。">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Earth Diff">
+<meta property="og:title" content="香港 18 區地表變化｜Earth Diff">
+<meta property="og:description" content="香港 18 區 2018 到 2025 年的衛星地表變化，附地圖和前後對照影像。">
+<meta property="og:url" content="https://black-tea666888.github.io/earth-diff/hk.html">
+<meta property="og:image" content="https://black-tea666888.github.io/earth-diff/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0c1923">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="sub.css?v=5">
 <style>
-  .hk-wrap { max-width: 1040px; margin: 0 auto; padding: 24px 20px 48px; }
-  .hk-wrap h1 { font-size: 22px; margin: 8px 0 6px; }
-  .hk-note { font-size: 14px; color: var(--ink-2); margin: 0 0 18px; max-width: 70ch; }
-  .hk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
-  .hk-card { text-align: left; padding: 0; border: 1px solid var(--rule); background: var(--surface); color: inherit; font: inherit; border-radius: var(--r-sm); cursor: pointer; overflow: hidden; }
-  .hk-card img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: var(--rule); }
-  .hk-card div { padding: 8px 10px 10px; }
-  .hk-card b { display: block; font-size: 15px; }
-  .hk-card small { color: var(--ink-2); font-size: 13px; }
-  .hk-card .num { font-family: var(--wide); font-weight: 800; font-size: 18px; }
-  .hk-card.none { cursor: default; opacity: 0.6; }
-  .hk-card.none .num { font-size: 15px; font-weight: 500; font-family: var(--sans); }
-  .hk-detail { margin-top: 22px; padding: 16px; border: 1px solid var(--rule); background: var(--paper); border-radius: var(--r-sm); }
-  .hk-detail h2 { font-size: 20px; margin: 0 0 6px; }
-  .hk-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
-  .hk-pair figure { margin: 0; }
-  .hk-pair img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--r-sm); background: var(--rule); }
-  .hk-pair figcaption { font-size: 13px; color: var(--ink-2); margin-top: 4px; }
-  .hk-meta { font-size: 14px; color: var(--ink-2); margin: 8px 0 0; }
-  .hk-meta.warn { color: #e0a33a; }
-  .hk-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-  .hk-top a { color: var(--ink-2); font-size: 14px; }
-  .hk-top a:hover { color: var(--ink); }
-  @media (max-width: 560px) { .hk-pair { grid-template-columns: 1fr; } }
+  main { max-width: 1040px; }
+  .cols { display: grid; gap: 22px; margin-top: 16px; }
+  .cols > * { min-width: 0; }
+  #map { aspect-ratio: 900 / 690; }
+  #list { list-style: none; padding: 0; margin: 14px 0 0; min-height: 1180px; }
+  #list li + li { margin-top: 6px; }
+  #list button { width: 100%; display: flex; align-items: center; gap: 12px; padding: 8px 12px 8px 8px; font: inherit; text-align: left; color: inherit; background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; cursor: pointer; }
+  #list button:hover { border-color: var(--scan); }
+  #list button[aria-current="true"] { border-color: var(--scan); box-shadow: 0 0 0 1px var(--scan); }
+  #list img { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; background: var(--track); flex: none; }
+  #list .rk { min-width: 22px; text-align: center; font-weight: 700; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  #list .nm { flex: 1; min-width: 0; font-weight: 600; font-size: 15.5px; }
+  #list .bar { margin-top: 6px; }
+  #list .v { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .detail h2 { margin: 0; font-size: 22px; }
+  .detail .hd { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+  .step { display: flex; gap: 6px; }
+  .step button { font: inherit; font-size: 20px; line-height: 1; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--rule); background: var(--surface); color: var(--ink); cursor: pointer; }
+  .step button:hover { border-color: var(--scan); }
+  .mets { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin-top: 12px; }
+  .met { font: inherit; text-align: left; color: inherit; background: var(--surface); border: 1px solid var(--rule); border-left: 5px solid var(--c); border-radius: 10px; padding: 9px 12px; cursor: pointer; }
+  .met[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--c); }
+  .met span { display: block; font-size: 13px; color: var(--ink-2); }
+  .met b { font-size: 18px; font-variant-numeric: tabular-nums; }
+  @media (min-width: 900px) { .cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } .detail { position: sticky; top: 64px; } }
+  @media (max-width: 899px) { .detail { order: -1; } .detail[data-auto] { display: none; } }
 </style>
 </head>
-<body data-nav="tabs">
-<div class="hk-wrap">
-  <div class="hk-top">
-    <a href="index.html" id="backLink">← Earth Diff</a>
-    <button type="button" class="btn ghost lang-btn" id="langBtn">English</button>
+<body>
+<main>
+  <h1 data-en="Hong Kong land change by district">香港 18 區地表變化</h1>
+  <p class="sub"><span id="yrs">2018 → 2025</span><span data-en=". Each district is a 5 × 5 km box around its centre. Automatic interpretation, not official data."> 年。每區以中心點周圍 5 × 5 公里計算。自動判讀，不是官方資料。</span></p>
+  <div class="seg" id="metrics" role="group" aria-label="變化項目" data-en-aria="Change type"></div>
+  <div class="cols">
+    <div>
+      <div id="map"></div>
+      <ol id="list"></ol>
+    </div>
+    <section class="detail" id="detail" data-auto aria-live="polite"></section>
   </div>
-  <h1 id="title">香港地區變化（2018 → 2025）</h1>
-  <p class="hk-note" id="note">每個地區比對以公園、建成區與山林都會被拍到的 5 × 5 公里範圍為準。地區中心點取自 OpenStreetMap 的行政區範圍。結果是自動判讀，不是官方資料。</p>
-  <div class="hk-grid" id="grid"></div>
-  <section class="hk-detail" id="detail" hidden></section>
-</div>
+  <p class="note" data-en="District centres and outlines: OpenStreetMap contributors (ODbL).">地區中心點與界線：OpenStreetMap 貢獻者（ODbL）。</p>
+</main>
+<script src="nav.js?v=19"></script>
+<script src="edlib.js?v=6"></script>
+<script src="edview.js?v=1"></script>
 <script>
-(function () {
-  var KEY = 'earth-diff-lang';
-  var en = false;
-  try { en = localStorage.getItem(KEY) === 'en'; } catch (e) { /* storage blocked */ }
-  var T = {
-    zh: { title: '香港地區變化（2018 → 2025）', back: '← Earth Diff',
-      note: '每個地區比對以地區中心點周圍 5 × 5 公里為範圍。地區中心點取自 OpenStreetMap 的行政區範圍。結果是自動判讀，不是官方資料。',
-      ha: '公頃', none: '尚未計算', before: '2018', after: '2025', changed: '由植被變成建物或裸露地', warn: '影像不足，結果僅供參考。', close: '關閉', toggle: 'English' },
-    en: { title: 'Hong Kong district change (2018 → 2025)', back: '← Earth Diff',
-      note: 'Each district is compared over a 5 × 5 km box around its centre. Centres come from OpenStreetMap district boundaries. Results are automatic interpretation, not official data.',
-      ha: 'ha', none: 'Not computed yet', before: '2018', after: '2025', changed: 'Vegetation turned into buildings or bare ground', warn: 'Too few clear images; treat as indicative.', close: 'Close', toggle: '中文' }
-  };
-  var grid = document.getElementById('grid');
-  var detail = document.getElementById('detail');
-  var districts = [];
-  var metas = {};
-
-  function L() { return en ? T.en : T.zh; }
-  function name(d) { return en ? d.en : d.n; }
-
-  function apply() {
-    document.documentElement.lang = en ? 'en' : 'zh-Hant';
-    document.getElementById('title').textContent = L().title;
-    document.getElementById('note').textContent = L().note;
-    document.getElementById('backLink').textContent = L().back;
-    document.getElementById('langBtn').textContent = L().toggle;
-    document.title = en ? 'Earth Diff · Hong Kong' : 'Earth Diff · 香港';
-    render();
-    if (detail.dataset.c) show(districts.find(function (d) { return String(d.c) === detail.dataset.c; }));
+(async () => {
+  const { METRICS, esc, value, fmt, mapLink, share } = ED;
+  const $ = (id) => document.getElementById(id);
+  const name = (d) => (EN ? d.en : d.n);
+  let metric = METRICS[0], cur = null, view = null, all, by, map;
+  const get = (u) => fetch(u).then((r) => { if (!r.ok) throw new Error(u); return r.json(); });
+  try {
+    const [idx, stats, shapes] = await Promise.all([get('data/hk-index.json'), get('data/hk-stats.json'), get('data/shapes-hk.json')]);
+    if (stats._y) [ED.YA, ED.YB] = stats._y;
+    $('yrs').textContent = `${ED.YA} → ${ED.YB}`;
+    all = idx.filter((d) => stats[d.c]).map((d) => ({ ...d, s: stats[d.c] }));
+    by = new Map(all.map((d) => [String(d.c), d]));
+    map = EDView.map($('map'), { shapes, name: (c) => (by.has(c) ? name(by.get(c)) : ''), onPick: (c) => pick(c, true), aria: T('香港 18 區變化地圖', 'Map of change in 18 Hong Kong districts') });
+  } catch (e) {
+    $('list').innerHTML = `<li class="card">${T('資料讀取失敗。檢查網路後重新整理。', 'Could not load the data. Check your connection and refresh.')}</li>`;
+    return;
   }
+  const ranked = () => all.slice().sort((a, b) => value(b, metric) - value(a, metric));
 
-  function render() {
-    grid.innerHTML = '';
-    districts.forEach(function (d) {
-      var m = metas[d.c];
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'hk-card' + (m ? '' : ' none');
-      b.disabled = !m;
-      var img = m ? 'cache/hk/' + d.c + '/thumb.jpg' : '';
-      var num = m ? Math.round(m.areaHa[1]).toLocaleString() + ' ' + L().ha : L().none;
-      b.innerHTML = (m ? '<img alt="" loading="lazy" src="' + img + '">' : '') +
-        '<div><b>' + name(d) + '</b><span class="num">' + num + '</span>' + (m ? '<br><small>' + (m.reliable === false ? L().warn : L().changed) + '</small>' : '') + '</div>';
-      if (m) b.addEventListener('click', function () { detail.dataset.c = String(d.c); show(d); });
-      grid.appendChild(b);
-    });
+  $('metrics').innerHTML = METRICS.map((m) => `<button type="button" data-m="${m.id}" aria-pressed="${m === metric}">${esc(m.short)}</button>`).join('');
+  $('metrics').onclick = (e) => { const b = e.target.closest('[data-m]'); if (b) setMetric(b.dataset.m); };
+  function setMetric(id) {
+    metric = METRICS.find((m) => m.id === id) || METRICS[0];
+    $('metrics').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === metric.id)));
+    paint();
   }
-
-  function show(d) {
-    var m = metas[d.c];
-    if (!m) { detail.hidden = true; return; }
-    detail.hidden = false;
-    var warn = m.reliable === false ? '<p class="hk-meta warn">' + L().warn + '</p>' : '';
-    detail.innerHTML =
-      '<div class="hk-top"><h2>' + name(d) + '</h2><button type="button" class="btn ghost lang-btn" id="closeDetail">' + L().close + '</button></div>' +
-      '<p class="hk-meta">' + Math.round(m.areaHa[1]).toLocaleString() + ' ' + L().ha + ' · ' + L().changed + '</p>' + warn +
-      '<div class="hk-pair">' +
-        '<figure><img alt="' + L().before + '" src="cache/hk/' + d.c + '/a.jpg"><figcaption>' + L().before + '</figcaption></figure>' +
-        '<figure><img alt="' + L().after + '" src="cache/hk/' + d.c + '/b.jpg"><figcaption>' + L().after + '</figcaption></figure>' +
-      '</div>';
-    document.getElementById('closeDetail').addEventListener('click', function () { detail.hidden = true; });
+  function paint() {
+    const list = ranked(), max = Math.max(...list.map((d) => Math.abs(value(d, metric))), 0.1);
+    map.paint({ value: (c) => (by.has(c) ? value(by.get(c), metric) : null), fmt: (v) => fmt(v, metric), color: metric.color, diverging: metric.id === 'green' });
+    $('list').innerHTML = list.map((d, i) => { const v = value(d, metric); return `<li><button type="button" data-c="${d.c}" aria-current="${String(d.c) === cur}"><span class="rk">${i + 1}</span><img src="cache/hk/${d.c}/thumb.jpg" alt="" width="44" height="44" loading="lazy"><span class="nm">${esc(name(d))}<span class="bar" style="display:block"><i style="width:${(100 * Math.abs(v)) / max}%;background:${v < 0 ? '#b45309' : metric.color}"></i></span></span><span class="v">${fmt(v, metric)}</span></button></li>`; }).join('');
   }
+  $('list').onclick = (e) => { const b = e.target.closest('[data-c]'); if (b) pick(b.dataset.c, true); };
 
-  document.getElementById('langBtn').addEventListener('click', function () {
-    en = !en;
-    try { localStorage.setItem(KEY, en ? 'en' : 'zh'); } catch (e) { /* ignore */ }
-    apply();
-  });
-
-  fetch('data/hk-index.json').then(function (r) { return r.json(); }).then(function (list) {
-    districts = list;
-    return Promise.all(list.map(function (d) {
-      return fetch('cache/hk/' + d.c + '/meta.json').then(function (r) { return r.ok ? r.json() : null; })
-        .catch(function () { return null; })
-        .then(function (m) { if (m) metas[d.c] = m; });
-    }));
-  }).then(apply);
+  function pick(c, user) {
+    const d = by.get(String(c)); if (!d) return;
+    cur = String(d.c); map.select(cur);
+    $('list').querySelectorAll('button').forEach((b) => b.setAttribute('aria-current', String(b.dataset.c === cur)));
+    const el = $('detail'), i = all.indexOf(d);
+    let shown = null;
+    if (user) { el.removeAttribute('data-auto'); history.replaceState(null, '', `#${cur}`); }
+    el.innerHTML = `<div class="hd"><h2>${esc(name(d))}</h2><span class="step"><button type="button" data-s="-1" aria-label="${T('上一區', 'Previous district')}">‹</button><button type="button" data-s="1" aria-label="${T('下一區', 'Next district')}">›</button></span></div>
+      <div id="ba"></div>
+      <div class="mets">${METRICS.map((m) => `<button type="button" class="met" data-k="${m.id}" aria-pressed="false" style="--c:${m.color}"><span>${esc(m.short)}</span><b>${fmt(value(d, m), m)}</b></button>`).join('')}</div>
+      <p class="note">${T('點一項變化，影像上會標出位置。', 'Tap a kind of change to mark it on the image.')}${d.s.r === false ? ' ' + T('這一區晴天影像少，數字僅供參考。', 'Few clear images here; treat the figures with care.') : ''}</p>
+      <div class="row"><a class="btn" href="${mapLink(d)}">${T('在地圖上比較', 'Compare on the map')}</a><button type="button" class="btn ghost" id="share">${T('分享', 'Share')}</button></div>`;
+    view = EDView.slider($('ba'), { base: `cache/hk/${d.c}/`, a: ED.YA, b: ED.YB, name: name(d) });
+    el.querySelectorAll('[data-s]').forEach((b) => { b.onclick = () => { const s = +b.dataset.s; pick(all[(i + s + all.length) % all.length].c, true); $('detail').querySelector(`[data-s="${s}"]`).focus(); }; });
+    el.querySelectorAll('[data-k]').forEach((b) => { b.onclick = () => {
+      const k = b.dataset.k; if (k === 'green') return setMetric('green');
+      shown = shown === k ? null : k;
+      el.querySelectorAll('[data-k]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.k === shown)));
+      view.changes(!!shown, shown);
+    }; });
+    $('share').onclick = async () => { const r = await share(T(`香港${d.n}地表變化`, `${d.en}, Hong Kong: land change`), `hk.html#${cur}`); if (r === 'copied') { $('share').textContent = T('已複製連結', 'Link copied'); setTimeout(() => { if ($('share')) $('share').textContent = T('分享', 'Share'); }, 1800); } };
+    if (user && innerWidth < 900) el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  }
+  paint();
+  const want = location.hash.slice(1);
+  pick(by.has(want) ? want : ranked()[0].c, by.has(want));
+  addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h !== cur && by.has(h)) pick(h, true); });
 })();
 </script>
-<script src="nav.js?v=18" defer></script>
 </body>
 </html>

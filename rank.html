@@ -20,8 +20,17 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="alternate" type="application/atom+xml" title="Earth Diff：台灣地表變化" href="data/feed.xml">
 <link rel="icon" href="favicon.svg">
-<link rel="stylesheet" href="sub.css?v=4">
+<link rel="stylesheet" href="sub.css?v=5">
 <style>
+  main { max-width: 1080px; }
+  .split { display: grid; gap: 18px; }
+  .split > * { min-width: 0; }
+  .mapbox { --evm-h: 52vh; }
+  #map:empty { aspect-ratio: 805 / 1200; max-height: calc(var(--evm-h) + 26px); width: 100%; }
+  .mapbox .evm svg { aspect-ratio: 805 / 1108; }
+  .picked { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 56px; margin-top: 8px; padding: 8px 12px; border: 1px solid var(--rule); border-radius: 12px; background: var(--surface); font-size: 14.5px; }
+  .picked .btn { padding: 8px 14px; font-size: 14px; white-space: nowrap; }
+  @media (min-width: 900px) { .split { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: start; } .mapbox { position: sticky; top: 64px; --evm-h: calc(100vh - 190px); } }
   .ctl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
   .ctl input { grid-column: 1 / -1; }
   ol { list-style: none; padding: 0; margin: 0; }
@@ -61,9 +70,14 @@
       <button aria-pressed="true" data-o="desc" data-en="Most first">由多到少</button>
       <button aria-pressed="false" data-o="asc" data-en="Least first">由少到多</button>
     </div>
+    <div class="split">
+    <div class="mapbox"><div id="map"></div><div class="picked" id="picked" aria-live="polite"><span data-en="Tap a township on the map.">點地圖上的鄉鎮看數字。</span></div></div>
+    <div>
     <ol id="list"><li class="skel" style="height:64px;margin-bottom:8px;list-style:none"></li><li class="skel" style="height:64px;margin-bottom:8px;list-style:none"></li><li class="skel" style="height:64px;margin-bottom:8px;list-style:none"></li><li class="skel" style="height:64px;margin-bottom:8px;list-style:none"></li><li class="skel" style="height:64px;margin-bottom:8px;list-style:none"></li></ol>
     <button class="btn ghost more" id="more" hidden data-en="Show more">顯示更多</button>
     <p style="margin-top:12px"><button class="btn ghost" id="csv" data-en="Download all data (CSV)">下載全部資料（CSV）</button></p>
+    </div>
+    </div>
   </section>
   <section id="countyView" hidden>
     <p class="note" style="margin:12px 0" data-en="Totals of all townships in each county; green cover is the average change. Tap a column to sort.">各縣市所有鄉鎮加總，綠覆率為平均變化。點欄位名稱排序。</p>
@@ -71,8 +85,9 @@
   </section>
   <p class="note" style="margin-top:20px" data-en="Figures come from automatic classification of Sentinel-2 imagery over a 5 km box at each township centre. They are estimates, not official statistics.">數字來自 Sentinel-2 影像的自動分類，以每個鄉鎮中心 5 公里範圍計算，是初步估計，不是官方統計。</p>
 </main>
-<script src="nav.js?v=18"></script>
+<script src="nav.js?v=19"></script>
 <script src="edlib.js?v=6"></script>
+<script src="edview.js?v=1"></script>
 <script>
 (async () => {
   const { METRICS, esc, load, value, fmt, townLink, county, short } = ED;
@@ -86,14 +101,35 @@
   $('county').innerHTML += counties.map((k) => `<option value="${esc(k)}">${esc(county(k))}</option>`).join('');
   if (p.get('m') && METRICS.some((m) => m.id === p.get('m'))) $('metric').value = p.get('m');
   if (p.get('k') && counties.includes(p.get('k'))) $('county').value = p.get('k');
-  let order = 'desc', shown = 50;
+  let order = 'desc', shown = 50, map = null, ranks = new Map(), focused = null;
+  const by = new Map(towns.map((x) => [String(x.c), x]));
+  // The map loads after the list; without it the page works as before.
+  fetch('data/shapes-tw.json').then((r) => r.json()).then((shapes) => {
+    map = EDView.map($('map'), { shapes, name: (c) => (by.has(c) ? ED.label(by.get(c)) : ''), onPick: pickTown, aria: T('全台鄉鎮變化地圖', 'Map of change by township') });
+    drawMap();
+  }).catch(() => { document.querySelector('.mapbox').hidden = true; });
+  function pickTown(c) {
+    const x = by.get(String(c)), m = METRICS.find((y) => y.id === $('metric').value); if (!x) return;
+    map?.select(c); picked = x;
+    $('picked').innerHTML = `<span><b>${esc(ED.label(x))}</b><br>${fmt(value(x, m), m)}${ranks.has(x) ? T(`・第 ${ranks.get(x)} 名`, ` · #${ranks.get(x)}`) : ''}</span><a class="btn" href="${townLink(x)}">${T('看報告', 'Report')}</a>`;
+  }
+  let picked = null;
+  function drawMap() {
+    if (!map) return;
+    const m = METRICS.find((x) => x.id === $('metric').value), k = $('county').value;
+    map.paint({ value: (c) => (by.has(c) ? value(by.get(c), m) : null), fmt: (v) => fmt(v, m), color: m.color, diverging: m.id === 'green', only: k ? (c) => by.get(c)?.k === k : null });
+    if (k !== focused) { focused = k; map.focus(k ? towns.filter((x) => x.k === k).map((x) => x.c) : null); }
+    if (picked && k && picked.k !== k) { picked = null; map.select(null); $('picked').innerHTML = `<span>${T('點地圖上的鄉鎮看數字。', 'Tap a township on the map.')}</span>`; }
+    if (picked) pickTown(picked.c);
+  }
 
   function draw() {
     const m = METRICS.find((x) => x.id === $('metric').value);
-    const k = $('county').value, q = $('q').value.trim();
+    const k = $('county').value, q = $('q').value.trim().replace(/台/g, '臺');
     let list = towns.filter((x) => !k || x.k === k).map((x) => ({ x, v: value(x, m) }));
     list.sort((a, b) => (order === 'desc' ? b.v - a.v : a.v - b.v));
     list.forEach((r, i) => { r.rank = i + 1; });
+    ranks = new Map(list.map((r) => [r.x, r.rank]));
     if (q) list = list.filter((r) => (r.x.k + r.x.n).includes(q) || (r.x.en || '').toLowerCase().includes(q.toLowerCase()));
     const max = Math.max(...list.map((r) => Math.abs(r.v)), 0.0001);
     $('list').innerHTML = list.slice(0, shown).map((r) => `<li class="it"><a href="${townLink(r.x)}">
@@ -105,6 +141,7 @@
     $('more').hidden = list.length <= shown;
     const u = new URLSearchParams(); u.set('m', m.id); if (k) u.set('k', k);
     history.replaceState(null, '', `?${u}`);
+    drawMap();
   }
 
   let csort = 'built';

@@ -13,6 +13,10 @@ on:
         description: Later year to compare with 2018 (empty = last year)
         required: false
         default: ""
+      green_only:
+        description: Only refresh the green-cover numbers (images untouched)
+        type: boolean
+        default: false
       force:
         description: Recompute towns that already have results
         type: boolean
@@ -44,7 +48,7 @@ jobs:
         run: echo "TOWN_B=${{ inputs.year_b }}" >> "$GITHUB_ENV"
       - if: env.TOWN_B == ''
         run: echo "TOWN_B=$(( $(date -u +%Y) - 1 ))" >> "$GITHUB_ENV"
-      - run: node tools/precompute-towns.mjs "${{ matrix.county }}" ${{ inputs.force && '--force' || '' }}
+      - run: node tools/precompute-towns.mjs "${{ matrix.county }}" ${{ inputs.force && '--force' || '' }} ${{ inputs.green_only && '--green' || '' }}
         env:
           TOWNS_OUT: out/towns
       - uses: actions/upload-artifact@v4

@@ -1058,9 +1058,21 @@ html, body { overflow-x: hidden; overflow-x: clip; max-width: 100%; }
   .splash.has-globe .globe-clock { top: calc(max(12px, env(safe-area-inset-top)) + 40px); left: 12px; transform: none; }
   .splash.has-globe .globe-note { display: none; }
   .splash.has-globe .splash-copy {
-    position: relative; z-index: 1; margin: 58svh 12px 24px; padding: 20px 18px 24px; border-radius: 22px;
+    position: relative; z-index: 1; margin: max(200px, calc(100svh - 432px)) 12px 24px; padding: 20px 18px 24px; border-radius: 22px;
     background: var(--glass); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
   }
+  /* Title, region and the button fit on the first screen; the explanation follows. */
+  .splash.has-globe .splash-copy { display: flex; flex-direction: column; }
+  .splash.has-globe .splash-title { font-size: 30px; }
+  .splash.has-globe .splash-title, .splash.has-globe .splash-cta { order: -1; }
+  .splash.has-globe .splash-cta { flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 8px; margin-top: 12px; }
+  .splash.has-globe .region-slider { margin: 0; }
+  .splash.has-globe .region-slide { grid-template-columns: 108px 1fr; column-gap: 14px; align-content: center; padding: 2px 0; }
+  .splash.has-globe .region-demo { grid-row: 1 / 3; }
+  .splash.has-globe .region-slide b { align-self: end; }
+  .splash.has-globe .region-dots { justify-content: center; margin: 0; }
+  .splash.has-globe .splash-go { width: 100%; min-height: 50px; }
+  .splash.has-globe .splash-link { min-height: 44px; }
   .splash.has-globe .splash-copy button,
   .splash.has-globe .splash-copy a,
   .splash.has-globe .splash-copy .region-slider { pointer-events: auto; }
@@ -1088,6 +1100,8 @@ html, body { overflow-x: hidden; overflow-x: clip; max-width: 100%; }
 /* ---------- "this week" card on the intro ---------- */
 .splash-week { margin-top: 24px; padding: 14px 14px 10px; border: 1px solid var(--rule); border-radius: 14px; background: color-mix(in srgb, var(--surface) 70%, transparent); }
 .splash-week[hidden] { display: none; }
+.splash-week.wait { min-height: 372px; opacity: .5; }
+.splash-fact { min-height: 3.4em; }
 .sw-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-bottom: 6px; }
 .sw-head b { font-size: 16px; }
 .sw-head span { font-size: 12.5px; color: var(--ink-2); }
@@ -1117,3 +1131,19 @@ html, body { overflow-x: hidden; overflow-x: clip; max-width: 100%; }
 @keyframes peek-in { from { transform: translateY(12px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .peek { animation: none; } }
 .sw-ev { display: block; font-size: 11.5px; font-weight: 500; color: var(--ink-2); }
+
+/* ---------- phones: one-line header on the map page, so the map starts near the top ---------- */
+@media (max-width: 720px) {
+  .bar { flex-wrap: nowrap; align-items: center; padding: 8px 12px; gap: 8px; }
+  .bar .brand-en { font-size: 20px; white-space: nowrap; }
+  .bar .brand-zh, .bar .tag { display: none; }
+  .bar .bar-actions { width: auto; margin-left: auto; flex-wrap: nowrap; gap: 6px; }
+  .bar .bar-actions .btn { min-height: 40px; padding: 0 11px; display: inline-flex; align-items: center; }
+  .bar .bar-actions [data-palette] span { display: none; }
+  .bar .bar-actions [data-palette] svg { margin: 0 !important; width: 18px; height: 18px; }
+  .bar .bar-actions .ed-theme svg { width: 18px; height: 18px; }
+  .bar .bar-actions .tools-menu { display: none; }
+  .bar .acct-btn { max-width: 34vw; overflow: hidden; text-overflow: ellipsis; }
+}
+@media (max-width: 380px) { .splash.has-globe .globe-status { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
+.leaflet-touch .leaflet-bar a, .leaflet-bar a { width: 38px; height: 38px; line-height: 38px; }

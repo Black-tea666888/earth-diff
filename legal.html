@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261204cT">
+<link rel="stylesheet" href="style.css?v=20261222A">
 <style>
   .legal { max-width: 820px; margin: 0 auto; padding: 32px 24px 56px; }
   .legal h2 { font-size: 21px; margin: 36px 0 12px; padding-top: 10px; border-top: 1px solid var(--rule); }
@@ -110,8 +110,17 @@
   <h2>聯絡</h2>
   <p>對內容、授權或隱私有疑問，或發現標示不正確，請寄信到 <a href="mailto:lixiangsu6@gmail.com">lixiangsu6@gmail.com</a>，會盡快修正。</p>
 
-  <h2 lang="en">English summary</h2>
+  <h2 lang="en" id="en">English summary</h2>
   <p lang="en">Earth Diff is a personal, non-commercial project. Contains modified Copernicus Sentinel data 2017–2026; Landsat imagery courtesy of the U.S. Geological Survey; imagery via Microsoft Planetary Computer. Basemaps and archived high-resolution imagery © Esri and its data providers. Township boundaries from the National Land Surveying and Mapping Center (Taiwan), Open Government Data License v1.0. Place search © OpenStreetMap contributors (ODbL). Place summaries from Wikipedia (CC BY-SA 4.0). Weather data by Open-Meteo.com (CC BY 4.0), from Copernicus ERA5. Opening globe imagery: NASA. Change classes are automated estimates, not official data, and must not be relied on for legal or property decisions. Without signing in, nothing leaves your browser; with Google sign-in, saved places are stored in Firebase and can be deleted from “My places”.</p>
 </main>
+<script>
+// English visitors read the English summary first; the full terms below are in Chinese.
+try {
+  if (localStorage.getItem('earth-diff-lang') === 'en') {
+    const h = document.getElementById('en'), p = h.nextElementSibling, at = document.querySelector('.legal .meta');
+    at.after(h, p); document.title = 'Credits, licences and privacy | Earth Diff'; document.querySelector('.legal .back').textContent = '← Back to the map';
+  }
+} catch (e) { /* storage blocked */ }
+</script>
 </body>
 </html>

@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#0c1923">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon.svg">
-<link rel="stylesheet" href="sub.css?v=4">
+<link rel="stylesheet" href="sub.css?v=5">
 <style>
   table { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
   th, td { padding: 6px; border-bottom: 1px solid var(--track); text-align: left; vertical-align: top; }
@@ -33,7 +33,7 @@
 
   <h2 data-en="Images used in each analysed event">各事件使用的影像</h2>
   <p class="note" data-en="Each 5 km box has its own before and after scene. Cloud is the share of cloud, cloud shadow or no data inside that box.">每個 5 公里範圍各自挑選災前、災後影像。雲量是該範圍內雲、雲影或無資料的比例。</p>
-  <div id="scenes"><p class="note" data-en="Loading…">讀取中…</p></div>
+  <div id="scenes" style="min-height:560px"><p class="note" data-en="Loading…">讀取中…</p></div>
 
   <h2 data-en="How it is computed">處理方法</h2>
   <ol>
@@ -68,7 +68,7 @@
   </ul>
   <p><a href="agri.html" data-en="Back to crop damage">回到農損地圖</a></p>
 </main>
-<script src="nav.js?v=18"></script>
+<script src="nav.js?v=19"></script>
 <script>
 (async () => {
   const T = window.T, esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

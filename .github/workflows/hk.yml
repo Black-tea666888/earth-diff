@@ -6,6 +6,10 @@ name: Precompute Hong Kong districts
 on:
   workflow_dispatch:
     inputs:
+      green_only:
+        description: Only refresh the green-cover numbers (images untouched)
+        type: boolean
+        default: false
       force:
         description: Recompute districts that already have results
         type: boolean
@@ -35,7 +39,7 @@ jobs:
       - name: Refresh district centres
         if: ${{ inputs.refine_centres }}
         run: node tools/hk-centres.mjs
-      - run: node tools/precompute-towns.mjs ${{ (inputs.force || inputs.refine_centres) && '--force' || '' }}
+      - run: node tools/precompute-towns.mjs ${{ (inputs.force || inputs.refine_centres) && '--force' || '' }} ${{ inputs.green_only && '--green' || '' }}
         env:
           TOWNS_INDEX: data/hk-index.json
           TOWNS_CACHE: cache/hk

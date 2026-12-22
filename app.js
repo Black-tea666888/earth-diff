@@ -1882,7 +1882,8 @@ function refreshLabels() {
   renderAccount();
   wayback.labels();
   labelMosaic(); labelDebris(); renderHere();
-  if (!$('splash').hidden) { splashShow(splashIdx); window.splashFact?.(); }
+  if (!$('splash').hidden) { if (!$('splash').classList.contains('has-globe')) splashShow(splashIdx); window.splashFact?.(); }
+  window.splashWeek?.();
   fillCounties();
   restyle();
   updateTourBar();
@@ -2095,7 +2096,7 @@ function startClock() {
 async function startGlobe() {
   try {
     const gl = document.createElement('canvas').getContext('webgl2') || document.createElement('canvas').getContext('webgl');
-    if (!gl) return; // no WebGL: the before/after picture stays
+    if (!gl) { splashShow(splashIdx); return; } // no WebGL: a before/after picture instead
     const [{ createGlobe }, outline] = await Promise.all([
       import('./globe.js'), fetch('data/towns-lite.geojson').then((r) => r.json()).catch(() => null)]);
     $('globeWrap').hidden = false;
@@ -2122,6 +2123,7 @@ async function startGlobe() {
     console.warn('globe', e);
     $('globeWrap').hidden = true;
     $('splash').classList.remove('has-globe');
+    splashShow(splashIdx);
   }
 }
 // Clicking the title brings back the intro with the globe.
@@ -2130,7 +2132,6 @@ function openSplash() {
   if (!sp.hidden) return;
   sp.classList.remove('leaving');
   sp.hidden = false;
-  splashShow(0);
   startGlobe();
 }
 {
@@ -2182,7 +2183,8 @@ function closeSplash(then, region = 'tw') {
   let seen = false;
   try { seen = !!sessionStorage.getItem('earth-diff-splash'); } catch { /* ignore */ }
   // Always open on the globe first, even for shared links: the linked place loads underneath and shows once the intro closes.
-  if (!seen) { sp.hidden = false; splashShow(0); startGlobe(); }
+  // The before/after picture (1.5 MB) loads only when the globe cannot run.
+  if (!seen) { sp.hidden = false; startGlobe(); }
   const cmp = $('splashCmp');
   let drag = false;
   const at = (e) => { const r = cmp.getBoundingClientRect(); splashSplit(Math.min(100, Math.max(0, ((e.clientX - r.left) / r.width) * 100))); };
@@ -2370,7 +2372,12 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { const m 
 // then how the places this browser watches did in the same screening.
 Promise.all([fetch('data/weekly.json', { cache: 'no-cache' }).then((r) => r.json()), fetch('data/events.json').then((r) => r.json()).then((d) => d.events || []).catch(() => []), fetch('data/agri/index.json').then((r) => r.json()).catch(() => [])]).then(([w, events, agriIdx]) => {
   const el = $('splashWeek');
-  if (!el || !w.generated || !w.all?.length) return;
+  if (!el || !w.generated || !w.all?.length) { if (el) el.hidden = true; return; }
+  // Redrawn when the language changes.
+  let names = null; // English township names, fetched only when needed
+  const placeName = (a) => { const x = lang === 'en' && names?.get(String(a.c)); return x ? `${x.en || a.n}, ${COUNTY_EN[a.k] || a.k}` : a.k + a.n; };
+  window.splashWeek = () => {
+    if (lang === 'en' && !names) { names = new Map(); fetch('data/towns-index.json').then((r) => r.json()).then((l) => { names = new Map(l.map((x) => [String(x.c), x])); window.splashWeek(); }).catch(() => {}); }
   const net = (a) => a.haBare + a.haLoss - (a.haGain || 0);
   const isFlag = (a) => (a.flag !== undefined ? a.flag : net(a) >= (w.thresholdHa || 8));
   const top = w.all.filter((a) => a.haBare != null).sort((a, b) => net(b) - net(a)).slice(0, 3);
@@ -2386,17 +2393,19 @@ Promise.all([fetch('data/weekly.json', { cache: 'no-cache' }).then((r) => r.json
     const tops = Object.entries(e.byTown).filter(([, v]) => v[4] == null || v[4] >= 100).map(([c, v]) => [byC.get(c), v[3]]).filter(([a, p]) => a && p != null).sort((x, y) => y[1] - x[1]).slice(0, 3);
     if (!tops.length) return '';
     return `<div class="sw-head sw-mine"><b>${t('最新颱風農損', 'Latest typhoon crop damage')}</b><span>${esc(t(e.name, e.name_en || e.name))}・${t('比去年同期新增受損', 'new damage vs same dates last year')}${e.newPct != null ? ` ${e.newPct}%` : ''}</span></div>`
-      + `<ol>${tops.map(([a, p], i) => `<li><a href="agri.html#${encodeURIComponent(e.id)}/${a.c}"><span class="sw-n">${i + 1}</span><span class="sw-t">${esc(a.k + a.n)}</span><span class="sw-v">${p}%</span></a></li>`).join('')}</ol>`
+      + `<ol>${tops.map(([a, p], i) => `<li><a href="agri.html#${encodeURIComponent(e.id)}/${a.c}"><span class="sw-n">${i + 1}</span><span class="sw-t">${esc(placeName(a))}</span><span class="sw-v">${p}%</span></a></li>`).join('')}</ol>`
       + `<a class="sw-more" href="agri.html#${encodeURIComponent(e.id)}">${t('看農損地圖', 'Crop damage map')}</a>`;
   };
-  const row = (a, lead, hot) => `<li><a href="town.html?c=${a.c}"><span class="sw-n">${lead}</span><span class="sw-t">${esc(a.k + a.n)}${evFor(a) ? `<small class="sw-ev">${t('可能相關', 'Possibly')}：${esc(t(evFor(a).title, evFor(a).title_en || evFor(a).title))}</small>` : ''}</span><span class="sw-v${hot ? '' : ' calm'}">${Math.round(Math.max(0, net(a)))} ${t('公頃', 'ha')}</span></a></li>`;
+  const row = (a, lead, hot) => `<li><a href="town.html?c=${a.c}"><span class="sw-n">${lead}</span><span class="sw-t">${esc(placeName(a))}${evFor(a) ? `<small class="sw-ev">${t('可能相關', 'Possibly')}：${esc(t(evFor(a).title, evFor(a).title_en || evFor(a).title))}</small>` : ''}</span><span class="sw-v${hot ? '' : ' calm'}">${Math.round(Math.max(0, net(a)))} ${t('公頃', 'ha')}</span></a></li>`;
   el.innerHTML = `<div class="sw-head"><b>${t('本週變化最大', 'Most change this week')}</b><span>${t(`${w.generated.slice(0, 10)} 更新・淨變化（扣掉季節性農地）`, `Updated ${w.generated.slice(0, 10)} · net change, seasonal farmland removed`)}</span></div>`
     + `<ol>${top.map((a, i) => row(a, i + 1, true)).join('')}</ol>`
     + (mine.length ? `<div class="sw-head sw-mine"><b>${t('我關注的地點', 'My places')}</b></div><ol>${mine.map((a) => row(a, isFlag(a) ? '●' : '○', isFlag(a))).join('')}</ol>` : '')
     + `<a class="sw-more" href="weekly.html">${t('看完整本週變化榜', 'Full weekly ranking')}</a>`
     + agriCard(agriIdx[0]);
-  el.hidden = false;
-}).catch(() => {});
+  el.hidden = false; el.classList.remove('wait');
+  };
+  window.splashWeek();
+}).catch(() => { $('splashWeek').hidden = true; });
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 

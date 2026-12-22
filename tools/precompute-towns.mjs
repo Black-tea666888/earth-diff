@@ -1,6 +1,7 @@
 // Precompute a 5 km comparison (2018 vs TOWN_B, default 2025) centred on every township.
 //   node tools/precompute-towns.mjs 臺中市 彰化縣     # some counties
 //   node tools/precompute-towns.mjs                   # all (slow: ~2 h)
+//   … --green                                          # only refresh greenA / greenB in meta.json, images untouched
 // Writes cache/towns/<code>/{a.jpg,b.jpg,cls.png,thumb.jpg,meta.json}.
 // cls.png stores the change class ×40 in a grey PNG (read back with round(v/40)).
 // Needs sharp (npm ci). Skips towns already computed for the same years unless --force.
@@ -21,7 +22,8 @@ const indexFile = process.env.TOWNS_INDEX ? path.resolve(process.env.TOWNS_INDEX
 const towns = JSON.parse(fs.readFileSync(indexFile, 'utf8'));
 const args = process.argv.slice(2);
 const force = args.includes('--force');
-const counties = args.filter((a) => a !== '--force');
+const greenOnly = args.includes('--green');
+const counties = args.filter((a) => !a.startsWith('--'));
 
 // Planetary Computer throttles bursts: retry 429 / 5xx with backoff.
 const rawFetch = globalThis.fetch;
@@ -50,13 +52,23 @@ async function composite(grid, y) {
 async function run(t) {
   // Skip towns already computed for these years (a new TOWN_B recomputes everything).
   const metaFile = path.join(root, String(t.c), 'meta.json');
-  if (!force && fs.existsSync(metaFile)) {
+  if (!force && !greenOnly && fs.existsSync(metaFile)) {
     try { const m = JSON.parse(fs.readFileSync(metaFile, 'utf8')); if (m.a === TOWN_A && m.b === TOWN_B) return 'skip'; } catch { /* recompute */ }
   }
   const dir = path.join(outRoot, String(t.c));
   const grid = core.makeGrid(t.lat, t.lon, TOWN_SIZE_KM);
   const [A, B] = await Promise.all([composite(grid, TOWN_A), composite(grid, TOWN_B)]);
   if (!A || !B) throw new Error('no clear scene');
+  if (greenOnly) {
+    const m = JSON.parse(fs.readFileSync(metaFile, 'utf8'));
+    if (m.a !== TOWN_A || m.b !== TOWN_B) throw new Error(`stored result is ${m.a}–${m.b}`);
+    if (String(m.datesA) !== String(A.dates) || String(m.datesB) !== String(B.dates)) throw new Error('scene choice differs from the stored result');
+    const was = [m.greenA, m.greenB];
+    m.greenA = +core.greenCover(A).toFixed(4); m.greenB = +core.greenCover(B).toFixed(4);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'meta.json'), JSON.stringify(m));
+    return `green ${was.join(' → ')} now ${m.greenA} → ${m.greenB}`;
+  }
   const ch = core.detectChange(A, B, grid);
   fs.mkdirSync(dir, { recursive: true });
   const n = grid.w;

@@ -8,7 +8,7 @@ const tname = (t) => (EN ? (t.en || t.n) : t.k + t.n);
 
 let cfg = { ...agri.DEFAULTS };
 let ev = null;          // current event
-let layer = 'level';
+let layer = 'new';           // what the event added; falls back to 'level' for runs without last year's comparison
 let sortKey = 'damagedPct';
 let selected = null;
 const imgs = new Map(); // town c -> { layer: dataURL|url }
@@ -62,7 +62,8 @@ function drawOverlays() {
     if (layer === 'swipe') {
       L.imageOverlay(imgUrl(t, 'post'), [[s, w], [n, e]], { opacity: op, interactive: false }).addTo(overlays);
       L.imageOverlay(imgUrl(t, 'pre'), [[s, w], [n, e]], { opacity: op, interactive: false, pane: 'agriPre' }).addTo(overlays);
-    } else L.imageOverlay(imgUrl(t, layer), [[s, w], [n, e]], { opacity: op, className: 'agri-ov', interactive: false }).addTo(overlays);
+    } else if (layer === 'new' && t.stats.newHa == null) continue; // no year-earlier comparison for this township
+    else L.imageOverlay(imgUrl(t, layer), [[s, w], [n, e]], { opacity: op, className: 'agri-ov', interactive: false }).addTo(overlays);
   }
   clipSwipe();
 }
@@ -101,7 +102,7 @@ function drawLegend() {
 
 // ---------- summary, table ----------
 function info() {
-  if (!ev) { $('evinfo').innerHTML = ''; $('kpis').innerHTML = ''; return; }
+  if (!ev) { $('evinfo').innerHTML = ''; $('kpis').innerHTML = ''; $('kpis2').innerHTML = ''; return; }
   const name = EN ? ev.name_en || ev.name : ev.name;
   const dates = (k) => {
     const ds = ev.towns.flatMap((t) => t.boxes.filter((b) => b[k]).map((b) => b[k].date));
@@ -113,16 +114,22 @@ function info() {
     <div class="note">${T('災前影像', 'Before')} ${esc(dates('pre'))}・${T('災後影像', 'After')} ${esc(dates('post'))}${ev.custom ? '・' + T('在瀏覽器計算', 'computed in this browser') : ''}</div>
     ${ev.official ? `<div class="note" style="margin-top:6px">${T('官方統計對照：', 'Official figures: ')}${esc(EN ? ev.official_en : ev.official)} ${ev.source ? `<a href="${esc(ev.source)}" target="_blank" rel="noopener">${T('來源', 'Source')}</a>` : ''}</div>` : ''}`;
   const t = ev.totals;
+  const tile = ([v, l]) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`;
+  const cmp = t.newHa != null && t.bothHa; // compared pixel by pixel with last year: lead with what the event added
+  const ha = (v) => `${fmt(v)}<small>${T('公頃', 'ha')}</small>`;
+  const severe = [ha(t.levelHa[3]), T('重度受損', 'Severe')], dmg = [t.damagedPct == null ? '–' : fmt(t.damagedPct, 1) + '%', T('受損比例（含收割等季節變化）', 'Share damaged (harvest included)')];
   $('kpis').innerHTML = [
-    [fmt(t.cropAssessedHa), T('判讀的農地（公頃）', 'Farmland assessed (ha)')],
-    [fmt(t.damagedHa), T('受損（公頃，輕中重度）', 'Damaged (ha, all levels)')],
-    [t.damagedPct == null ? '–' : fmt(t.damagedPct, 1) + '%', T('受損比例', 'Share damaged')],
-    ...(t.baseDamagedPct != null ? [[`${fmt(t.baseDamagedPct, 1)}%`, T('去年同期比例（季節性）', 'Same dates last year (seasonal)')], [`${t.damagedPct - t.baseDamagedPct > 0 ? '+' : ''}${fmt(t.damagedPct - t.baseDamagedPct, 1)}`, T('高於去年（百分點）', 'Above last year (pts)')]] : []),
-    [fmt(t.levelHa[3]), T('重度受損（公頃）', 'Severe (ha)')],
-    ...(t.newHa != null && t.bothHa ? [[fmt(t.newHa), T(`比去年新增受損（公頃，${fmt(t.newPct, 1)}%）`, `New damage vs last year (ha, ${fmt(t.newPct, 1)}%)`)]] : []),
-    ...(t.floodHa != null ? [[fmt(t.floodHa), T('淹水農地（公頃）', 'Flooded farmland (ha)')]] : []),
-    [fmt(t.cropNoDataHa), T('雲遮無法判讀（公頃）', 'Hidden by cloud (ha)')],
-  ].map(([v, l]) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join('');
+    cmp ? [ha(t.newHa), T(`比去年新增受損（${fmt(t.newPct, 1)}%）`, `New damage vs last year (${fmt(t.newPct, 1)}%)`)] : dmg,
+    severe,
+    t.floodHa != null ? [ha(t.floodHa), T('淹水農地', 'Flooded farmland')] : [ha(t.damagedHa), T('受損', 'Damaged')],
+  ].map(tile).join('');
+  $('kpis2').innerHTML = [
+    [fmt(t.cropAssessedHa), T('判讀的農地，公頃', 'Farmland assessed, ha')],
+    [fmt(t.damagedHa), T('受損，公頃（輕中重度）', 'Damaged, ha (all levels)')],
+    ...(cmp ? [dmg] : []),
+    ...(t.baseDamagedPct != null ? [[`${fmt(t.baseDamagedPct, 1)}%`, T('去年同期比例（季節性）', 'Same dates last year (seasonal)')], [`${t.damagedPct - t.baseDamagedPct > 0 ? '+' : ''}${fmt(t.damagedPct - t.baseDamagedPct, 1)}`, T('和去年比例的差，百分點', 'Difference from last year, pts')]] : []),
+    [fmt(t.cropNoDataHa), T('雲遮無法判讀，公頃', 'Hidden by cloud, ha')],
+  ].map(tile).join('');
 }
 
 const COLS = [
@@ -277,8 +284,10 @@ $('png').addEventListener('click', async () => {
     // legend
     let lx = 32; const ly = top + mapH + 34;
     g.font = '18px system-ui, "Noto Sans TC", sans-serif';
-    if (layer === 'level') {
-      for (const l of agri.LEVELS) { g.fillStyle = `rgb(${l.color})`; g.fillRect(lx, ly - 14, 18, 18); g.fillStyle = '#111827'; g.fillText(T(l.zh, l.en), lx + 26, ly); lx += 40 + g.measureText(T(l.zh, l.en)).width + 16; }
+    const SOLID = { level: agri.LEVELS, new: [{ color: [220, 38, 38], zh: '今年受損、去年沒有', en: 'Damaged now, not last year' }, { color: [150, 150, 150], zh: '兩年都下降', en: 'Dropped both years' }, { color: [190, 227, 160], zh: '沒有受損', en: 'No damage' }],
+      flood: [{ color: [37, 99, 235], zh: '災後出現積水的農地', en: 'Farmland with new standing water' }, { color: [210, 210, 210], zh: '其他農地', en: 'Other farmland' }] };
+    if (SOLID[layer]) {
+      for (const l of SOLID[layer]) { g.fillStyle = `rgb(${l.color})`; g.fillRect(lx, ly - 14, 18, 18); g.fillStyle = '#111827'; g.fillText(T(l.zh, l.en), lx + 26, ly); lx += 40 + g.measureText(T(l.zh, l.en)).width + 16; }
     } else {
       const grad = g.createLinearGradient(lx + 70, 0, lx + 330, 0);
       (layer === 'diff' ? ['#ff2626', '#ffffff', '#26a626'] : ['#8c510a', '#dfc27d', '#f6e8a0', '#a6d96a', '#1a9850', '#006837']).forEach((c, i, a) => grad.addColorStop(i / (a.length - 1), c));
@@ -314,7 +323,9 @@ function show(e) {
   if (e.custom) { for (const t of e.towns) { imgs.set(t.c, t._img); cellsOf.set(t.c, t._cells); } }
   const hasNew = e.towns.some((t) => t.stats.newHa != null);
   $('layers').querySelector('[data-l=new]').hidden = !hasNew;
-  if (!hasNew && layer === 'new') { layer = 'level'; $('layers').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.l === 'level'))); }
+  if (!hasNew && layer === 'new') layer = 'level';
+  $('layers').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.l === layer)));
+  centerLayerBtn();
   info(); table(); drawOverlays(); drawOutlines(); drawLegend(); fit();
 }
 async function loadEvent(id) {

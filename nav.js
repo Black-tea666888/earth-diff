@@ -6,7 +6,7 @@
   let en = false;
   try { en = localStorage.getItem('earth-diff-lang') === 'en'; } catch (e) { /* storage blocked */ }
   const EN = { '查我家': 'Near me', '鄉鎮報告': 'Township report', '全台排行': 'Rankings', '本週變化': 'This week', '土石流': 'Debris flows',
-    '災害初篩': 'Hazard screening', '驗證案例': 'Validation', '颱風農損': 'Crop damage', '地圖': 'Map', '排行': 'Rankings', '更多': 'More', '回到地圖': 'Back to the map' };
+    '災害初篩': 'Hazard screening', '驗證案例': 'Validation', '颱風農損': 'Crop damage', '香港': 'Hong Kong', '地圖': 'Map', '排行': 'Rankings', '更多': 'More', '回到地圖': 'Back to the map' };
   const L = (zh) => (en && EN[zh]) || zh;
   const I = {
     map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/>',
@@ -29,9 +29,10 @@
     ['agri.html', '颱風農損', '災前災後農地植生、受損面積', 'Farmland before and after storms, hectares damaged'],
     ['alerts.html', '災害初篩', '花蓮、南投疑似變化', 'Possible change in Hualien and Nantou'],
     ['verify.html', '驗證案例', '抓得到真的崩塌嗎', 'Does it catch real landslides?'],
+    ['hk.html', '香港', '18 區地表變化', 'Change in all 18 districts'],
   ];
   const tabs = [['index.html', '地圖', 'map'], ['find.html', '查我家', 'home'], ['rank.html', '排行', 'rank'], ['hazard.html', '土石流', 'hazard']];
-  const inTabs = tabs.some((t) => t[0] === here || (t[0] === 'index.html' && here === 'hk.html'));
+  const inTabs = tabs.some((t) => t[0] === here);
 
   const head = document.head;
   if (!document.querySelector('link[href*="fonts.googleapis"]')) {
@@ -44,7 +45,7 @@
   ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .18s; }
   @media (prefers-reduced-motion: reduce) { ::view-transition-old(root), ::view-transition-new(root) { animation: none; } }
   .ed-nav { position: sticky; top: 0; z-index: 50; background: color-mix(in srgb, var(--paper, #10212c) 88%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--rule, #25404f); }
-  .ed-nav-in { max-width: 980px; margin: 0 auto; display: flex; align-items: center; gap: 2px; padding: 0 12px; overflow-x: auto; scrollbar-width: none; }
+  .ed-nav-in { max-width: 1080px; margin: 0 auto; display: flex; align-items: center; gap: 2px; padding: 0 12px; overflow-x: auto; scrollbar-width: none; }
   .ed-nav-in::-webkit-scrollbar { display: none; }
   .ed-nav a { color: var(--ink-2); text-decoration: none; font: 500 14px/1 var(--sans, system-ui); padding: 15px 10px 13px; white-space: nowrap; border-bottom: 2px solid transparent; }
   .ed-nav a.brand { color: var(--ink); font: 800 17px/1 var(--wide, system-ui); font-stretch: 112%; margin-right: 10px; padding-left: 0; letter-spacing: .01em; }
@@ -71,7 +72,7 @@
     .ed-nav .pg { display: none; }
     .ed-nav .here + .ed-find { margin-left: 10px; }
     .ed-find .lbl, .ed-find kbd { display: none; }
-    .ed-find { padding: 7px; margin-right: 0; }
+    .ed-find { padding: 0; width: 40px; height: 40px; justify-content: center; margin-right: 0; }
     .ed-find svg { width: 18px; height: 18px; }
     .ed-nav .here { display: block; }
     body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
@@ -123,7 +124,7 @@
   const bar = document.createElement('nav');
   bar.className = 'ed-tabs';
   bar.setAttribute('aria-label', en ? 'Quick switch' : '快速切換');
-  bar.innerHTML = tabs.map(([h, l, k]) => `<a href="${h}"${h === here || (h === 'index.html' && here === 'hk.html') ? ' aria-current="page"' : ''}>${svg(k)}${L(l)}</a>`).join('')
+  bar.innerHTML = tabs.map(([h, l, k]) => `<a href="${h}"${h === here ? ' aria-current="page"' : ''}>${svg(k)}${L(l)}</a>`).join('')
     + `<button type="button" aria-expanded="false" aria-controls="edSheet"${!inTabs ? ' aria-current="page"' : ''}>${svg('more')}${L('更多')}</button>`;
   const scrim = document.createElement('div'); scrim.className = 'ed-scrim';
   const sheet = document.createElement('div'); sheet.className = 'ed-sheet'; sheet.id = 'edSheet';

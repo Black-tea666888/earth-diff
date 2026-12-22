@@ -21,7 +21,7 @@
 <link rel="alternate" type="application/atom+xml" title="Earth Diff：台灣地表變化" href="data/feed.xml">
 <link rel="icon" href="favicon.svg">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=1.9.4">
-<link rel="stylesheet" href="sub.css?v=4">
+<link rel="stylesheet" href="sub.css?v=5">
 <style>
   #map { height: 46vh; min-height: 300px; border-radius: 14px; border: 1px solid var(--rule); margin: 4px 0 6px; background: var(--track); }
   .legend { font-size: 12.5px; color: var(--ink-2); margin: 0 0 14px; }
@@ -52,7 +52,7 @@
 <body>
 <main>
   <h1 data-en="This week’s land change in Taiwan">本週台灣地表變化榜</h1>
-  <p class="sub" id="meta" data-en="Loading…">讀取中…</p>
+  <p class="sub" id="meta" style="min-height:4.6em" data-en="Loading…">讀取中…</p>
   <p class="note" style="margin:-8px 0 12px" data-en-html="Want weekly updates? &lt;a href=&quot;data/feed.xml&quot;&gt;Subscribe by RSS&lt;/a&gt; (Feedly, Inoreader, or forward to email with IFTTT).">想每週收到更新？<a href="data/feed.xml">訂閱 RSS</a>（可用 Feedly、Inoreader 等閱讀器，或用 IFTTT 轉寄到 Email）。</p>
   <div id="map" role="region" aria-label="本週各鄉鎮變化地圖" data-en-aria="Map of this week’s change by township"></div>
   <p class="legend" id="legend" data-en="Bigger, darker circles mean larger values. Tap a circle for the township.">圓越大、顏色越深，代表數值越大。點圓圈看鄉鎮。</p>
@@ -163,6 +163,6 @@
   }).catch(() => { $('meta').textContent = T('無法讀取資料。', 'Could not load the data.'); });
 })();
 </script>
-<script src="nav.js?v=18"></script>
+<script src="nav.js?v=19"></script>
 </body>
 </html>

@@ -20,12 +20,28 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="alternate" type="application/atom+xml" title="Earth Diff：台灣地表變化" href="data/feed.xml">
 <link rel="icon" href="favicon.svg">
-<link rel="stylesheet" href="sub.css?v=4">
+<link rel="stylesheet" href="sub.css?v=5">
 <style>
   .score { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
   .score div { background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 12px; text-align: center; font-size: 13px; color: var(--ink-2); }
   .score b { display: block; font-size: 26px; color: var(--ink); font-variant-numeric: tabular-nums; }
-  .case h3 { margin: 0 0 2px; font-size: 18px; }
+  .cases .card { margin-top: 8px; padding: 0 14px; }
+  .cases .card[open] { padding-bottom: 14px; }
+  .case summary { display: flex; align-items: center; gap: 12px; padding: 12px 0; cursor: pointer; list-style: none; min-height: 60px; }
+  .case summary::-webkit-details-marker { display: none; }
+  .case summary::after { content: "›"; font-size: 20px; color: var(--ink-2); transition: transform .15s; }
+  .case[open] summary::after { transform: rotate(90deg); }
+  .case summary .nm { flex: 1; min-width: 0; font-size: 15.5px; }
+  .case summary .v { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; font-size: 14px; }
+  .mini { position: relative; display: block; height: 6px; margin-top: 7px; border-radius: 3px; background: var(--track); }
+  .mini i { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--ink-2); }
+  .mini em { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #dc2626; }
+  .score div { min-height: 104px; }
+  #ruleNote { min-height: 130px; }
+  #cases { min-height: 1330px; }
+  #agriv { min-height: 760px; }
+  @media (max-width: 720px) { #ruleNote { min-height: 168px; } #cases { min-height: 1400px; } #agriv { min-height: 1100px; } }
+  @media (prefers-reduced-motion: reduce) { .case summary::after { transition: none; } }
   .case .where { color: var(--ink-2); font-size: 14px; margin: 0 0 12px; }
   .chart { position: relative; margin: 8px 0 4px; }
   .chart .lane { display: grid; grid-template-columns: 76px 1fr 72px; gap: 8px; align-items: center; font-size: 14px; margin: 6px 0; }
@@ -72,7 +88,7 @@
     <p class="note" style="margin:0" data-en="There are still few cases, so this does not establish overall accuracy. Cloudy mountains and seasonal farmland can both cause errors. Results are for screening only; rely on field checks and official announcements. If you know other landslides with recorded coordinates, please share them.">案例還很少，不能代表整體準確度。雲多的山區、季節性的農地變化都可能造成誤判。結果只供初篩，請以現場查證及主管機關公告為準。知道其他有座標紀錄的崩塌案例，歡迎提供。</p>
   </div>
 </main>
-<script src="nav.js?v=18"></script>
+<script src="nav.js?v=19"></script>
 <script src="edlib.js?v=6"></script>
 <script>
 (async () => {
@@ -120,10 +136,9 @@
   const max = Math.min(120, Math.max(thr * 1.5, ...d.cases.map((c) => Math.max(c.haBare + c.haLoss, c.haGain || 0))));
   const pct = (v) => `${Math.min(100, v / max * 100).toFixed(1)}%`;
   const mapLink = (c) => `index.html#${c.lat.toFixed(4)},${c.lon.toFixed(4)},5,range,${c.before[0]},${c.before[1]},${c.after[0]},${c.after[1]}`;
-  $('cases').innerHTML = d.cases.map((c) => {
+  const card = (c) => {
     const tot = net(c), ok = pass(c);
-    return `<div class="card case">
-      <h3>${esc(EN && c.name_en || c.name)}</h3>
+    return `<details class="card case"><summary><span class="nm"><b>${esc(EN && c.name_en || c.name)}</b><span class="mini"><i style="width:${pct(Math.max(0, tot))}"></i><em style="left:${pct(thr)}"></em></span></span><span class="v">${tot < thr && flagged(c) ? T(`集中 ${c.top}`, `Hotspot ${c.top}`) : tot.toFixed(1)} ${T('公頃', 'ha')}</span><span class="tag ${ok ? 'ok' : 'hot'}">${ok ? T('符合', 'Correct') : T('不符合', 'Wrong')}</span></summary>
       <p class="where">${esc(EN && c.place_en || c.place)}・${esc(EN && c.event_en || c.event)}</p>
       <div class="chart">
         <div class="lane"><span>${T('新裸露地', 'New bare')}</span><div class="track"><div class="fill" style="width:${pct(c.haBare)};background:#dc2626"></div></div><span class="v">${c.haBare} ${T('公頃', 'ha')}</span></div>
@@ -143,8 +158,10 @@
       </dl>
       ${c.note ? `<p class="note" style="margin:0 0 10px">${esc(EN && c.note_en || c.note)}</p>` : ''}
       <a class="btn ghost" href="${mapLink(c)}">${T('看前後影像', 'Before and after')}</a>
-    </div>`;
-  }).join('');
+    </details>`;
+  };
+  $('cases').innerHTML = [[T('災害事件', 'Disasters'), dis], [T('大型工程', 'Construction'), con], [T('對照點（沒有變化的地方）', 'Controls (no change expected)'), ctl]]
+    .map(([t, l]) => `<h2>${t}</h2><div class="cases">${l.map(card).join('')}</div>`).join('') + `<p class="note">${T('長條是淨變化，紅線是警示門檻；「集中」是淨變化沒過門檻、但單一 500 公尺範圍超過 10 公頃而標示的案例。點案例看日期、依據和座標。', 'Bars show net change; the red line is the alert threshold. “Hotspot” marks a case flagged because one 500 m cell exceeds 10 ha although the net change does not. Open a case for dates, sources and coordinates.')}</p>`;
 })().catch(() => { document.getElementById('cases').innerHTML = `<p class="note">${T('資料讀取失敗，請重新整理。', 'Could not load the data. Please refresh.')}</p>`; });
 </script>
 </body>
