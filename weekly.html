@@ -21,27 +21,38 @@
 <link rel="alternate" type="application/atom+xml" title="Earth Diff：台灣地表變化" href="data/feed.xml">
 <link rel="icon" href="favicon.svg">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=1.9.4">
-<link rel="stylesheet" href="sub.css?v=6">
+<link rel="stylesheet" href="sub.css?v=7">
 <style>
   #map { height: 46vh; min-height: 300px; border-radius: 14px; border: 1px solid var(--rule); margin: 4px 0 6px; background: var(--track); }
   .legend { font-size: 12.5px; color: var(--ink-2); margin: 0 0 14px; }
   .find { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-bottom: 12px; }
   ol { list-style: none; padding: 0; margin: 0; }
-  li.it { background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 12px 14px; margin-bottom: 8px; display: flex; align-items: center; gap: 12px; }
-  li.it.sel { border-color: var(--scan); box-shadow: 0 0 0 1px var(--scan); }
-  .rank { font-size: 20px; font-weight: 700; color: var(--ink-2); min-width: 30px; font-variant-numeric: tabular-nums; }
-  .name { flex: 1; min-width: 0; }
-  .name b { font-size: 16px; }
-  .nums { font-size: 13px; color: var(--ink-2); }
-  .bar { margin-top: 6px; }
+  li.it { border-bottom: 1px solid var(--rule); }
+  li.it.sel { box-shadow: inset 3px 0 0 var(--scan); }
+  .it summary { display: grid; grid-template-columns: 28px 44px 1fr auto 12px; align-items: center; gap: 12px; padding: 10px 6px; cursor: pointer; list-style: none; border-radius: 8px; transition: background .2s; }
+  .it summary::-webkit-details-marker { display: none; }
+  .it summary:hover { background: color-mix(in srgb, var(--scan) 7%, transparent); }
+  .it summary img { width: 44px; height: 44px; border-radius: 6px; object-fit: cover; background: var(--track); }
+  .it summary::after { content: ""; width: 7px; height: 7px; border-right: 1.5px solid var(--ink-2); border-bottom: 1.5px solid var(--ink-2); transform: rotate(45deg) translate(-2px, -2px); transition: transform .2s; }
+  .it [open] > summary::after { transform: rotate(225deg) translate(-2px, -2px); }
+  .rank { font-size: 15px; font-weight: 600; color: var(--ink-2); text-align: center; font-variant-numeric: tabular-nums; }
+  .name { min-width: 0; } .name b { font-size: 16px; font-weight: 600; }
+  .name .rel { display: block; font-size: 12px; color: var(--warn-ink); }
+  .val { font-family: var(--wide); font-stretch: 112%; font-size: 18px; font-weight: 650; font-variant-numeric: tabular-nums; text-align: right; }
+  .val small { font: 400 12px var(--sans); color: var(--ink-2); margin-left: 3px; }
+  .bar { margin-top: 6px; height: 4px; }
   .bar i { background: #dc2626; }
   .bar.gain i { background: #16a34a; }
-  .acts { display: flex; flex-direction: column; gap: 4px; align-items: flex-end; }
-  a.go { font-size: 14px; color: var(--scan); white-space: nowrap; }
+  .body { padding: 4px 6px 16px 46px; }
+  .part { display: grid; grid-template-columns: 5.2em 1fr 5.6em; gap: 10px; align-items: center; font-size: 13px; color: var(--ink-2); padding: 3px 0; }
+  .part .bar { margin: 0; } .part span:last-child { text-align: right; white-space: nowrap; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .acts .btn { font-size: 14px; padding: 9px 14px; }
   .empty { color: var(--ink-2); padding: 20px 0; }
-  .dl { font-size: 12px; color: var(--ink-2); margin-left: 6px; }
+  .dl { font-size: 12px; color: var(--ink-2); }
   .dl.up { color: var(--hot-ink); }
   .dl.down { color: var(--ok-ink); }
+  @media (prefers-reduced-motion: reduce) { .it summary, .it summary::after { transition: none; } }
   .more { width: 100%; margin-top: 4px; }
   .leaflet-popup-content { font: 14px/1.5 var(--sans); }
 </style>
@@ -61,7 +72,7 @@
     <input id="q" placeholder="搜尋鄉鎮，例如：秀林、板橋" autocomplete="off" aria-label="搜尋鄉鎮" data-en-placeholder="Search, e.g. Xiulin, Banqiao" data-en-aria="Search townships">
     <select id="k" aria-label="縣市" data-en-aria="County"><option value="" data-en="All counties">全部縣市</option></select>
   </div>
-  <ol id="list"><li class="skel" style="height:64px;margin-bottom:8px;list-style:none"></li><li class="skel" style="height:64px;margin-bottom:8px;list-style:none"></li><li class="skel" style="height:64px;margin-bottom:8px;list-style:none"></li><li class="skel" style="height:64px;margin-bottom:8px;list-style:none"></li><li class="skel" style="height:64px;margin-bottom:8px;list-style:none"></li></ol>
+  <ol id="list"><li class="skel" style="height:56px;margin-bottom:9px;list-style:none"></li><li class="skel" style="height:56px;margin-bottom:9px;list-style:none"></li><li class="skel" style="height:56px;margin-bottom:9px;list-style:none"></li><li class="skel" style="height:56px;margin-bottom:9px;list-style:none"></li><li class="skel" style="height:56px;margin-bottom:9px;list-style:none"></li></ol>
   <button class="btn ghost more" id="more" hidden data-en="Show more">顯示更多</button>
 </main>
 <script src="vendor/leaflet/leaflet.js?v=1.9.4"></script>
@@ -107,21 +118,26 @@
       const v = Math.max(0, score(r)), f = Math.sqrt(v / top);
       L.circleMarker([r.lat, r.lon], { radius: 3 + f * 16, color: col, weight: r.c === sel ? 3 : 1, fillColor: col, fillOpacity: 0.15 + f * 0.6 })
         .bindPopup(`<b>${esc(nm(r))}</b>${T(`（第 ${r._rank} 名）`, ` (#${r._rank})`)}<br>${mode === 'gain' ? T(`植被增加 ${r.haGain} 公頃`, `Vegetation gain ${r.haGain} ha`) : T(`淨變化 ${score(r).toFixed(1)}・新裸露地 ${r.haBare}・植被減少 ${r.haLoss}・植被增加 ${r.haGain} 公頃`, `Net ${score(r).toFixed(1)} · bare ${r.haBare} · loss ${r.haLoss} · gain ${r.haGain} ha`)}<br><a href="town.html?c=${r.c}">${T('鄉鎮報告', 'Report')}</a>・<a href="${link(r)}">${T('看這段變化', 'This period')}</a>${r.spots && mode !== 'gain' ? `・<a href="${spotLink(r, r.spots[0])}">${T('最集中處', 'Hotspot')}</a>` : ''}`)
-        .on('click', () => { sel = r.c; const el = document.querySelector(`li[data-c="${r.c}"]`); document.querySelectorAll('li.sel').forEach((x) => x.classList.remove('sel')); if (el) el.classList.add('sel'); })
+        .on('click', () => { sel = r.c; const el = document.querySelector(`li[data-c="${r.c}"]`); document.querySelectorAll('li.sel').forEach((x) => x.classList.remove('sel')); if (el) { el.classList.add('sel'); el.querySelector('details').open = true; } })
         .addTo(dots);
     });
   }
+  const opened = new Set(); // rows the reader opened, kept when the list is redrawn
+  $('list').addEventListener('toggle', (e) => { const c = e.target.closest('li')?.dataset.c; if (c) opened[e.target.open ? 'add' : 'delete'](c); }, true);
   function draw() {
     const l = list();
     drawMap(l);
     const top = Math.max(1, ...l.map(score));
     $('list').innerHTML = l.length ? l.slice(0, shown).map((r) => {
       const v = Math.max(0, score(r));
-      return `<li class="it${r.c === sel ? ' sel' : ''}" data-c="${r.c}"><span class="rank">${r._rank}</span>
-        <div class="name"><b>${esc(nm(r))}</b>
-          <div class="nums">${mode === 'gain' ? T(`植被增加 ${r.haGain} 公頃`, `Vegetation gain ${r.haGain} ha`) : mode === 'net' ? T(`淨變化 <b>${score(r).toFixed(1)}</b> 公頃（裸露 ${r.haBare}＋減少 ${r.haLoss}−增加 ${r.haGain}）`, `Net <b>${score(r).toFixed(1)}</b> ha (bare ${r.haBare} + loss ${r.haLoss} − gain ${r.haGain})`) : T(`新裸露地 ${r.haBare} 公頃｜植被減少 ${r.haLoss} 公頃`, `New bare ${r.haBare} ha | veg. loss ${r.haLoss} ha`)}${delta(r)}</div>${d && d.windowA ? EDEvents.line(EDEvents.match(events, r.k, r.n, d.windowA.start, d.windowB.end)) : ''}
-          <div class="bar ${mode === 'gain' ? 'gain' : ''}"><i style="width:${(v / top * 100).toFixed(1)}%"></i></div></div>
-        <span class="acts"><a class="go" href="town.html?c=${r.c}">${T('報告', 'Report')}</a><a class="go" href="${link(r)}">${T('看這段變化', 'This period')}</a>${r.spots && mode !== 'gain' ? `<a class="go" href="${spotLink(r, r.spots[0])}" title="${T(`變化最集中的 500 公尺範圍，淨變化 ${r.spots[0].ha} 公頃`, `500 m cell with the most change: net ${r.spots[0].ha} ha`)}">${T('最集中處', 'Hotspot')}</a>` : ''}</span></li>`;
+      const ev = d && d.windowA ? EDEvents.line(EDEvents.match(events, r.k, r.n, d.windowA.start, d.windowB.end)) : '';
+      const most = Math.max(1, r.haBare, r.haLoss, r.haGain);
+      const part = (label, ha, color) => `<div class="part"><span>${label}</span><div class="bar"><i style="width:${(ha / most * 100).toFixed(1)}%;background:${color}"></i></div><span>${ha} ${T('公頃', 'ha')}</span></div>`;
+      return `<li class="it${r.c === sel ? ' sel' : ''}" data-c="${r.c}"><details${opened.has(String(r.c)) ? ' open' : ''}><summary><span class="rank">${r._rank}</span><img src="cache/towns/${r.c}/thumb.jpg" alt="" width="44" height="44" loading="lazy">
+        <span class="name"><b>${esc(nm(r))}</b>${ev ? `<span class="rel">${T('有可能相關的事件', 'Possibly related event')}</span>` : ''}<span class="bar ${mode === 'gain' ? 'gain' : ''}" style="display:block"><i style="width:${(v / top * 100).toFixed(1)}%"></i></span></span>
+        <span class="val">${Math.abs(score(r)) < 10 ? score(r).toFixed(1) : Math.round(score(r))}<small>${T('公頃', 'ha')}</small></span></summary>
+        <div class="body">${part(T('新裸露地', 'New bare'), r.haBare, '#dc2626')}${part(T('植被減少', 'Veg. loss'), r.haLoss, '#ca8a04')}${part(T('植被增加', 'Veg. gain'), r.haGain, '#16a34a')}${delta(r)}${ev}
+        <div class="acts"><a class="btn" href="town.html?c=${r.c}">${T('看報告', 'Report')}</a><a class="btn ghost" href="${link(r)}">${T('前後影像', 'Before and after')}</a>${r.spots && mode !== 'gain' ? `<a class="btn ghost" href="${spotLink(r, r.spots[0])}">${T('最集中處', 'Hotspot')}</a>` : ''}</div></div></details></li>`;
     }).join('') : `<p class="empty">${T('找不到符合的鄉鎮。', 'No matching township.')}</p>`;
     $('more').hidden = l.length <= shown;
   }

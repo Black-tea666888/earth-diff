@@ -20,7 +20,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="alternate" type="application/atom+xml" title="Earth Diff：台灣地表變化" href="data/feed.xml">
 <link rel="icon" href="favicon.svg">
-<link rel="stylesheet" href="sub.css?v=6">
+<link rel="stylesheet" href="sub.css?v=7">
 <style>
   #loc { --evm-h: 380px; max-width: 420px; margin: 0 auto; }
   .green { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; margin-top: 12px; font-size: 14px; }
@@ -34,6 +34,7 @@
   .met .val { font-size: clamp(18px, 5vw, 24px); font-weight: 700; margin: 2px 0 4px; font-variant-numeric: tabular-nums; }
   .met .rk { font-size: 13px; color: var(--ink-2); }
   .met .rk b { color: var(--ink); }
+  .met dl { margin: 0; } .met dl div { display: flex; justify-content: space-between; gap: 8px; } .met dd { margin: 0; font-variant-numeric: tabular-nums; }
   .near { list-style: none; padding: 0; margin: 0; }
   .near li { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--track); font-size: 15px; }
   .near li:last-child { border-bottom: 0; }
@@ -60,6 +61,9 @@
   html { scroll-behavior: smooth; }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
   .cmp input { flex: 1; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .jump { margin-bottom: 10px; }
+  @media (max-width: 520px) { .acts2 { display: grid; grid-template-columns: 1fr 1fr; } .acts2 .btn { text-align: center; padding-inline: 8px; } }
 </style>
 </head>
 <body>
@@ -140,9 +144,9 @@
     const nr = rankIn(towns, m, tw), cr = rankIn(county, m, tw), ca = avg(county, m);
     const ratio = m.id !== 'green' && ca > 0 ? v / ca : null;
     const K = cty(tw.k);
-    const cmpTxt = ratio == null ? T(`${tw.k}平均 ${fmt(ca, m)}`, `${K} average ${fmt(ca, m)}`) : ratio >= 1.15 ? T(`是${tw.k}平均的 ${ratio.toFixed(1)} 倍`, `${ratio.toFixed(1)}× the ${K} average`) : ratio <= 0.85 ? T(`低於${tw.k}平均`, `Below the ${K} average`) : T(`和${tw.k}平均差不多`, `About the ${K} average`);
+    const cmpTxt = ratio == null ? T(`${tw.k}平均 ${fmt(ca, m)}`, `${K} average ${fmt(ca, m)}`) : ratio >= 1.15 ? T(`是${tw.k}平均的 ${ratio.toFixed(1)} 倍`, `${ratio.toFixed(1)}× the ${K} average`) : ''; // near or below average: the rank already says so
     return `<div class="met" role="button" tabindex="0" aria-pressed="false" data-m="${m.id}" style="--c:${m.color}"><div class="lab">${m.zh}</div><div class="val">${fmt(v, m)}</div>
-      <div class="rk">${T('全台第', 'Taiwan #')}<b>${nr}</b> / ${towns.length}・${T(esc(tw.k) + '第', esc(cty(tw.k)) + ' #')}<b>${cr}</b> / ${county.length}</div><div class="rk">${cmpTxt}</div></div>`;
+      <dl class="rk"><div><dt>${T('全台', 'Taiwan')}</dt><dd><b>${nr}</b>/${towns.length}</dd></div><div><dt>${esc(K)}</dt><dd><b>${cr}</b>/${county.length}</dd></div></dl>${cmpTxt ? `<div class="rk">${cmpTxt}</div>` : ''}</div>`;
   };
 
   const near = towns.filter((x) => x.c !== tw.c).map((x) => ({ x, d: km(tw.lat, tw.lon, x.lat, x.lon) })).sort((a, b) => a.d - b.d).slice(0, 6);
@@ -155,8 +159,23 @@
 
   $('app').innerHTML = `
     <h1>${esc(label(tw))}</h1>
-    <p class="sub">${T(`${esc(tw.en || '')}・${ED.YA} → ${ED.YB} 年衛星地表變化（以鄉鎮中心 5 公里範圍計算）`, `${ED.YA} → ${ED.YB} satellite land change (5 km box at the township centre)`)}</p>
+    <p class="sub">${T(`${esc(tw.en || '')}，${ED.YA} → ${ED.YB}`, `${ED.YA} → ${ED.YB}`)}</p>
     ${(() => { const i = county.findIndex((x) => x.c === tw.c), pv = county[(i - 1 + county.length) % county.length], nx = county[(i + 1) % county.length]; return county.length > 1 ? `<nav class="sib" aria-label="${T('同縣市其他鄉鎮', 'Other townships in this county')}"><a href="town.html?c=${pv.c}" rel="prev" aria-keyshortcuts="ArrowLeft">‹ ${esc(EN ? pv.en || pv.n : pv.n)}</a><span>${esc(cty(tw.k))} ${i + 1} / ${county.length}</span><a href="town.html?c=${nx.c}" rel="next" aria-keyshortcuts="ArrowRight">${esc(EN ? nx.en || nx.n : nx.n)} ›</a></nav>` : ''; })()}
+    <nav class="jump" aria-label="${T('跳到段落', 'Jump to section')}"><a href="#sec-ba">${T('前後對照', 'Before/after')}</a><a href="#sec-met">${T('六項變化', 'Six changes')}</a><a href="#sec-hist">${T('每週紀錄', 'Weekly')}</a><a href="#sec-cmp">${T('比較', 'Compare')}</a><a href="#sec-near">${T('附近', 'Nearby')}</a></nav>
+    <h2 id="sec-ba" class="sr">${T('衛星前後對照', 'Before and after from space')}</h2>
+    <div class="ba" id="ba" style="--x:50%">
+      <img src="cache/towns/${tw.c}/a.jpg" alt="${esc(label(tw))} ${ED.YA} ${T('年衛星影像', 'satellite image')}">
+      <img class="after" src="cache/towns/${tw.c}/b.jpg" alt="${esc(label(tw))} ${ED.YB} ${T('年衛星影像', 'satellite image')}">
+      <canvas class="cls" id="clsCv" width="500" height="500" aria-hidden="true"></canvas>
+      <span class="lab l">${ED.YA}</span><span class="lab r">${ED.YB}</span>
+      <div class="handle"></div>
+      <input type="range" id="baRange" min="0" max="100" value="50" aria-label="${T(`左右拖曳比較 ${ED.YA} 和 ${ED.YB} 年`, `Drag to compare ${ED.YA} and ${ED.YB}`)}">
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn ghost" id="clsBtn" aria-pressed="false">${T('標出變化', 'Show changes')}</button>
+      <span class="note" id="clsHint">${T('左右拖曳比較', 'Drag to compare')}</span>
+    </div>
+    <details class="info"><summary>${T('影像日期與用法', 'Image dates and tips')}</summary><p class="note" id="baDates"></p><p class="note">${T('「標出變化」會顯示衛星判斷出的變化位置；點下面任一張變化卡片，只顯示那一種。', '“Show changes” colours where the satellite saw change; tap a card below to show only that kind.')}</p></details>
     <div class="status">
       ${flag ? `<span class="tag hot">${T(`最近一次災害初篩：有標示（新裸露地 ${flag.haBare} 公頃）`, `Latest hazard screening: flagged (${flag.haBare} ha new bare ground)`)}</span>` : alerts ? `<span class="tag ok">${T('最近一次災害初篩：沒有標示', 'Latest hazard screening: not flagged')}</span>` : ''}
       ${wkRank ? `<span class="tag">${T(`本週變化榜第 ${wkRank} 名`, `#${wkRank} this week`)}</span>` : ''}
@@ -167,27 +186,12 @@
     ${myEvents.length ? `<div class="card" style="margin-top:12px"><b>${T('已知事件', 'Known events')}</b>${myEvents.map((e) => `<p style="margin:6px 0 0;font-size:14px">${esc(e.date.slice(0, 7))}・<b>${esc(EN && e.title_en || e.title)}</b>${T('：', ': ')}${esc(EN && e.detail_en || e.detail)} <a href="${esc(e.url)}" rel="noopener">${esc(EN && e.source_en || e.source)}</a></p>`).join('')}<p class="note" style="margin:6px 0 0">${T('衛星變化不一定都是這些事件造成的。', 'The satellite change is not necessarily caused by these events.')}</p></div>` : ''}
     <p class="note" style="margin:8px 0 0">${T('知道這裡發生過什麼（崩塌、淹水、施工、光電）？', 'Know what happened here (landslide, flood, construction, solar)? ')}<a href="${EDEvents.reportUrl(tw.k, tw.n)}" rel="noopener">${T('回報事件', 'Report an event')}</a></p>
     <div class="green"><span>${T('綠覆率', 'Green cover')} ${g0.toFixed(1)}%</span><div class="bar"><i style="width:${Math.min(100, g1).toFixed(1)}%"></i></div><span>→ <b>${g1.toFixed(1)}%</b></span></div>
-    <div class="row" style="margin-top:14px">
-      <a class="btn" href="${mapLink(tw)}">${T('看地圖上的前後影像', 'Before and after on the map')}</a>
+    <div class="row acts2" style="margin-top:14px">
+      <a class="btn" href="${mapLink(tw)}">${T('在地圖上看', 'Open on the map')}</a>
       <button class="btn ghost" id="watchBtn">${isWatched(tw.c) ? T('已關注', 'Watching') : T('加入我的地點', 'Add to my places')}</button>
       <button class="btn ghost" id="shareBtn">${T('分享這份報告', 'Share this report')}</button>
       <button class="btn ghost" id="imgBtn">${T('存成分享圖片', 'Save share image')}</button>
     </div>
-    <nav class="jump" aria-label="${T('跳到段落', 'Jump to section')}"><a href="#sec-ba">${T('前後對照', 'Before/after')}</a><a href="#sec-met">${T('六項變化', 'Six changes')}</a><a href="#sec-hist">${T('每週紀錄', 'Weekly')}</a><a href="#sec-cmp">${T('比較', 'Compare')}</a><a href="#sec-near">${T('附近', 'Nearby')}</a></nav>
-    <h2 id="sec-ba">${T('衛星前後對照', 'Before and after from space')}</h2>
-    <div class="ba" id="ba" style="--x:50%">
-      <img src="cache/towns/${tw.c}/a.jpg" alt="${esc(label(tw))} ${ED.YA} ${T('年衛星影像', 'satellite image')}" loading="lazy">
-      <img class="after" src="cache/towns/${tw.c}/b.jpg" alt="${esc(label(tw))} ${ED.YB} ${T('年衛星影像', 'satellite image')}" loading="lazy">
-      <canvas class="cls" id="clsCv" width="500" height="500" aria-hidden="true"></canvas>
-      <span class="lab l">${ED.YA}</span><span class="lab r">${ED.YB}</span>
-      <div class="handle"></div>
-      <input type="range" id="baRange" min="0" max="100" value="50" aria-label="${T(`左右拖曳比較 ${ED.YA} 和 ${ED.YB} 年`, `Drag to compare ${ED.YA} and ${ED.YB}`)}">
-    </div>
-    <div class="row" style="margin-top:10px">
-      <button class="btn ghost" id="clsBtn" aria-pressed="false">${T('標出變化', 'Show changes')}</button>
-      <span class="note" id="clsHint">${T('左右拖曳比較。按「標出變化」看衛星判斷出的變化位置；點下面任一項變化卡片，只顯示那一種。', 'Drag to compare. “Show changes” colours where the satellite saw change; tap a card below to show only that kind.')}</span>
-    </div>
-    <p class="note" id="baDates"></p>
     <h2 id="sec-met">${T('六項變化', 'Six kinds of change')}</h2>
     <div class="mets">${METRICS.map(metCard).join('')}</div>
     <p class="note" style="margin-top:10px"><a href="rank.html?k=${encodeURIComponent(tw.k)}">${T(`看${esc(tw.k)}所有鄉鎮的排行`, `All townships in ${esc(cty(tw.k))}`)}</a>・<a href="rank.html?m=built">${T('全台新開發排行', 'Taiwan new-development ranking')}</a></p>
@@ -307,12 +311,15 @@
   // Section shortcuts: highlight the section in view.
   const secs = [...document.querySelectorAll('h2[id^="sec-"]')];
   const chips = [...document.querySelectorAll('.jump a')];
-  if ('IntersectionObserver' in window) {
-    const io = new IntersectionObserver((es) => {
-      es.forEach((e) => { if (e.isIntersecting) chips.forEach((a) => a.classList.toggle('on', a.hash === '#' + e.target.id)); });
-    }, { rootMargin: '-45% 0px -50% 0px' });
-    secs.forEach((h) => io.observe(h));
-  }
+  // The section being read is the last one whose heading has passed the upper third of the screen.
+  let queued = false;
+  const mark = () => {
+    queued = false;
+    const cur = secs.filter((h) => h.getBoundingClientRect().top < innerHeight * 0.4).pop() || secs[0];
+    chips.forEach((a) => { const on = a.hash === '#' + cur.id; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current'); });
+  };
+  addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(mark); } }, { passive: true });
+  mark();
 })().catch(() => { document.getElementById('app').innerHTML = `<p class="note">${T('資料讀取失敗，請重新整理。', 'Could not load the data. Please refresh.')}</p>`; });
 </script>
 </body>

@@ -1150,3 +1150,12 @@ html, body { overflow-x: hidden; overflow-x: clip; max-width: 100%; }
 
 /* Tour controls appear only while a tour is playing: before that, one button starts it. */
 .tour-bar:not(.is-touring) { display: none; }
+/* Say only what this device can do. */
+.on-touch { display: none; }
+@media (hover: none) and (pointer: coarse) { .on-touch { display: inline; } .on-mouse { display: none; } }
+/* Result actions line up as an even grid on phones; page links there already live in the tab bar. */
+@media (max-width: 720px) {
+  .r-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .r-actions .btn { width: 100%; margin: 0; padding-inline: 8px; text-align: center; justify-content: center; }
+  .foot .in-nav { display: none; }
+}
