@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-22T16:48:49.590Z",
+  "generated": "2026-12-22T17:34:21.594Z",
   "windowB": {
     "start": "2026-08-24",
     "end": "2026-12-22"
@@ -35,6 +35,7 @@
       "haFarm": 57.3,
       "datesA": 5,
       "datesB": 5,
+      "img": 1,
       "spots": [
         {
           "lat": 23.67587,
@@ -385,6 +386,7 @@
       "datesB": 5,
       "top": 14.5,
       "flag": true,
+      "img": 1,
       "spots": [
         {
           "lat": 23.67587,
