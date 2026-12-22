@@ -54,6 +54,36 @@ function hotspots(ch, grid, cellM = 500) {
   });
 }
 
+// Same-season pairs. Picking the clearest scenes of each year on their own can compare October rice with December
+// stubble, which reads as hundreds of hectares of new bare ground. So each later scene is matched with an earlier one
+// taken within PAIR_DAYS of the same calendar date, and only matched scenes go into the two composites.
+const YEAR_APART = Math.round((Date.parse(B.start) - Date.parse(A.start)) / 864e5 / 365.25);
+const PAIRABLE = YEAR_APART >= 1 && Math.abs(Date.parse(B.start) - Date.parse(A.start) - YEAR_APART * 365.25 * 864e5) < 15 * 864e5;
+const PAIR_DAYS = 16, PAIRS = 5;
+async function pairedComposites(grid) {
+  const clear = async (w) => {
+    const list = (await core.searchScenes(grid, w.start, w.end)).slice(0, 30);
+    const bad = await Promise.all(list.map((it) => core.localCloud(it, grid).catch(() => 1)));
+    return list.map((it, i) => ({ it, bad: bad[i], t: Date.parse(it.properties.datetime) })).filter((x) => x.bad < 0.4);
+  };
+  const [a, b] = await Promise.all([clear(A), clear(B)]);
+  const cand = [];
+  for (const x of a) for (const y of b) {
+    const gap = Math.abs(y.t - x.t - YEAR_APART * 365.25 * 864e5) / 864e5;
+    if (gap <= PAIR_DAYS) cand.push({ x, y, gap, cost: x.bad + y.bad + gap / 40 });
+  }
+  cand.sort((p, q) => p.cost - q.cost);
+  const pairs = [], used = new Set(), months = new Map();
+  for (const p of cand) {
+    const mo = new Date(p.y.t).getUTCMonth();
+    if (pairs.length >= PAIRS || used.has(p.x) || used.has(p.y) || (months.get(mo) || 0) >= 2) continue;
+    used.add(p.x); used.add(p.y); months.set(mo, (months.get(mo) || 0) + 1); pairs.push(p);
+  }
+  if (!pairs.length) return null;
+  const got = (await Promise.all(pairs.map((p) => Promise.all([core.loadScene(p.x.it, grid), core.loadScene(p.y.it, grid)]).catch(() => null)))).filter(Boolean);
+  return got.length ? [core.composite(got.map((g) => g[0]), grid), core.composite(got.map((g) => g[1]), grid)] : null;
+}
+
 async function composite(grid, w) {
   const items = await core.searchScenes(grid, w.start, w.end);
   return items.length ? core.buildComposite(items, grid) : null;
@@ -70,14 +100,20 @@ let failed = 0;
 for (const t of targets) {
   try {
     const grid = core.makeGrid(t.lat, t.lon, 5);
-    const [a, b] = await Promise.all([composite(grid, A), composite(grid, B)]);
+    const pair = PAIRABLE ? await pairedComposites(grid) : await Promise.all([composite(grid, A), composite(grid, B)]);
+    const [a, b] = pair || [];
+    if (PAIRABLE && !pair) { // no matching dates: listed, but with nothing to compare
+      console.log(`${t.k}${t.n} no same-season pair`);
+      all.push({ c: t.c, k: t.k, n: t.n, lat: t.lat, lon: t.lon, haBare: 0, haLoss: 0, haGain: 0, datesA: 0, datesB: 0, top: 0, flag: false });
+      continue;
+    }
     if (!a || !b) { console.log(`${t.k}${t.n} no clear scene`); continue; }
     const ch = core.detectChange(a, b, grid);
     const haBare = ch.areaHa[1] || 0, haLoss = ch.areaHa[2] || 0, haGain = ch.areaHa[3] || 0;
     // Net loss: farmland that is bare in one season and green in another shows up as both loss and gain,
     // while a landslide, flood deposit or clearing shows up almost only as loss. Validated on 6 cases (verify.html).
     const net = haBare + haLoss - haGain;
-    console.log(`${t.k}${t.n} bare ${haBare.toFixed(1)} ha, loss ${haLoss.toFixed(1)} ha`);
+    console.log(`${t.k}${t.n} bare ${haBare.toFixed(1)} ha, loss ${haLoss.toFixed(1)} ha, gain ${haGain.toFixed(1)} ha | ${a.dates.join(', ')} | ${b.dates.join(', ')}`);
     // A 120-day window cannot give three seasons, so require several clear dates on both sides instead.
     const enough = a.dates.length >= 2 && b.dates.length >= 2;
     const spots = hotspots(ch, grid);
