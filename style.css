@@ -1169,3 +1169,6 @@ html, body { overflow-x: hidden; overflow-x: clip; max-width: 100%; }
 .quick button[aria-pressed="true"] { border-color: var(--scan); color: var(--scan); }
 .group > .csel:has(#region), #region { margin-bottom: 8px; }
 .coach { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .coach[hidden] { display: none; } .coach p { margin: 0; } .coach .link { flex: none; min-height: 36px; }
+/* Before a region is chosen there is no figure or legend to show. */
+.choro-legend:empty { display: none; }
+.hero:has(.hero-num:empty) .hero-fig { display: none; }

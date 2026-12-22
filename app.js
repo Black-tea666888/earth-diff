@@ -2287,7 +2287,7 @@ async function switchRegion(code) {
     // Let the visitor pick the region again instead of leaving the menus locked.
     console.warn('region', e);
     REGION = null; loadFailed = true; $('region').value = '';
-    renderHero();
+    fillCounties();
   } finally { mapBusy(false); }
 }
 async function switchRegionInner(code) {
