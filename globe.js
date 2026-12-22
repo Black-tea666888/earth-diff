@@ -46,7 +46,7 @@ export async function createGlobe(host, { outline, hiRes = false, onStatus, redu
   // Earth: day texture lit by the morning sun, city lights on the night side.
   const loader = new THREE.TextureLoader();
   const load = (u) => new Promise((ok, fail) => loader.load(u, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; ok(t); }, undefined, fail));
-  const [day, night] = await Promise.all([load('media/earth-day.jpg'), load('media/earth-night.jpg')]);
+  const [day, night] = await Promise.all([load('media/earth-day.webp'), load('media/earth-night.webp')]);
   const sunDir = sunVector(new Date());
   const earthMat = new THREE.ShaderMaterial({
     uniforms: { day: { value: day }, night: { value: night }, sun: { value: sunDir } },
@@ -68,7 +68,7 @@ export async function createGlobe(host, { outline, hiRes = false, onStatus, redu
   const T0 = Date.now(), UP = new THREE.Vector3(0, 1, 0);
   const earth = new THREE.Mesh(new THREE.SphereGeometry(1, 128, 96), earthMat);
   world.add(earth);
-  if (hiRes) load('media/earth-day-4k.jpg').then((t) => { earthMat.uniforms.day.value = t; }).catch(() => {});
+  if (hiRes) load('media/earth-day-4k.webp').then((t) => { earthMat.uniforms.day.value = t; }).catch(() => {});
 
   // Thin atmosphere rim.
   const atmo = new THREE.Mesh(new THREE.SphereGeometry(1.025, 96, 64), new THREE.ShaderMaterial({

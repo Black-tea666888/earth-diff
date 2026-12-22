@@ -20,7 +20,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon.svg">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=1.9.4">
-<link rel="stylesheet" href="sub.css?v=8">
+<link rel="stylesheet" href="sub.css?v=9">
 <style>
   main { max-width: 980px; }
   #map { height: 60vh; min-height: 360px; border-radius: 14px; border: 1px solid var(--rule); margin-top: 12px; background: #0b1218; }
@@ -31,6 +31,7 @@
   .ramp { width: 160px; height: 12px; border-radius: 3px; display: inline-block; vertical-align: middle; margin: 0 6px; }
   .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 12px; }
   #evinfo { min-height: 27px; }
+  @media (max-width: 720px) { #evsel { width: 100%; } }
   #kpis b { white-space: nowrap; }
   #kpis small { font-size: 13px; font-weight: 500; color: var(--ink-2); margin-left: 3px; }
   #kpis { min-height: 84px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
