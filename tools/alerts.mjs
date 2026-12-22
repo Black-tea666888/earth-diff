@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import * as core from '../core.js';
 import { yearsApart, pairedComposites } from '../pairs.js';
+import { cropland } from '../agri-core.js';
 
 const here = path.dirname(new URL(import.meta.url).pathname);
 const root = path.join(here, '..');
@@ -40,18 +41,18 @@ globalThis.fetch = async (url, opt) => {
 // Where inside the 5 km box the change is concentrated: split it into 500 m cells, score each by
 // net loss (bare + vegetation loss - vegetation gain, in ha) and return up to 3 cells of at least 1 ha,
 // each as the centre of its loss pixels. Lets people zoom straight to the spot instead of the whole box.
-function hotspots(ch, grid, cellM = 500) {
+function hotspots(ch, grid, farm, cellM = 500) {
   const per = Math.max(1, Math.round(cellM / grid.pixelM)), cw = Math.ceil(grid.w / per), chh = Math.ceil(grid.h / per);
   const pxHa = (grid.pixelM * grid.pixelM) / 10000;
-  const cells = Array.from({ length: cw * chh }, () => ({ net: 0, loss: 0, sx: 0, sy: 0 }));
+  const cells = Array.from({ length: cw * chh }, () => ({ net: 0, loss: 0, farm: 0, sx: 0, sy: 0 }));
   for (let r = 0; r < grid.h; r++) for (let c = 0; c < grid.w; c++) {
     const k = ch.cls[r * grid.w + c]; if (!k) continue;
     const cell = cells[Math.floor(r / per) * cw + Math.floor(c / per)];
-    if (k === 1 || k === 2) { cell.net += pxHa; cell.loss++; cell.sx += c; cell.sy += r; } else if (k === 3) cell.net -= pxHa;
+    if (k === 1 || k === 2) { cell.net += pxHa; cell.loss++; if (farm?.[r * grid.w + c]) cell.farm++; cell.sx += c; cell.sy += r; } else if (k === 3) cell.net -= pxHa;
   }
   return cells.map((x, i) => ({ ...x, i })).filter((x) => x.net >= 1 && x.loss).sort((a, b) => b.net - a.net).slice(0, 3).map((x) => {
     const cx = x.sx / x.loss + 0.5, cy = x.sy / x.loss + 0.5;
-    return { lat: +(grid.north - (cy / grid.h) * (grid.north - grid.south)).toFixed(5), lon: +(grid.west + (cx / grid.w) * (grid.east - grid.west)).toFixed(5), ha: +x.net.toFixed(1) };
+    return { lat: +(grid.north - (cy / grid.h) * (grid.north - grid.south)).toFixed(5), lon: +(grid.west + (cx / grid.w) * (grid.east - grid.west)).toFixed(5), ha: +x.net.toFixed(1), ...(farm ? { farm: Math.round((x.farm / x.loss) * 100) } : {}) };
   });
 }
 
@@ -71,12 +72,12 @@ const items = [];
 const all = [];
 const skipped = []; // townships without usable images, left out of `all`
 let failed = 0;
-for (const t of targets) {
+async function screen(t) {
   try {
     const grid = core.makeGrid(t.lat, t.lon, 5);
     const pair = YEARS ? await pairedComposites(grid, [A.start, A.end], [B.start, B.end]) : await Promise.all([composite(grid, A), composite(grid, B)]);
     const [a, b] = pair || [];
-    if (!a || !b) { console.log(`${t.k}${t.n} no ${YEARS ? 'same-season pair' : 'clear scene'}`); skipped.push(t.c); continue; }
+    if (!a || !b) { console.log(`${t.k}${t.n} no ${YEARS ? 'same-season pair' : 'clear scene'}`); skipped.push(t.c); return; }
     const ch = core.detectChange(a, b, grid);
     const haBare = ch.areaHa[1] || 0, haLoss = ch.areaHa[2] || 0, haGain = ch.areaHa[3] || 0;
     // Net loss: farmland that is bare in one season and green in another shows up as both loss and gain,
@@ -85,21 +86,32 @@ for (const t of targets) {
     console.log(`${t.k}${t.n} bare ${haBare.toFixed(1)} ha, loss ${haLoss.toFixed(1)} ha, gain ${haGain.toFixed(1)} ha | ${a.dates.join(', ')} | ${b.dates.join(', ')}`);
     // A 120-day window cannot give three seasons, so require several clear dates on both sides instead.
     const enough = a.dates.length >= 2 && b.dates.length >= 2;
-    const spots = hotspots(ch, grid);
+    // How much of the lost vegetation was on farmland (ESA WorldCover 2021). Reported, never used to drop a place:
+    // fallow fields and harvests change farmland, but so did the 2025 Guangfu flood.
+    const farm = await cropland(grid).then((x) => x.mask, (e) => { console.log(`${t.k}${t.n} no farmland map: ${e.message}`); return null; });
+    let farmPx = 0;
+    if (farm) for (let i = 0; i < farm.length; i++) if (farm[i] && (ch.cls[i] === 1 || ch.cls[i] === 2)) farmPx++;
+    const haFarm = farm ? +(farmPx * grid.pixelM * grid.pixelM / 10000).toFixed(1) : null;
+    const spots = hotspots(ch, grid, farm);
     // Flag: large net change that is also concentrated somewhere (a 500 m cell with >= 3 ha), or one heavily changed cell (>= 10 ha).
     // Scattered small patches alone do not flag. Thresholds set on the validation cases in data/validation.json.
     const top = spots.length ? spots[0].ha : 0;
     const flag = enough && ((net >= THRESH_HA && top >= SPOT_MIN) || top >= SPOT_BIG);
-    all.push({ c: t.c, k: t.k, n: t.n, lat: t.lat, lon: t.lon, haBare: +haBare.toFixed(1), haLoss: +haLoss.toFixed(1), haGain: +(ch.areaHa[3] || 0).toFixed(1), datesA: a.dates.length, datesB: b.dates.length, top, flag, ...(spots.length ? { spots } : {}) });
+    all.push({ c: t.c, k: t.k, n: t.n, lat: t.lat, lon: t.lon, haBare: +haBare.toFixed(1), haLoss: +haLoss.toFixed(1), haGain: +(ch.areaHa[3] || 0).toFixed(1), haFarm, datesA: a.dates.length, datesB: b.dates.length, top, flag, ...(spots.length ? { spots } : {}) });
     if (flag) {
       items.push({
         c: t.c, k: t.k, n: t.n, en: t.en, lat: t.lat, lon: t.lon,
-        haBare: +haBare.toFixed(1), haLoss: +haLoss.toFixed(1), haGain: +haGain.toFixed(1), datesA: a.dates.length, datesB: b.dates.length,
+        haBare: +haBare.toFixed(1), haLoss: +haLoss.toFixed(1), haGain: +haGain.toFixed(1), haFarm, datesA: a.dates.length, datesB: b.dates.length,
         ...(spots.length ? { spots } : {}),
       });
     }
   } catch (e) { failed++; console.log(`${t.k}${t.n} FAILED ${e.message}`); }
 }
+// Three townships at a time: most of the wait is image downloads.
+const queue = [...targets];
+await Promise.all([1, 2, 3].map(async () => { while (queue.length) await screen(queue.shift()); }));
+const order = new Map(targets.map((t, i) => [t.c, i]));
+all.sort((x, y) => order.get(x.c) - order.get(y.c));
 
 items.sort((x, y) => (y.haBare + y.haLoss) - (x.haBare + x.haLoss));
 const out = {
