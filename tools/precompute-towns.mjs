@@ -49,6 +49,25 @@ async function composite(grid, y) {
   return items.length ? core.buildComposite(items, grid) : null;
 }
 
+// --green: rebuild both composites from exactly the scenes the stored result used, then refresh greenA / greenB.
+// (The catalogue's own pick can drift between runs, which would mix two sets of images in one report.)
+async function refreshGreen(t, grid, metaFile) {
+  const m = JSON.parse(fs.readFileSync(metaFile, 'utf8'));
+  const again = async (y, dates) => {
+    const items = (await core.searchScenes(grid, `${y}-01-01`, `${y}-12-31`))
+      .filter((it) => dates.includes(`${it.properties.datetime.slice(0, 10)} ${core.sensorOf(it)}`));
+    if (items.length !== dates.length) throw new Error(`${items.length} of ${dates.length} stored scenes found for ${y}`);
+    return core.composite(await Promise.all(items.map((it) => core.loadScene(it, grid))), grid);
+  };
+  const [A, B] = await Promise.all([again(m.a, m.datesA), again(m.b, m.datesB)]);
+  const was = `${m.greenA} → ${m.greenB}`;
+  m.greenA = +core.greenCover(A).toFixed(4); m.greenB = +core.greenCover(B).toFixed(4);
+  const dir = path.join(outRoot, String(t.c));
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'meta.json'), JSON.stringify(m));
+  return `green ${was} now ${m.greenA} → ${m.greenB}`;
+}
+
 async function run(t) {
   // Skip towns already computed for these years (a new TOWN_B recomputes everything).
   const metaFile = path.join(root, String(t.c), 'meta.json');
@@ -57,18 +76,9 @@ async function run(t) {
   }
   const dir = path.join(outRoot, String(t.c));
   const grid = core.makeGrid(t.lat, t.lon, TOWN_SIZE_KM);
+  if (greenOnly) return refreshGreen(t, grid, metaFile);
   const [A, B] = await Promise.all([composite(grid, TOWN_A), composite(grid, TOWN_B)]);
   if (!A || !B) throw new Error('no clear scene');
-  if (greenOnly) {
-    const m = JSON.parse(fs.readFileSync(metaFile, 'utf8'));
-    if (m.a !== TOWN_A || m.b !== TOWN_B) throw new Error(`stored result is ${m.a}–${m.b}`);
-    if (String(m.datesA) !== String(A.dates) || String(m.datesB) !== String(B.dates)) throw new Error('scene choice differs from the stored result');
-    const was = [m.greenA, m.greenB];
-    m.greenA = +core.greenCover(A).toFixed(4); m.greenB = +core.greenCover(B).toFixed(4);
-    fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(path.join(dir, 'meta.json'), JSON.stringify(m));
-    return `green ${was.join(' → ')} now ${m.greenA} → ${m.greenB}`;
-  }
   const ch = core.detectChange(A, B, grid);
   fs.mkdirSync(dir, { recursive: true });
   const n = grid.w;
