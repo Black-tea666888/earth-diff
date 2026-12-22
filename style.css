@@ -1157,5 +1157,15 @@ html, body { overflow-x: hidden; overflow-x: clip; max-width: 100%; }
 @media (max-width: 720px) {
   .r-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .r-actions .btn { width: 100%; margin: 0; padding-inline: 8px; text-align: center; justify-content: center; }
-  .foot .in-nav { display: none; }
 }
+/* Page links live in the tools menu and the tab bar, so the footer keeps only credits. */
+.foot .in-nav { display: none; }
+/* Controls match the other pages: one quiet track, the chosen option raised. */
+.seg { border: 0; border-radius: 12px; padding: 3px; background: var(--track); }
+.seg span { background: transparent; color: var(--ink-2); border-radius: 9px; padding: 9px 16px; border: 0 !important; }
+.seg input:checked + span { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: inset 0 0 0 1px var(--rule); }
+.when.quick { display: flex; flex-flow: row wrap; align-items: center; gap: 6px; } .when.quick > button { width: auto; flex: none; } .when.quick[hidden] { display: none; } .when.quick .note { margin: 0; flex-basis: 100%; }
+.quick button { font: inherit; font-size: 14px; min-height: 36px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--rule); background: transparent; color: var(--ink); cursor: pointer; }
+.quick button[aria-pressed="true"] { border-color: var(--scan); color: var(--scan); }
+.group > .csel:has(#region), #region { margin-bottom: 8px; }
+.coach { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .coach[hidden] { display: none; } .coach p { margin: 0; } .coach .link { flex: none; min-height: 36px; }

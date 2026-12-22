@@ -124,25 +124,38 @@ function fillYearOptions() {
 function fillYears() {
   fillYearOptions();
   $('yA').value = 2018; $('yB').value = THIS_YEAR - 1;
-  $('aS').value = '2024-01-01'; $('aE').value = '2024-03-31';
-  $('bS').value = '2024-05-01'; $('bE').value = '2024-08-31';
+  quickDates(120);
+}
+// The last n days and the same days a year earlier.
+function quickDates(n) {
+  const iso = (back, years = 0) => { const d = new Date(Date.now() - back * 864e5); d.setUTCFullYear(d.getUTCFullYear() - years); return d.toISOString().slice(0, 10); };
+  $('aS').value = iso(n, 1); $('aE').value = iso(0, 1); $('bS').value = iso(n); $('bE').value = iso(0);
+  markQuick();
+}
+function markQuick() {
+  const day = 864e5, [as, ae, bs, be] = ['aS', 'aE', 'bS', 'bE'].map((id) => Date.parse($(id).value));
+  const n = Math.round((be - bs) / day), same = Math.abs(be - ae - 365 * day) <= day && Math.abs(bs - as - 365 * day) <= day && Date.now() - be < 2 * day;
+  document.querySelectorAll('#quick button').forEach((b) => b.setAttribute('aria-pressed', String(same && +b.dataset.days === n)));
 }
 
 function setMode(mode) {
   state.mode = mode;
   document.querySelector(`input[name=mode][value=${mode}]`).checked = true;
   for (const el of document.querySelectorAll('.when')) el.hidden = el.dataset.mode !== mode;
+  markQuick();
   $('modeNote').textContent = mode === 'year'
     ? t('整年比較會排除農作物收割、休耕造成的季節變化，適合看開發和土地利用。',
         'Comparing full years filters out seasonal change such as harvests and fallow fields, so it suits development and land-use change.')
-    : t('自訂日期適合看地震、颱風、火災這類突發事件。兩段日期最好是同一個季節，否則農田的季節變化也會被標出來。',
-        'Custom dates suit sudden events such as earthquakes, typhoons or fires. Use two periods from the same season, or seasonal farmland change will show up as change.');
+    : t('適合看地震、颱風這類事件。兩段選同一個季節，影像會依日期配對，避免把收割當成變化。',
+        'Suits events such as earthquakes and typhoons. With the same season in both periods, images are matched by date so harvests are not read as change.');
 }
 function setSize(size) {
   state.size = size;
   document.querySelector(`input[name=size][value="${size}"]`).checked = true;
 }
 
+document.querySelectorAll('#quick button').forEach((b) => b.addEventListener('click', () => { clearPreset(); quickDates(+b.dataset.days); }));
+['aS', 'aE', 'bS', 'bE'].forEach((id) => $(id).addEventListener('change', markQuick));
 document.querySelectorAll('input[name=mode]').forEach((r) => r.addEventListener('change', () => { clearPreset(); setMode(r.value); }));
 document.querySelectorAll('input[name=size]').forEach((r) => r.addEventListener('change', () => {
   clearPreset(); setSize(+r.value); drawBox(true); clearOverlay();
@@ -2298,7 +2311,7 @@ townsReady.then(() => {
         `Each township is coloured by its ${TOWN_A} → ${TOWN_B} change. Hover the map for figures and click for the imagery, or pick a county.`)
       : t(`地圖上每個鄉鎮市區依 ${TOWN_A} → ${TOWN_B} 的變化上色。點地圖上的鄉鎮看衛星影像，或在下面選縣市。`,
         `Each township is coloured by its ${TOWN_A} → ${TOWN_B} change. Tap one on the map for the imagery, or pick a county below.`));
-    status(hint(), false, hint);
+    status(hint(), false, hint); $('formStatus').textContent = '';
   }
 });
 
