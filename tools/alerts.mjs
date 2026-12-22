@@ -51,10 +51,14 @@ function hotspots(ch, grid, farm, cellM = 500) {
     const cell = cells[Math.floor(r / per) * cw + Math.floor(c / per)];
     if (k === 1 || k === 2) { cell.net += pxHa; cell.loss++; if (farm?.[r * grid.w + c]) cell.farm++; cell.sx += c; cell.sy += r; } else if (k === 3) cell.net -= pxHa;
   }
-  return cells.map((x, i) => ({ ...x, i })).filter((x) => x.net >= 1 && x.loss).sort((a, b) => b.net - a.net).slice(0, 3).map((x) => {
+  // Loss that is concentrated: the sum over 500 m cells that each lost at least 1, 2 or 3 ha net. Unlike the total for
+  // the whole box, greening somewhere else cannot cancel it. Recorded for evaluation; not used for flags.
+  const conc = [1, 2, 3].map((m) => +cells.reduce((sum, x) => sum + (x.net >= m ? x.net : 0), 0).toFixed(1));
+  const spots = cells.map((x, i) => ({ ...x, i })).filter((x) => x.net >= 1 && x.loss).sort((a, b) => b.net - a.net).slice(0, 3).map((x) => {
     const cx = x.sx / x.loss + 0.5, cy = x.sy / x.loss + 0.5;
     return { lat: +(grid.north - (cy / grid.h) * (grid.north - grid.south)).toFixed(5), lon: +(grid.west + (cx / grid.w) * (grid.east - grid.west)).toFixed(5), ha: +x.net.toFixed(1), ...(farm ? { farm: Math.round((x.farm / x.loss) * 100) } : {}) };
   });
+  return { spots, conc };
 }
 
 // Before and after pictures of the most-changed spot of each flagged township (1.4 km across), shown in the lists.
@@ -108,13 +112,13 @@ async function screen(t) {
     let farmPx = 0;
     if (farm) for (let i = 0; i < farm.length; i++) if (farm[i] && (ch.cls[i] === 1 || ch.cls[i] === 2)) farmPx++;
     const haFarm = farm ? +(farmPx * grid.pixelM * grid.pixelM / 10000).toFixed(1) : null;
-    const spots = hotspots(ch, grid, farm);
+    const { spots, conc } = hotspots(ch, grid, farm);
     // Flag: large net change that is also concentrated somewhere (a 500 m cell with >= 3 ha), or one heavily changed cell (>= 10 ha).
     // Scattered small patches alone do not flag. Thresholds set on the validation cases in data/validation.json.
     const top = spots.length ? spots[0].ha : 0;
     const flag = enough && ((net >= THRESH_HA && top >= SPOT_MIN) || top >= SPOT_BIG);
     const img = flag && spots.length ? await spotImages(t, grid, spots[0], a, b).then(() => 1, (e) => { console.log(`${t.k}${t.n} no spot image: ${e.message}`); return 0; }) : 0;
-    all.push({ c: t.c, k: t.k, n: t.n, lat: t.lat, lon: t.lon, haBare: +haBare.toFixed(1), haLoss: +haLoss.toFixed(1), haGain: +(ch.areaHa[3] || 0).toFixed(1), haFarm, datesA: a.dates.length, datesB: b.dates.length, top, flag, ...(img ? { img } : {}), ...(spots.length ? { spots } : {}) });
+    all.push({ c: t.c, k: t.k, n: t.n, lat: t.lat, lon: t.lon, haBare: +haBare.toFixed(1), haLoss: +haLoss.toFixed(1), haGain: +(ch.areaHa[3] || 0).toFixed(1), haFarm, datesA: a.dates.length, datesB: b.dates.length, top, conc, flag, ...(img ? { img } : {}), ...(spots.length ? { spots } : {}) });
     if (flag) {
       items.push({
         c: t.c, k: t.k, n: t.n, en: t.en, lat: t.lat, lon: t.lon,
