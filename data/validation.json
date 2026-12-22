@@ -32,7 +32,8 @@
       "source_en": "Forestry and Nature Conservation Agency, Taiwan Forestry Journal: heavy rockfall and large slope failure on the Shakadang Trail",
       "coordSource_en": "Wikipedia coordinates for Shakadang Trail",
       "top": 5.6,
-      "kind": "disaster"
+      "kind": "disaster",
+      "haFarm": 0
     },
     {
       "id": "chongde-0403",
@@ -65,7 +66,8 @@
       "source_en": "Rockfall and slope failure around Chongde station on Highway 9 closed the road (Wikipedia, 2024 Hualien earthquake)",
       "coordSource_en": "Wikipedia coordinates for Chongde railway station",
       "top": 9.4,
-      "kind": "disaster"
+      "kind": "disaster",
+      "haFarm": 0
     },
     {
       "id": "guangfu-2025",
@@ -98,7 +100,8 @@
       "source_en": "PTS News: the overflow destroyed the Mataian River bridge and flood water and mud filled Guangfu town",
       "coordSource_en": "Wikipedia coordinates for Guangfu railway station",
       "top": 24.1,
-      "kind": "disaster"
+      "kind": "disaster",
+      "haFarm": 108.4
     },
     {
       "id": "wanlixi-2026",
@@ -133,7 +136,8 @@
       "coordSource_en": "Location published by The Landslide Blog",
       "note_en": "Comparing spring with summer–autumn (different seasons), seasonal greening of the forest offsets part of the change: net change is only 7.7 ha, just missed. Same-season image pairs a year apart give 25.8 ha. The weekly screening works the same way.",
       "top": 7.4,
-      "kind": "disaster"
+      "kind": "disaster",
+      "haFarm": 0
     },
     {
       "id": "qiaotou-sp",
@@ -166,7 +170,8 @@
       "sourceUrl": "",
       "coordSource": "Earth Diff 精選地點（依園區位置標定）",
       "coordSource_en": "Earth Diff featured place (set from the park location)",
-      "checked": "2026-12-22"
+      "checked": "2026-12-22",
+      "haFarm": 52
     },
     {
       "id": "tsmc-baoshan",
@@ -199,7 +204,8 @@
       "sourceUrl": "",
       "coordSource": "Earth Diff 精選地點（依廠區位置標定）",
       "coordSource_en": "Earth Diff featured place (set from the site location)",
-      "checked": "2026-12-22"
+      "checked": "2026-12-22",
+      "haFarm": 7.5
     },
     {
       "id": "chiayi-sp",
@@ -234,7 +240,8 @@
       "coordSource_en": "Earth Diff featured place (set from the park location)",
       "checked": "2026-12-22",
       "note": "整個 5 公里範圍的淨變化是 −12.7 公頃：周圍農地這幾年變得更綠，把園區的開發抵銷掉了。但最集中的 500 公尺範圍有 19.9 公頃，所以「單一範圍 ≥ 10 公頃」這條規則會抓到。",
-      "note_en": "Net change over the whole 5 km box is −12.7 ha: the farmland around it greened up and cancelled out the construction. But the most-changed 500 m cell has 19.9 ha, so the “one cell ≥ 10 ha” rule catches it."
+      "note_en": "Net change over the whole 5 km box is −12.7 ha: the farmland around it greened up and cancelled out the construction. But the most-changed 500 m cell has 19.9 ha, so the “one cell ≥ 10 ha” rule catches it.",
+      "haFarm": 71.3
     },
     {
       "id": "fuli-control",
@@ -267,7 +274,8 @@
       "source_en": "Checks that normal areas are not flagged",
       "coordSource_en": "Township centre",
       "top": 1.9,
-      "kind": "control"
+      "kind": "control",
+      "haFarm": 3.6
     },
     {
       "id": "jian-control",
@@ -300,7 +308,8 @@
       "source_en": "Farmland on the plain, to check that seasonal crops are not flagged",
       "coordSource_en": "Township centre",
       "top": 0,
-      "kind": "control"
+      "kind": "control",
+      "haFarm": 0.4
     },
     {
       "id": "yuli-control",
@@ -334,8 +343,9 @@
       "coordSource_en": "Township centre",
       "top": 3,
       "kind": "control",
-      "note": "這是一次誤報。淨變化 16.2 公頃，最集中的範圍剛好 3.0 公頃，壓在標示門檻上。這一帶是農地，較可能是 10 到 12 月收割時間不同造成的，但我們沒有現場資料可以確認。我們沒有為了讓它過關而調整門檻。",
-      "note_en": "This one is a false alarm. Net change is 16.2 ha and the most-changed cell is exactly 3.0 ha, right on the threshold. The area is farmland, so different harvest dates in October–December are the likelier cause, but we have no field data to confirm it. We did not adjust the thresholds to make it pass."
+      "note": "這是一次誤報。淨變化 16.2 公頃，最集中的範圍剛好 3.0 公頃，壓在標示門檻上。只有約 13% 的變化在農地上，所以不太像是收割造成的，真正原因我們還不知道。我們沒有為了讓它過關而調整門檻。",
+      "note_en": "This one is a false alarm. Net change is 16.2 ha and the most-changed cell is exactly 3.0 ha, right on the threshold. Only about 13% of the change is on farmland, so harvests are an unlikely cause, and we do not yet know the real one. We did not adjust the thresholds to make it pass.",
+      "haFarm": 3.9
     },
     {
       "id": "ruisui-control",
@@ -368,7 +378,8 @@
       "source_en": "Farming township in the East Rift Valley",
       "coordSource_en": "Township centre",
       "top": 0,
-      "kind": "control"
+      "kind": "control",
+      "haFarm": 0
     },
     {
       "id": "daan-control",
@@ -401,7 +412,8 @@
       "sourceUrl": "",
       "coordSource": "鄉鎮中心點",
       "coordSource_en": "Township centre",
-      "checked": "2026-12-22"
+      "checked": "2026-12-22",
+      "haFarm": 0
     },
     {
       "id": "renai-control",
@@ -436,7 +448,8 @@
       "coordSource_en": "Township centre",
       "checked": "2026-12-22",
       "note": "淨變化有 8.5 公頃，但分散成很多 2 公頃左右的小塊，可能是山區常見的自然小崩塌，我們無法確認。只看淨變化的舊規則會標示它；現在的規則要求變化要集中，所以不標示。",
-      "note_en": "Net change is 8.5 ha, but split into many small patches of about 2 ha, possibly the small natural landslides common in the mountains; we cannot confirm. The net-only rule would flag it; the current rule needs the change to be concentrated, so it does not."
+      "note_en": "Net change is 8.5 ha, but split into many small patches of about 2 ha, possibly the small natural landslides common in the mountains; we cannot confirm. The net-only rule would flag it; the current rule needs the change to be concentrated, so it does not.",
+      "haFarm": 0.9
     }
   ],
   "rule": "淨變化 ≥ 8 公頃且最集中的 500 公尺範圍 ≥ 3 公頃；或單一 500 公尺範圍 ≥ 10 公頃",
