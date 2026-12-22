@@ -118,6 +118,39 @@ h1 { font-weight: 700; letter-spacing: 0; }
 .seg.full { width: 100%; margin: 12px 0; } .seg.full button { flex: 1; }
 @media (prefers-reduced-motion: reduce) { #map.leaflet-container::before { animation: none; } .info > summary::after, .seg button { transition: none; } }
 
+/* ranked rows: one figure each, details on tap (weekly, debris flows, crop damage) */
+.rows { list-style: none; padding: 0; margin: 0; }
+.rows li.it { border-bottom: 1px solid var(--rule); }
+.rows li.it.sel { box-shadow: inset 3px 0 0 var(--scan); }
+.rows .it summary { display: grid; grid-template-columns: 28px 44px 1fr auto 12px; align-items: center; gap: 12px; padding: 10px 6px; cursor: pointer; list-style: none; border-radius: 8px; transition: background .2s; }
+.rows .it summary::-webkit-details-marker { display: none; }
+.rows .it summary:hover { background: color-mix(in srgb, var(--scan) 7%, transparent); }
+.rows .it summary img { width: 44px; height: 44px; border-radius: 6px; object-fit: cover; background: var(--track); }
+.rows .it summary::after { content: ""; width: 7px; height: 7px; border-right: 1.5px solid var(--ink-2); border-bottom: 1.5px solid var(--ink-2); transform: rotate(45deg) translate(-2px, -2px); transition: transform .2s; }
+.rows .it [open] > summary::after { transform: rotate(225deg) translate(-2px, -2px); }
+.rows .rank { font-size: 15px; font-weight: 600; color: var(--ink-2); text-align: center; font-variant-numeric: tabular-nums; }
+.rows .name { min-width: 0; } .rows .name b { font-size: 16px; font-weight: 600; }
+.rows .name .rel { display: block; font-size: 12px; color: var(--warn-ink); }
+.rows .val { font-family: var(--wide); font-stretch: 112%; font-size: 18px; font-weight: 650; font-variant-numeric: tabular-nums; text-align: right; }
+.rows .val small { font: 400 12px var(--sans); color: var(--ink-2); margin-left: 3px; }
+.rows .bar { margin-top: 6px; height: 4px; }
+.rows .bar i { background: #dc2626; }
+.rows .bar.gain i { background: #16a34a; }
+.rows .body { padding: 4px 6px 16px 46px; }
+.rows .part { display: grid; grid-template-columns: 5.2em 1fr 5.6em; gap: 10px; align-items: center; font-size: 13px; color: var(--ink-2); padding: 3px 0; }
+.rows .part .bar { margin: 0; } .rows .part span:last-child { text-align: right; white-space: nowrap; color: var(--ink); font-variant-numeric: tabular-nums; }
+.rows .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.rows .acts .btn { font-size: 14px; padding: 9px 14px; }
+.rows .empty { color: var(--ink-2); padding: 20px 0; }
+.rows .dl { font-size: 12px; color: var(--ink-2); }
+.rows .dl.up { color: var(--hot-ink); }
+.rows .dl.down { color: var(--ok-ink); }
+@media (prefers-reduced-motion: reduce) { .rows .it summary, .rows .it summary::after { transition: none; } }
+.rows .bar { width: auto; display: block; }
+.rows .hot { color: var(--hot-ink); }
+.rows .facts { font-size: 13.5px; color: var(--ink-2); margin: 8px 0 0; } .rows .facts b { color: var(--ink); }
+.more { width: 100%; margin-top: 10px; }
+
 /* ---------- print: a clean paper copy of any report ---------- */
 @media print {
   :root, :root:not([data-theme="dark"]), :root[data-theme="light"], :root[data-theme="dark"] {

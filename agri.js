@@ -157,10 +157,11 @@ function bar(s) {
 const excess = (t) => (t.base?.damagedPct == null || t.stats.damagedPct == null ? null : +(t.stats.damagedPct - t.base.damagedPct).toFixed(1));
 const sortVal = (t) => (sortKey === 'town' ? 0 : sortKey === 'excess' ? excess(t) ?? -999 : sortKey === 'basePct' ? t.base?.damagedPct ?? -1 : sortKey.startsWith('l') && sortKey.length === 2 ? t.stats.levelHa[+sortKey[1]] : t.stats[sortKey] ?? -1);
 function table() {
-  if (!ev) { $('tbl').innerHTML = ''; return; }
+  if (!ev) { $('tbl').innerHTML = $('tlist').innerHTML = $('tnone').textContent = ''; $('tmore').hidden = true; return; }
   const rows = ev.towns.slice().sort((a, b) => (sortKey === 'town' ? a.c - b.c : sortVal(b) - sortVal(a)));
   $('tbl').innerHTML = `<thead><tr>${COLS.map(([k, h]) => `<th data-k="${k}" scope="col"${HIDE.has(k) ? ' class="hm"' : ''}>${h()}${k === sortKey ? ' ▾' : ''}</th>`).join('')}</tr></thead><tbody>${rows.map((t) => `<tr data-c="${t.c}" class="${t.c === selected ? 'sel' : ''}"><td><a tabindex="0">${esc(tname(t))}</a></td>${COLS.slice(1).map(([k, , f]) => `<td${HIDE.has(k) ? ' class="hm"' : ''}>${f(t.stats, t)}</td>`).join('')}</tr>`).join('')}</tbody>`;
   $('tnote').textContent = T(`單位：公頃。受損比例 = 輕中重度合計 ÷ 已判讀農地。「去年同期」是同樣日期、前一年沒有颱風時的比例，代表收割、翻耕等季節性下降；「高於去年」是兩者差距（百分點），較能反映事件造成的部分。「非農地植被」是鄉鎮內農地以外的植被，用來對照。`, `Hectares. Share = light + moderate + severe ÷ farmland assessed. "Same dates last year" is the share for the same dates a year earlier without the event: seasonal drops from harvest and ploughing. "Above last year" is the gap in percentage points, closer to what the event caused. "Non-farm vegetation" is the rest of the township's vegetation, for comparison.`);
+  rowList();
 }
 $('tbl').addEventListener('click', (e) => {
   const th = e.target.closest('th');
@@ -169,6 +170,29 @@ $('tbl').addEventListener('click', (e) => {
   if (tr) selectTown(+tr.dataset.c, true);
 });
 $('tbl').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.closest('tr[data-c]')) selectTown(+e.target.closest('tr').dataset.c, true); });
+
+// Phones: the same townships as rows, one figure each, details on tap.
+let rowsShown = 10;
+function rowList() {
+  const has = ev.towns.filter((t) => t.stats.cropAssessedHa), none = ev.towns.length - has.length, ha = T('公頃', 'ha');
+  const byNew = has.some((t) => t.stats.newHa != null), val = (t) => (byNew ? t.stats.newHa : t.stats.damagedHa) ?? 0;
+  has.sort((x, y) => val(y) - val(x));
+  const top = Math.max(1, ...has.map(val)), open = new Set([...$('tlist').querySelectorAll('details[open]')].map((x) => x.closest('li').dataset.c));
+  const part = (label, p, color) => (p == null ? '' : `<div class="part"><span>${label}</span><div class="bar"><i style="width:${Math.min(100, p)}%;background:${color}"></i></div><span>${fmt(p, 1)}%</span></div>`);
+  $('tlist').innerHTML = has.slice(0, rowsShown).map((t, i) => {
+    const s = t.stats, x = excess(t);
+    return `<li class="it${t.c === selected ? ' sel' : ''}" data-c="${t.c}"><details${open.has(String(t.c)) ? ' open' : ''}><summary><span class="rank">${i + 1}</span><img src="cache/towns/${t.c}/thumb.jpg" alt="" width="44" height="44" loading="lazy">
+      <span class="name"><b>${esc(tname(t))}</b><span class="bar" style="display:block"><i style="width:${(val(t) / top * 100).toFixed(1)}%"></i></span></span>
+      <span class="val">${fmt(val(t))}<small>${ha}</small></span></summary>
+      <div class="body">${part(T('這次受損', 'This event'), s.damagedPct, '#dc2626')}${part(T('去年同期', 'Last year'), t.base?.damagedPct, '#8a96a3')}
+      <p class="facts">${byNew ? T('比去年新增受損', 'Newly damaged vs last year') : T('受損', 'Damaged')} <b>${fmt(val(t))}</b> ${ha}${s.newPct != null ? `（${fmt(s.newPct, 1)}%）` : ''}${s.floodHa ? `<br>${T('淹水農地', 'Flooded farmland')} <b>${fmt(s.floodHa)}</b> ${ha}` : ''}<br>${T('已判讀農地', 'Assessed farmland')} <b>${fmt(s.cropAssessedHa)}</b> ${ha}${x != null && x < 0 ? `<br>${T('整體受損比例低於去年同期，多半是收割時間不同。', 'Overall share is below last year, mostly from different harvest dates.')}` : ''}</p>
+      <div class="acts"><button type="button" class="btn" data-map>${T('在地圖上看', 'Show on map')}</button><a class="btn ghost" href="town.html?c=${t.c}">${T('鄉鎮報告', 'Report')}</a></div></div></details></li>`;
+  }).join('');
+  $('tmore').hidden = has.length <= rowsShown;
+  $('tnone').textContent = none ? T(`另有 ${none} 個鄉鎮沒有可判讀的農地。`, `${none} more townships had no farmland that could be assessed.`) : '';
+}
+$('tlist').addEventListener('click', (e) => { if (e.target.closest('[data-map]')) selectTown(+e.target.closest('li').dataset.c, true); });
+$('tmore').addEventListener('click', () => { rowsShown += 60; rowList(); });
 
 function selectTown(c, zoom) {
   selected = c;

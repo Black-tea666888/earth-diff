@@ -21,7 +21,7 @@
 <link rel="alternate" type="application/atom+xml" title="Earth Diff：台灣地表變化" href="data/feed.xml">
 <link rel="icon" href="favicon.svg">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=1.9.4">
-<link rel="stylesheet" href="sub.css?v=7">
+<link rel="stylesheet" href="sub.css?v=8">
 <style>
   main { max-width: 900px; }
   #map { height: 62vh; min-height: 360px; border-radius: 14px; border: 1px solid var(--rule); margin-top: 12px; }
@@ -42,11 +42,6 @@
   th:first-child, td:first-child { text-align: left; }
   .wrap { overflow-x: auto; }
   .summary { font-size: 15px; margin: 0 0 8px; }
-  .wl { list-style: none; padding: 4px 16px; }
-  .wl li { padding: 11px 0; border-bottom: 1px solid var(--track); }
-  .wl li:last-child { border-bottom: 0; }
-  .wt { font-size: 16px; font-weight: 600; }
-  .wn { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 13.5px; color: var(--ink-2); margin-top: 3px; }
   .leaflet-popup-content { font: 14px/1.5 system-ui, "Noto Sans TC", sans-serif; }
 </style>
 </head>
@@ -70,8 +65,9 @@
   <p class="caution" data-en-html="New bare ground &lt;b&gt;does not mean anything illegal&lt;/b&gt;; check on site.">新裸露地<b>不代表違規</b>，請以現場查證為準。</p>
   <details class="info"><summary data-en="How to read this">說明</summary><p class="note" data-en-html="Satellites only see land turning from vegetation to bare ground. They cannot tell a landslide from legal construction, levelling or illegal digging, so this &lt;b&gt;does not mean anything illegal&lt;/b&gt;. A township is listed when it has debris-flow streams and also more new bare ground in the last 120 days, which is worth checking.">衛星只能看到「地表從植被變成裸露地」，分不出是崩塌、合法施工、整地還是違規開挖，<b>不代表違規</b>。列在這裡的意思是：這個鄉鎮有土石流潛勢溪流，最近 120 天又出現較多新裸露地，值得查證。</p></details>
   <p class="summary" id="watchSum"></p>
-  <div class="row"><select id="wk" aria-label="縣市" data-en-aria="County"><option value="" data-en="All counties (top 30)">全部縣市（前 30 名）</option></select><label class="note" style="display:inline-flex;gap:6px;align-items:center;font-size:14px"><input type="checkbox" id="wHot"><span data-en="Only “worth checking”">只看「建議查證」</span></label></div>
-  <ul class="card wl" id="watch"></ul>
+  <div class="row"><select id="wk" aria-label="縣市" data-en-aria="County"><option value="" data-en="All counties">全部縣市</option></select><label class="note" style="display:inline-flex;gap:6px;align-items:center;font-size:14px"><input type="checkbox" id="wHot"><span data-en="Only “worth checking”">只看「建議查證」</span></label></div>
+  <ol class="rows" id="watch" style="margin-top:10px"></ol>
+  <button class="btn ghost more" id="wMore" hidden data-en="Show more">顯示更多</button>
 
   <h2 data-en="Seen suspected digging, levelling or dumping?">看到疑似濫挖、整地或棄置土石怎麼辦</h2>
   <div class="card">
@@ -196,23 +192,30 @@
   }).sort((a, b) => (b.net ?? -1e9) - (a.net ?? -1e9));
   const flagged = rows.filter((r) => r.net != null && (r.flag !== undefined ? r.flag : r.net >= thr) && (r.s.hi + r.s.mid) > 0);
   $('watchSum').innerHTML = weekly && weekly.generated
-    ? T(`全台 ${rows.length} 個鄉鎮有土石流潛勢溪流。最近 120 天（${weekly.windowB.start} 到 ${weekly.windowB.end}）和一年前比，其中 <b>${flagged.length}</b> 個鄉鎮有中高風險溪流、淨變化（扣掉季節性農地）又超過 ${thr} 公頃。`,
-        `${rows.length} townships have debris-flow streams. Comparing the last 120 days (${weekly.windowB.start} to ${weekly.windowB.end}) with a year earlier, <b>${flagged.length}</b> of them have medium or high-risk streams and net change (seasonal farmland removed) above ${thr} ha.`)
+    ? T(`<b>${flagged.length}</b> 個鄉鎮建議查證：有中高風險溪流，近 120 天淨變化又超過 ${thr} 公頃。`, `<b>${flagged.length}</b> townships worth checking: medium or high-risk streams, and net change above ${thr} ha in the last 120 days.`)
     : T(`全台 ${rows.length} 個鄉鎮有土石流潛勢溪流。每週衛星篩選還沒有資料。`, `${rows.length} townships have debris-flow streams. No weekly screening data yet.`);
   const range = (t) => weekly && weekly.windowA
     ? `index.html#${(+t.lat).toFixed(4)},${(+t.lon).toFixed(4)},5,range,${weekly.windowA.start},${weekly.windowA.end},${weekly.windowB.start},${weekly.windowB.end}` : ED.mapLink(t);
   const counties = [...new Set(rows.map((r) => r.t.k))];
   $('wk').innerHTML += counties.map((k) => `<option value="${esc(k)}">${esc(ED.county(k))}</option>`).join('');
+  let shown = 10;
   const drawWatch = () => {
     const k = $('wk').value, only = $('wHot').checked;
-    const l = rows.filter((r) => (!k || r.t.k === k) && (!only || flagged.includes(r)));
-    $('watch').innerHTML = l.slice(0, k ? 200 : 30).map((r) => {
-      const hot = flagged.includes(r);
-      return `<li><div class="wt"><a href="${townLink(r.t)}">${esc(ED.label(r.t))}</a>${hot ? ` <span class="tag hot">${T('建議查證', 'Worth checking')}</span>` : ''}</div>
-        <div class="wn"><span>${T('近 120 天淨變化', 'Net change, last 120 days')} <b>${r.net == null ? '–' : Math.max(0, r.net).toFixed(1) + T(' 公頃', ' ha')}</b>（${T('新裸露地', 'new bare')} ${r.bare == null ? '–' : r.bare.toFixed(1)}）</span><span>${T('潛勢溪流', 'Streams')} <b>${r.s.n}</b>${T(' 條', '')}${r.s.hi ? T(`（高風險 ${r.s.hi}）`, ` (${r.s.hi} high)`) : ''}</span><span>${ED.YA}→${ED.YB} ${T('新開發', 'new dev.')} ${r.longBare.toFixed(1)}${T(' 公頃', ' ha')}</span><a href="${range(r.t)}">${T('看這段變化', 'This period')}</a></div></li>`;
+    const l = rows.filter((r) => (!k || r.t.k === k) && (!only || flagged.includes(r))), top = Math.max(1, ...l.map((r) => r.net || 0)), ha = T('公頃', 'ha');
+    $('watch').innerHTML = l.slice(0, shown).map((r, i) => {
+      const w = wk.get(String(r.t.c)), most = w ? Math.max(1, w.haBare, w.haLoss, w.haGain) : 1, v = Math.max(0, r.net || 0);
+      const part = (label, x, color) => `<div class="part"><span>${label}</span><div class="bar"><i style="width:${(x / most * 100).toFixed(1)}%;background:${color}"></i></div><span>${x} ${ha}</span></div>`;
+      return `<li class="it"><details><summary><span class="rank">${i + 1}</span><img src="cache/towns/${r.t.c}/thumb.jpg" alt="" width="44" height="44" loading="lazy">
+        <span class="name"><b>${esc(ED.label(r.t))}</b>${flagged.includes(r) ? `<span class="rel hot">${T('建議查證', 'Worth checking')}</span>` : ''}<span class="bar" style="display:block"><i style="width:${(v / top * 100).toFixed(1)}%"></i></span></span>
+        <span class="val">${r.net == null ? '–' : v < 10 ? v.toFixed(1) : Math.round(v)}<small>${ha}</small></span></summary>
+        <div class="body">${w ? part(T('新裸露地', 'New bare'), w.haBare, '#dc2626') + part(T('植被減少', 'Veg. loss'), w.haLoss, '#ca8a04') + part(T('植被增加', 'Veg. gain'), w.haGain, '#16a34a') : ''}
+        <p class="facts">${T('潛勢溪流', 'Streams')} <b>${r.s.n}</b>${T(' 條', '')}${r.s.hi ? T(`，高風險 <b>${r.s.hi}</b>`, `, <b>${r.s.hi}</b> high risk`) : ''}<br>${ED.YA} → ${ED.YB} ${T('新開發', 'new development')} <b>${r.longBare.toFixed(1)}</b> ${ha}</p>
+        <div class="acts"><a class="btn" href="${townLink(r.t)}">${T('看報告', 'Report')}</a><a class="btn ghost" href="${range(r.t)}">${T('前後影像', 'Before and after')}</a></div></div></details></li>`;
     }).join('') || `<li class="note">${T('沒有符合的鄉鎮。', 'No matching township.')}</li>`;
+    $('wMore').hidden = l.length <= shown;
   };
-  $('wk').onchange = drawWatch; $('wHot').onchange = drawWatch;
+  $('wk').onchange = $('wHot').onchange = () => { shown = 10; drawWatch(); };
+  $('wMore').onclick = () => { shown += 40; drawWatch(); };
   drawWatch();
 
   const p = new URLSearchParams(location.search);

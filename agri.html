@@ -20,7 +20,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon.svg">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=1.9.4">
-<link rel="stylesheet" href="sub.css?v=7">
+<link rel="stylesheet" href="sub.css?v=8">
 <style>
   main { max-width: 980px; }
   #map { height: 60vh; min-height: 360px; border-radius: 14px; border: 1px solid var(--rule); margin-top: 12px; background: #0b1218; }
@@ -56,6 +56,7 @@
   form.ev input, form.ev select { font: inherit; font-size: 15px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); }
   .prog { height: 6px; background: var(--track); border-radius: 3px; overflow: hidden; margin-top: 10px; }
   .prog i { display: block; height: 100%; width: 0; background: var(--scan); transition: width .3s; }
+  @media (min-width: 721px) { .only-phone { display: none !important; } } @media (max-width: 720px) { .only-wide { display: none; } }
   @media (max-width: 720px) { .hm { display: none; } #layers { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; scrollbar-width: none; -webkit-overflow-scrolling: touch; } #layers::-webkit-scrollbar { display: none; } #layers button { white-space: nowrap; flex: none; } }
   .swipe { position: absolute; top: 0; bottom: 0; width: 0; z-index: 650; pointer-events: none; }
   .swipe::before { content: ''; position: absolute; top: 0; bottom: 0; left: -1px; width: 2px; background: #fff; box-shadow: 0 0 6px rgba(0,0,0,.6); }
@@ -110,29 +111,31 @@
       <button type="button" aria-pressed="false" data-l="new" hidden data-en="New vs last year">比去年新增</button>
       <button type="button" aria-pressed="false" data-l="flood" data-en="Flooded farmland">淹水農地</button>
     </div>
-    <label><span data-en="Opacity">透明度</span><input type="range" id="op" min="20" max="100" value="85"></label>
-    <button type="button" class="btn ghost" id="png" data-en="Save map as PNG">地圖存成 PNG</button>
   </div>
   <div class="legend" id="legend"></div>
   <div id="map" role="region" aria-label="農損地圖" data-en-aria="Crop damage map"></div>
   <p class="note" data-en="Tap the map for the values at that spot (100 m) and the township totals.">點地圖可看該處 100 公尺範圍的數值與整個鄉鎮的統計。</p>
+  <div class="tools">
+    <label><span data-en="Opacity">透明度</span><input type="range" id="op" min="20" max="100" value="85"></label>
+    <button type="button" class="btn ghost" id="png" data-en="Save map as PNG">地圖存成 PNG</button>
+  </div>
 
   <h2 data-en="Damage by township">各鄉鎮受損面積</h2>
-  <div class="row" style="justify-content:space-between">
-    <p class="note" style="margin:0" id="tnote"></p>
-    <button type="button" class="btn ghost" id="csv" data-en="Download CSV">下載 CSV</button>
-  </div>
-  <div class="card wrap" style="padding:8px 12px"><table id="tbl"></table></div>
+  <details class="info"><summary data-en="How to read this">說明</summary><p class="note" id="tnote"></p></details>
+  <ol class="rows only-phone" id="tlist"></ol>
+  <button type="button" class="btn ghost more only-phone" id="tmore" hidden data-en="Show more">顯示更多</button>
+  <div class="card wrap only-wide" style="padding:8px 12px"><table id="tbl"></table></div>
+  <p class="note only-phone" id="tnone"></p>
+  <p style="margin-top:12px"><button type="button" class="btn ghost" id="csv" data-en="Download CSV">下載 CSV</button></p>
 
   <h2 data-en="All analysed events">所有已分析事件</h2>
   <div class="card wrap" style="padding:8px 12px"><table id="evtbl"></table></div>
 
-  <h2 data-en="Settings">判讀設定</h2>
-  <div class="card" id="cfg" style="font-size:14px"></div>
+  <details class="info" style="margin-top:28px"><summary data-en="Detection settings">判讀設定</summary><div class="card" id="cfg" style="font-size:14px"></div></details>
 </main>
 <script src="vendor/leaflet/leaflet.js?v=1.9.4"></script>
 <script src="nav.js?v=19"></script>
 <script src="edlib.js?v=6"></script>
-<script type="module" src="agri.js?v=13"></script>
+<script type="module" src="agri.js?v=14"></script>
 </body>
 </html>
