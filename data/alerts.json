@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-22T10:05:31.400Z",
+  "generated": "2026-12-22T16:48:49.590Z",
   "windowB": {
     "start": "2026-08-24",
     "end": "2026-12-22"
@@ -32,23 +32,27 @@
       "haBare": 135.4,
       "haLoss": 22.5,
       "haGain": 39,
+      "haFarm": 57.3,
       "datesA": 5,
       "datesB": 5,
       "spots": [
         {
           "lat": 23.67587,
           "lon": 121.44007,
-          "ha": 14.5
+          "ha": 14.5,
+          "farm": 20
         },
         {
           "lat": 23.67192,
           "lon": 121.44077,
-          "ha": 14.5
+          "ha": 14.5,
+          "farm": 54
         },
         {
           "lat": 23.67631,
           "lon": 121.43614,
-          "ha": 14.3
+          "ha": 14.3,
+          "farm": 42
         }
       ]
     }
@@ -63,6 +67,7 @@
       "haBare": 2.6,
       "haLoss": 0.3,
       "haGain": 69.2,
+      "haFarm": 0.5,
       "datesA": 5,
       "datesB": 5,
       "top": 0,
@@ -77,6 +82,7 @@
       "haBare": 2.8,
       "haLoss": 0.2,
       "haGain": 37.5,
+      "haFarm": 1.4,
       "datesA": 5,
       "datesB": 5,
       "top": 0,
@@ -91,6 +97,7 @@
       "haBare": 1.7,
       "haLoss": 0.2,
       "haGain": 60.9,
+      "haFarm": 0.3,
       "datesA": 5,
       "datesB": 5,
       "top": 0,
@@ -105,6 +112,7 @@
       "haBare": 3.7,
       "haLoss": 0.1,
       "haGain": 80.5,
+      "haFarm": 0.4,
       "datesA": 5,
       "datesB": 5,
       "top": 0,
@@ -119,6 +127,7 @@
       "haBare": 1.5,
       "haLoss": 0.2,
       "haGain": 8.9,
+      "haFarm": 0.3,
       "datesA": 5,
       "datesB": 5,
       "top": 0,
@@ -133,6 +142,7 @@
       "haBare": 2.1,
       "haLoss": 0.3,
       "haGain": 87,
+      "haFarm": 1.8,
       "datesA": 5,
       "datesB": 5,
       "top": 0,
@@ -147,6 +157,7 @@
       "haBare": 0,
       "haLoss": 0,
       "haGain": 5.1,
+      "haFarm": 0,
       "datesA": 5,
       "datesB": 5,
       "top": 0,
@@ -161,6 +172,7 @@
       "haBare": 0.4,
       "haLoss": 0,
       "haGain": 3.6,
+      "haFarm": 0,
       "datesA": 5,
       "datesB": 5,
       "top": 0,
@@ -175,6 +187,7 @@
       "haBare": 0.7,
       "haLoss": 0.2,
       "haGain": 3.3,
+      "haFarm": 0,
       "datesA": 5,
       "datesB": 5,
       "top": 0,
@@ -189,6 +202,7 @@
       "haBare": 1,
       "haLoss": 0.1,
       "haGain": 13.1,
+      "haFarm": 0.2,
       "datesA": 5,
       "datesB": 5,
       "top": 0,
@@ -203,6 +217,7 @@
       "haBare": 1.6,
       "haLoss": 0.3,
       "haGain": 11.9,
+      "haFarm": 0.2,
       "datesA": 5,
       "datesB": 5,
       "top": 0,
@@ -217,6 +232,7 @@
       "haBare": 0,
       "haLoss": 0.1,
       "haGain": 14.9,
+      "haFarm": 0,
       "datesA": 5,
       "datesB": 5,
       "top": 0,
@@ -231,6 +247,7 @@
       "haBare": 0.5,
       "haLoss": 0,
       "haGain": 3.5,
+      "haFarm": 0.1,
       "datesA": 5,
       "datesB": 5,
       "top": 0,
@@ -245,6 +262,7 @@
       "haBare": 2.5,
       "haLoss": 0.5,
       "haGain": 190.4,
+      "haFarm": 0,
       "datesA": 5,
       "datesB": 5,
       "top": 1,
@@ -253,7 +271,8 @@
         {
           "lat": 23.97715,
           "lon": 121.6245,
-          "ha": 1
+          "ha": 1,
+          "farm": 1
         }
       ]
     },
@@ -266,6 +285,7 @@
       "haBare": 0.1,
       "haLoss": 0,
       "haGain": 16,
+      "haFarm": 0,
       "datesA": 5,
       "datesB": 5,
       "top": 0,
@@ -280,6 +300,7 @@
       "haBare": 6.9,
       "haLoss": 0.1,
       "haGain": 32.9,
+      "haFarm": 1.9,
       "datesA": 5,
       "datesB": 5,
       "top": 0,
@@ -294,6 +315,7 @@
       "haBare": 3.7,
       "haLoss": 3.9,
       "haGain": 20.7,
+      "haFarm": 0,
       "datesA": 5,
       "datesB": 5,
       "top": 2.5,
@@ -302,17 +324,20 @@
         {
           "lat": 24.04204,
           "lon": 121.61641,
-          "ha": 2.5
+          "ha": 2.5,
+          "farm": 0
         },
         {
           "lat": 24.02815,
           "lon": 121.61134,
-          "ha": 1.5
+          "ha": 1.5,
+          "farm": 0
         },
         {
           "lat": 24.0451,
           "lon": 121.6163,
-          "ha": 1.1
+          "ha": 1.1,
+          "farm": 0
         }
       ]
     },
@@ -325,6 +350,7 @@
       "haBare": 0.6,
       "haLoss": 0,
       "haGain": 124.1,
+      "haFarm": 0.2,
       "datesA": 5,
       "datesB": 5,
       "top": 0,
@@ -339,6 +365,7 @@
       "haBare": 0.4,
       "haLoss": 0.1,
       "haGain": 57.1,
+      "haFarm": 0.4,
       "datesA": 5,
       "datesB": 5,
       "top": 0,
@@ -353,6 +380,7 @@
       "haBare": 135.4,
       "haLoss": 22.5,
       "haGain": 39,
+      "haFarm": 57.3,
       "datesA": 5,
       "datesB": 5,
       "top": 14.5,
@@ -361,17 +389,20 @@
         {
           "lat": 23.67587,
           "lon": 121.44007,
-          "ha": 14.5
+          "ha": 14.5,
+          "farm": 20
         },
         {
           "lat": 23.67192,
           "lon": 121.44077,
-          "ha": 14.5
+          "ha": 14.5,
+          "farm": 54
         },
         {
           "lat": 23.67631,
           "lon": 121.43614,
-          "ha": 14.3
+          "ha": 14.3,
+          "farm": 42
         }
       ]
     },
@@ -384,6 +415,7 @@
       "haBare": 0.3,
       "haLoss": 0.3,
       "haGain": 0.7,
+      "haFarm": 0,
       "datesA": 5,
       "datesB": 5,
       "top": 0,
@@ -398,6 +430,7 @@
       "haBare": 1.3,
       "haLoss": 0,
       "haGain": 18.5,
+      "haFarm": 0,
       "datesA": 5,
       "datesB": 5,
       "top": 1,
@@ -406,7 +439,8 @@
         {
           "lat": 23.51928,
           "lon": 121.3867,
-          "ha": 1
+          "ha": 1,
+          "farm": 0
         }
       ]
     },
@@ -419,6 +453,7 @@
       "haBare": 3.3,
       "haLoss": 0.3,
       "haGain": 12.3,
+      "haFarm": 2.1,
       "datesA": 5,
       "datesB": 5,
       "top": 0,
@@ -433,6 +468,7 @@
       "haBare": 0.6,
       "haLoss": 0.1,
       "haGain": 17.3,
+      "haFarm": 0.3,
       "datesA": 5,
       "datesB": 5,
       "top": 0,
@@ -447,6 +483,7 @@
       "haBare": 9.2,
       "haLoss": 0.3,
       "haGain": 40.2,
+      "haFarm": 0.1,
       "datesA": 5,
       "datesB": 5,
       "top": 3.6,
@@ -455,12 +492,14 @@
         {
           "lat": 23.69774,
           "lon": 121.43434,
-          "ha": 3.6
+          "ha": 3.6,
+          "farm": 0
         },
         {
           "lat": 23.69639,
           "lon": 121.43353,
-          "ha": 2.5
+          "ha": 2.5,
+          "farm": 0
         }
       ]
     },
@@ -473,6 +512,7 @@
       "haBare": 0.2,
       "haLoss": 0.2,
       "haGain": 79.2,
+      "haFarm": 0.1,
       "datesA": 5,
       "datesB": 5,
       "top": 0,
