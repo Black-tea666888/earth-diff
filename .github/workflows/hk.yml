@@ -2,10 +2,16 @@ name: Precompute Hong Kong districts
 
 # Same 2018 → 2025 comparison as Taiwan, for the 18 Hong Kong districts, using
 # approximate district centres from data/hk-index.json. Writes cache/hk and
-# commits it. Run by hand: Actions → Precompute Hong Kong districts.
+# commits it. Runs every 6 January, or by hand: Actions → Precompute Hong Kong districts.
 on:
+  schedule:
+    - cron: "43 3 6 1 *" # 6 January, with last year as the later year (same day as Taiwan)
   workflow_dispatch:
     inputs:
+      year_b:
+        description: Later year to compare with 2018 (empty = last year)
+        required: false
+        default: ""
       green_only:
         description: Only refresh the green-cover numbers (images untouched)
         type: boolean
@@ -39,6 +45,10 @@ jobs:
       - name: Refresh district centres
         if: ${{ inputs.refine_centres }}
         run: node tools/hk-centres.mjs
+      - name: Pick the later year
+        run: |
+          Y="${{ inputs.year_b }}"
+          echo "TOWN_B=${Y:-$(( $(date -u +%Y) - 1 ))}" >> "$GITHUB_ENV"
       - run: node tools/precompute-towns.mjs ${{ (inputs.force || inputs.refine_centres) && '--force' || '' }} ${{ inputs.green_only && '--green' || '' }}
         env:
           TOWNS_INDEX: data/hk-index.json
