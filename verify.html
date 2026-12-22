@@ -20,7 +20,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="alternate" type="application/atom+xml" title="Earth Diff：台灣地表變化" href="data/feed.xml">
 <link rel="icon" href="favicon.svg">
-<link rel="stylesheet" href="sub.css?v=9">
+<link rel="stylesheet" href="sub.css?v=10">
 <style>
   .score { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
   .score div { background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 12px; text-align: center; font-size: 13px; color: var(--ink-2); }
@@ -127,8 +127,8 @@
     <div>${T('大型工程', 'Construction')}<b>${con.filter(pass).length} / ${con.length}</b>${T('有抓到', 'caught')}</div>
     <div>${T('對照點', 'Controls')}<b>${ctl.filter(pass).length} / ${ctl.length}</b>${T('沒有誤報', 'no false alarm')}</div>`;
   const oldWrong = wrong(oldFlag), netWrong = wrong(netOnly), nowWrong = wrong(flagged);
-  $('ruleNote').innerHTML = T(`判斷規則：<b>淨變化（新裸露地 + 植被減少 − 植被增加）≥ ${thr} 公頃，而且最集中的 500 公尺範圍至少 ${sMin} 公頃；或任一個 500 公尺範圍淨變化 ≥ ${sBig} 公頃</b>。扣掉植被增加可以排除季節性農地；要求變化集中，可以排除分散的小變化；單一範圍的規則可以抓到被周圍農地抵銷的工程。在這 ${d.cases.length} 個案例裡，最早的規則（不扣植被增加）錯 ${oldWrong} 個、只看淨變化錯 ${netWrong} 個、現在的規則錯 ${nowWrong} 個。門檻當初是看著這些案例訂的，要用之後的新案例才能真正檢驗。2026-12-22 改成前後影像依日期逐張配對，部分案例的比對時段也改成同季節，門檻沒動，全部重測，就是現在這些數字。`,
-    `Rule: <b>net change (new bare ground + vegetation loss − vegetation gain) ≥ ${thr} ha with at least ${sMin} ha in the most-changed 500 m cell, or any 500 m cell with net change ≥ ${sBig} ha</b>. Subtracting gain removes seasonal farmland; requiring concentration removes scattered small changes; the single-cell rule catches construction cancelled out by greening farmland around it. On these ${d.cases.length} cases the first rule (no gain subtracted) got ${oldWrong} wrong, net change alone got ${netWrong} wrong, and the current rule gets ${nowWrong} wrong. The thresholds were originally set by looking at these cases, so only new cases can truly test them. On 22 December 2026 the method switched to image pairs matched by date, some cases moved to same-season windows, and every case was rerun with the thresholds unchanged; these are the results.`);
+  $('ruleNote').innerHTML = T(`判斷規則：<b>淨變化（新裸露地 + 植被減少 − 植被增加）≥ ${thr} 公頃，而且最集中的 500 公尺範圍至少 ${sMin} 公頃；或任一個 500 公尺範圍淨變化 ≥ ${sBig} 公頃</b>。扣掉植被增加可以減少季節性農地的影響；要求變化集中，可以排除分散的小變化；單一範圍的規則可以抓到被周圍農地抵銷的工程。在這 ${d.cases.length} 個案例裡，最早的規則（不扣植被增加）錯 ${oldWrong} 個、只看淨變化錯 ${netWrong} 個、現在的規則錯 ${nowWrong} 個。門檻當初是看著這些案例訂的，要用之後的新案例才能真正檢驗。2026-12-22 改成前後影像依日期逐張配對，部分案例的比對時段也改成同季節，門檻沒動，全部重測，就是現在這些數字。`,
+    `Rule: <b>net change (new bare ground + vegetation loss − vegetation gain) ≥ ${thr} ha with at least ${sMin} ha in the most-changed 500 m cell, or any 500 m cell with net change ≥ ${sBig} ha</b>. Subtracting gain reduces the effect of seasonal farmland; requiring concentration removes scattered small changes; the single-cell rule catches construction cancelled out by greening farmland around it. On these ${d.cases.length} cases the first rule (no gain subtracted) got ${oldWrong} wrong, net change alone got ${netWrong} wrong, and the current rule gets ${nowWrong} wrong. The thresholds were originally set by looking at these cases, so only new cases can truly test them. On 22 December 2026 the method switched to image pairs matched by date, some cases moved to same-season windows, and every case was rerun with the thresholds unchanged; these are the results.`);
   const max = Math.min(120, Math.max(thr * 1.5, ...d.cases.map((c) => Math.max(c.haBare + c.haLoss, c.haGain || 0))));
   const pct = (v) => `${Math.min(100, v / max * 100).toFixed(1)}%`;
   const mapLink = (c) => `index.html#${c.lat.toFixed(4)},${c.lon.toFixed(4)},5,range,${c.before[0]},${c.before[1]},${c.after[0]},${c.after[1]}`;

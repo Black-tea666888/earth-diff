@@ -21,7 +21,7 @@
 <link rel="alternate" type="application/atom+xml" title="Earth Diff：台灣地表變化" href="data/feed.xml">
 <link rel="icon" href="favicon.svg">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=1.9.4">
-<link rel="stylesheet" href="sub.css?v=9">
+<link rel="stylesheet" href="sub.css?v=10">
 <style>
   #map { height: 46vh; min-height: 300px; border-radius: 14px; border: 1px solid var(--rule); margin: 4px 0 6px; background: var(--track); }
   .legend { font-size: 12.5px; color: var(--ink-2); margin: 0 0 14px; }
@@ -46,6 +46,7 @@
     <input id="q" placeholder="搜尋鄉鎮，例如：秀林、板橋" autocomplete="off" aria-label="搜尋鄉鎮" data-en-placeholder="Search, e.g. Xiulin, Banqiao" data-en-aria="Search townships">
     <select id="k" aria-label="縣市" data-en-aria="County"><option value="" data-en="All counties">全部縣市</option></select>
   </div>
+  <label class="check"><input type="checkbox" id="noFarm"><span data-en="Hide places that are mostly farmland">隱藏多在農地的鄉鎮</span></label>
   <ol id="list" class="rows"><li class="skel" style="height:56px;margin-bottom:9px;list-style:none"></li><li class="skel" style="height:56px;margin-bottom:9px;list-style:none"></li><li class="skel" style="height:56px;margin-bottom:9px;list-style:none"></li><li class="skel" style="height:56px;margin-bottom:9px;list-style:none"></li><li class="skel" style="height:56px;margin-bottom:9px;list-style:none"></li></ol>
   <button class="btn ghost more" id="more" hidden data-en="Show more">顯示更多</button>
 </main>
@@ -82,7 +83,7 @@
     const q = $('q').value.trim(), k = $('k').value;
     const all = rows.slice().sort((a, b) => score(b) - score(a));
     all.forEach((r, i) => { r._rank = i + 1; });
-    return all.filter((r) => (!q || (r.k + r.n).includes(q) || nm(r).toLowerCase().includes(q.toLowerCase())) && (!k || r.k === k));
+    return all.filter((r) => (!q || (r.k + r.n).includes(q) || nm(r).toLowerCase().includes(q.toLowerCase())) && (!k || r.k === k) && !($('noFarm').checked && mode !== 'gain' && EDEvents.farmShare(r) >= 70));
   }
   function drawMap(l) {
     dots.clearLayers();
@@ -116,7 +117,7 @@
     $('more').hidden = l.length <= shown;
   }
   function setMode(m) {
-    mode = m; shown = 20;
+    mode = m; shown = 20; $('noFarm').closest('label').hidden = m === 'gain';
     $('tNet').setAttribute('aria-pressed', String(m === 'net'));
     $('tLoss').setAttribute('aria-pressed', String(m === 'loss'));
     $('tGain').setAttribute('aria-pressed', String(m === 'gain'));
@@ -125,6 +126,7 @@
   $('tNet').onclick = () => setMode('net');
   $('tLoss').onclick = () => setMode('loss');
   $('tGain').onclick = () => setMode('gain');
+  $('noFarm').addEventListener('change', () => { shown = 20; draw(); });
   $('q').addEventListener('input', () => { shown = 20; draw(); });
   $('k').onchange = () => {
     shown = 20; draw();

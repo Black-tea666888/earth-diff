@@ -121,6 +121,8 @@ h1 { font-weight: 700; letter-spacing: 0; }
 /* nav.js adds the top bar after the page has painted: keep its place so nothing jumps */
 body:not(:has(> .ed-nav)) { padding-top: 48px; }
 
+.check { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; font-size: 14px; color: var(--ink-2); cursor: pointer; } .check[hidden] { display: none; }
+.check input { width: 18px; height: 18px; accent-color: var(--scan); margin: 0; }
 /* ranked rows: one figure each, details on tap (weekly, debris flows, crop damage) */
 .rows { list-style: none; padding: 0; margin: 0; }
 .rows li.it { border-bottom: 1px solid var(--rule); }
@@ -151,7 +153,7 @@ body:not(:has(> .ed-nav)) { padding-top: 48px; }
 @media (prefers-reduced-motion: reduce) { .rows .it summary, .rows .it summary::after { transition: none; } }
 .rows .bar { width: auto; display: block; }
 .rows .hot { color: var(--hot-ink); }
-.rows .facts { font-size: 13.5px; color: var(--ink-2); margin: 8px 0 0; } .rows .facts b { color: var(--ink); }
+.facts { font-size: 13.5px; color: var(--ink-2); margin: 8px 0 0; } .facts b { color: var(--ink); }
 .more { width: 100%; margin-top: 10px; }
 
 /* ---------- print: a clean paper copy of any report ---------- */
