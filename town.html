@@ -263,12 +263,12 @@
       const idx = await fetch('data/weekly-history/index.json', { cache: 'no-cache' }).then((r) => r.json());
       const days = idx.slice(-12);
       const weeks = await Promise.all(days.map((d) => fetch(`data/weekly-history/${d}.json`).then((r) => r.json())));
-      const pts = weeks.map((w) => { const r = w.rows.find((x) => String(x[0]) === String(tw.c)); return { day: w.day, bare: r ? r[1] : null, loss: r ? r[2] : null }; });
+      const pts = weeks.map((w) => { const r = w.rows.find((x) => String(x[0]) === String(tw.c)); return { day: w.day, method: w.method, bare: r ? r[1] : null, loss: r ? r[2] : null }; });
       const max = Math.max(8, ...pts.map((p) => (p.bare || 0) + (p.loss || 0)));
       const W = 100 / 12, off = (12 - pts.length) * W; // newest on the right, one slot per week
       const bars = pts.map((p, i) => {
         const b = (p.bare || 0) / max * 100, l = (p.loss || 0) / max * 100;
-        return `<g><title>${p.day}: ${T('新裸露地', 'new bare')} ${p.bare ?? '–'}, ${T('植被減少', 'veg. loss')} ${p.loss ?? '–'} ${T('公頃', 'ha')}</title>
+        return `<g${p.method !== pts[pts.length - 1].method ? ' opacity=".35"' : ''}><title>${p.day}: ${T('新裸露地', 'new bare')} ${p.bare ?? '–'}, ${T('植被減少', 'veg. loss')} ${p.loss ?? '–'} ${T('公頃', 'ha')}</title>
           <rect x="${off + i * W + W * 0.18}" y="${100 - b}" width="${W * 0.64}" height="${b}" fill="#dc2626" rx="1"/>
           <rect x="${off + i * W + W * 0.18}" y="${100 - b - l}" width="${W * 0.64}" height="${l}" fill="#ca8a04" rx="1"/></g>`;
       }).join('');
@@ -277,7 +277,7 @@
       $('hist').innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none" style="width:100%;height:120px;display:block" role="img" aria-label="${T('每週新裸露地與植被減少', 'Weekly new bare ground and vegetation loss')}">
           <line x1="0" x2="100" y1="${thrY}" y2="${thrY}" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="2 2" vector-effect="non-scaling-stroke"/>${bars}</svg>
         <div style="position:relative;height:16px;font-size:12px;color:var(--ink-2);margin-top:4px">${pts.length >= 4 ? `<span style="position:absolute;left:${off}%">${pts[0].day.slice(5)}</span><span style="position:absolute;right:0">${last.day.slice(5)}</span>` : `<span style="position:absolute;right:0">${pts.length > 1 ? pts[0].day.slice(5) + ' – ' : ''}${last.day.slice(5)}</span>`}</div>
-        <p class="note" style="margin:8px 0 0"><span style="color:#dc2626">■</span> ${T('新裸露地', 'New bare ground')} <span style="color:#ca8a04">■</span> ${T('植被減少，虛線是 8 公頃警示門檻。', 'Vegetation loss. Dashed line: 8 ha alert threshold.')}${T(`最近一次：新裸露地 ${last.bare ?? '–'} 公頃、植被減少 ${last.loss ?? '–'} 公頃。`, ` Latest: ${last.bare ?? '–'} ha new bare ground, ${last.loss ?? '–'} ha vegetation loss.`)}${pts.length < 3 ? T('每週一更新，紀錄會一週一週累積。', ' Updated every Monday; the history builds up week by week.') : ''}</p>`;
+        <p class="note" style="margin:8px 0 0"><span style="color:#dc2626">■</span> ${T('新裸露地', 'New bare ground')} <span style="color:#ca8a04">■</span> ${T('植被減少，虛線是 8 公頃警示門檻。', 'Vegetation loss. Dashed line: 8 ha alert threshold.')}${T(`最近一次：新裸露地 ${last.bare ?? '–'} 公頃、植被減少 ${last.loss ?? '–'} 公頃。`, ` Latest: ${last.bare ?? '–'} ha new bare ground, ${last.loss ?? '–'} ha vegetation loss.`)}${pts.some((p) => p.method !== last.method) ? T('淡色是 2026-12-22 以前的算法，那時沒有把前後影像依日期配對，不能和現在直接比。', ' Pale bars used the method before 22 December 2026, which did not match images by date, so they are not comparable with the current ones.') : ''}${pts.length < 3 ? T('每週一更新，紀錄會一週一週累積。', ' Updated every Monday; the history builds up week by week.') : ''}</p>`;
     } catch (e) { $('hist').innerHTML = `<p class="note" style="margin:0">${T('還沒有每週紀錄。', 'No weekly history yet.')}</p>`; }
   })();
 

@@ -1,4 +1,5 @@
 import * as core from './core.js';
+import { pairedComposites } from './pairs.js';
 import { PRESETS, CATS, lapseYearsFor, presetHash } from './presets.js';
 import { buildPalette, indexFrame, encodeGif } from './gif.js';
 import { t, lang, setLang, applyStatic } from './i18n.js';
@@ -1262,10 +1263,14 @@ async function start() {
       prog[key] = t(`完成（${comp.dates.length} 張）`, `Done (${comp.dates.length} scenes)`); show();
       return comp;
     };
-    const [A, B] = await Promise.all([one('A', P.A), one('B', P.B)]);
+    // Same season in different years: compare images matched by date, exactly as the weekly screening does.
+    const pair = await pairedComposites(grid, P.A, P.B, { signal: ctrl.signal, onStage: (s, n) => status(s === 'search'
+      ? t('尋找兩年日期相近的影像…', 'Looking for images taken on similar dates in both years…')
+      : t(`下載 ${n} 組同季節影像…`, `Downloading ${n} same-season image pairs…`)) });
+    const [A, B] = pair || await Promise.all([one('A', P.A), one('B', P.B)]);
     const change = core.detectChange(A, B, grid);
     state.last = { rgbaA: core.rgbaTrueColor(A, grid), rgbaB: core.rgbaTrueColor(B, grid),
-      datesA: A.dates, datesB: B.dates, change, grid, P };
+      datesA: A.dates, datesB: B.dates, change, grid, P, paired: !!pair };
     state.hidden.clear();
     render();
     account.addHistory(currentEntry());
@@ -1398,8 +1403,8 @@ function render() {
     return ls ? t(`（Sentinel-2 ${s2} 張、Landsat ${ls} 張）`, ` (Sentinel-2: ${s2}, Landsat: ${ls})`) : '';
   };
   $('datesUsed').textContent = t(
-    `之前${mix(datesA)}：${list(datesA)}。之後${mix(datesB)}：${list(datesB)}。S2 是 Sentinel-2（10 公尺），L8／L9 是 Landsat 8／9（30 公尺）。`,
-    `Before${mix(datesA)}: ${list(datesA)}. After${mix(datesB)}: ${list(datesB)}. S2 is Sentinel-2 (10 m); L8/L9 is Landsat 8/9 (30 m).`);
+    `之前${mix(datesA)}：${list(datesA)}。之後${mix(datesB)}：${list(datesB)}。S2 是 Sentinel-2（10 公尺），L8／L9 是 Landsat 8／9（30 公尺）。${state.last.paired ? '前後影像依日期逐張配對（相差 16 天內），避免把季節差異當成變化。' : ''}`,
+    `Before${mix(datesA)}: ${list(datesA)}. After${mix(datesB)}: ${list(datesB)}. S2 is Sentinel-2 (10 m); L8/L9 is Landsat 8/9 (30 m).${state.last.paired ? ' Before and after images are matched by calendar date (within 16 days), so seasonal differences are not read as change.' : ''}`);
   updateSaveBtn();
   renderTownInfo();
 }

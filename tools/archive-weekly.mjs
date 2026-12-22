@@ -6,7 +6,7 @@ if (!w.generated || !w.all?.length) { console.log('no weekly data'); process.exi
 const day = w.generated.slice(0, 10);
 mkdirSync('data/weekly-history', { recursive: true });
 const rows = w.all.map((a) => [a.c, a.haBare ?? null, a.haLoss ?? null, a.haGain ?? null]);
-writeFileSync(`data/weekly-history/${day}.json`, JSON.stringify({ day, windowB: w.windowB, cols: ['c', 'haBare', 'haLoss', 'haGain'], rows }));
+writeFileSync(`data/weekly-history/${day}.json`, JSON.stringify({ day, windowB: w.windowB, method: w.method, cols: ['c', 'haBare', 'haLoss', 'haGain'], rows }));
 const idxPath = 'data/weekly-history/index.json';
 const idx = existsSync(idxPath) ? JSON.parse(readFileSync(idxPath, 'utf8')) : [];
 if (!idx.includes(day)) idx.push(day);
