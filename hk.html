@@ -25,15 +25,15 @@
   .cols { display: grid; gap: 22px; margin-top: 16px; }
   .cols > * { min-width: 0; }
   #map { aspect-ratio: 900 / 690; }
-  #list { list-style: none; padding: 0; margin: 14px 0 0; min-height: 1180px; }
-  #list li + li { margin-top: 6px; }
-  #list button { width: 100%; display: flex; align-items: center; gap: 12px; padding: 8px 12px 8px 8px; font: inherit; text-align: left; color: inherit; background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; cursor: pointer; }
-  #list button:hover { border-color: var(--scan); }
-  #list button[aria-current="true"] { border-color: var(--scan); box-shadow: 0 0 0 1px var(--scan); }
+  #list { list-style: none; padding: 0; margin: 14px 0 0; min-height: 1150px; }
+  #list li { border-bottom: 1px solid var(--rule); }
+  #list button { width: 100%; display: flex; align-items: center; gap: 12px; padding: 9px 6px; font: inherit; text-align: left; color: inherit; background: transparent; border: 0; border-radius: 8px; cursor: pointer; }
+  #list button:hover { background: color-mix(in srgb, var(--scan) 7%, transparent); }
+  #list button[aria-current="true"] { box-shadow: inset 3px 0 0 var(--scan); }
   #list img { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; background: var(--track); flex: none; }
   #list .rk { min-width: 22px; text-align: center; font-weight: 700; color: var(--ink-2); font-variant-numeric: tabular-nums; }
   #list .nm { flex: 1; min-width: 0; font-weight: 600; font-size: 15.5px; }
-  #list .bar { margin-top: 6px; }
+  #list .bar { margin-top: 6px; height: 4px; }
   #list .v { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .detail h2 { margin: 0; font-size: 22px; }
   .detail .hd { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }

@@ -37,10 +37,10 @@
   .mini i { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--ink-2); }
   .mini em { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #dc2626; }
   .score div { min-height: 104px; }
-  #ruleNote { min-height: 130px; }
-  #cases { min-height: 1330px; }
-  #agriv { min-height: 760px; }
-  @media (max-width: 720px) { #ruleNote { min-height: 168px; } #cases { min-height: 1400px; } #agriv { min-height: 1100px; } }
+  #cases { min-height: 1130px; }
+  #agriv { min-height: 280px; }
+  #agriv .card { margin-top: 8px; padding: 0 14px; } #agriv .card[open] { padding-bottom: 14px; }
+  #agriv summary > :first-child { flex: 1; }
   @media (prefers-reduced-motion: reduce) { .case summary::after { transition: none; } }
   .case .where { color: var(--ink-2); font-size: 14px; margin: 0 0 12px; }
   .chart { position: relative; margin: 8px 0 4px; }
@@ -71,17 +71,13 @@
   <h2 data-en="Typhoon crop damage">颱風農損驗證</h2>
   <p class="note" data-en="Each analysed typhoon, the official report, and whether the townships the satellite flags match what was reported. New damage = farmland damaged this time but not on the same dates the year before.">每場已分析的颱風、官方報告，以及衛星標出的鄉鎮是否和通報相符。新增受損 = 這次受損、前一年同期沒有受損的農地。</p>
   <div id="agriv"></div>
-  <h2 data-en="How it is checked">怎麼驗證</h2>
-  <div class="card">
-    <ol class="steps">
+  <details class="info"><summary data-en="How it is checked">怎麼驗證</summary><ol class="steps">
       <li data-en="Find a landslide with an official or academic record and published coordinates.">找一個有官方或學術紀錄的崩塌地點，取得公開座標。</li>
       <li data-en="Take a 5 km box around it and compare clear Sentinel-2 images from before and after the event.">以這個點為中心取 5 公里範圍，比對事件前、後各一段時間的 Sentinel-2 無雲影像。</li>
       <li data-en="Work out net change (new bare ground plus vegetation loss, minus vegetation gain) and find the 500 m cell where it is most concentrated, then apply the rule above (threshold now 8 ha).">算淨變化：新裸露地加植被減少，再扣掉植被增加，再找出變化最集中的 500 公尺範圍，套用上面的規則（目前門檻 <b id="thr">8</b> 公頃）。</li>
       <li data-en="Over the same period, pick a place with no event as a control; its figure should be low.">同一段時間另找一個沒有事件的地方當對照，數字應該很低。</li>
       <li data-en="Use the same season for both periods and match every “after” image with a “before” image taken within 16 days of the same calendar date, so harvests and leaf fall are not mistaken for change.">前後兩段選同一個季節，而且每張事後影像都配一張日期相差 16 天內的事前影像，避免把收割、落葉這類季節變化當成變化。</li>
-    </ol>
-    <p class="note" data-en="Each case has a “Before and after” button that recomputes it on the map with the same dates, so you can check the result yourself.">每個案例都可以按「看前後影像」，在地圖上用同樣的日期重新計算，自己檢查結果。</p>
-  </div>
+    </ol></details>
 
   <h2 data-en="Limits">目前的限制</h2>
   <div class="card">
@@ -101,11 +97,11 @@
       const d = evs.find((x) => x.id === e.id) || {};
       const top = Object.entries(e.byTown || {}).filter(([, v]) => v[3] != null && (v[4] == null || v[4] >= 100)).sort((a, b) => b[1][3] - a[1][3]).slice(0, 5).map(([c, v]) => { const t = byC.get(c); return t ? `${esc(EN ? t.en || t.n : t.n)} ${v[3]}%` : ''; }).filter(Boolean).join(EN ? ', ' : '、');
       const v = V[d.verdict] || V.open;
-      return `<div class="card"><div class="row" style="justify-content:space-between"><b>${esc(EN ? e.name_en : e.name)}・${esc(e.start.slice(0, 7))}</b><span class="tag ${v[1]}">${v[0]}</span></div>
+      return `<details class="card case"><summary><div class="row" style="justify-content:space-between"><b>${esc(EN ? e.name_en : e.name)}・${esc(e.start.slice(0, 7))}</b><span class="tag ${v[1]}">${v[0]}</span></div></summary>
         <p class="note" style="margin:6px 0">${T('官方：', 'Official: ')}${esc(EN ? d.official_en : d.official)}</p>
         <p style="margin:6px 0">${T('衛星新增受損最高：', 'Highest new damage: ')}${top || '–'}</p>
         <p style="margin:6px 0">${esc(EN ? d.check_en : d.check)}</p>
-        <a href="agri.html#${encodeURIComponent(e.id)}">${T('看農損地圖', 'Crop damage map')}</a></div>`;
+        <a href="agri.html#${encodeURIComponent(e.id)}">${T('看農損地圖', 'Crop damage map')}</a></details>`;
     }).join('');
   } catch { /* no crop-damage data */ }
 })();
