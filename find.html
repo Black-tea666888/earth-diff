@@ -248,7 +248,7 @@
     const byC = new Map(((wk && wk.all) || []).map((a) => [String(a.c), a]));
     $('watchBox').innerHTML = `<div class="card"><p class="big">${T('我關注的地點', 'My places')}</p>${wk && wk.generated ? `<p class="note" style="margin:0 0 6px">${wk.generated.slice(0, 10)} ${T('每週篩選：最近 120 天和一年前比', 'weekly screening: last 120 days vs a year earlier')}</p>` : ''}` + list.map((w) => {
       const hit = alerts.find((a) => String(a.c) === String(w.c)), a = byC.get(String(w.c));
-      const tot = a ? a.haBare + a.haLoss - (a.haGain || 0) : null;
+      const tot = a ? a.haConc ?? a.haBare + a.haLoss - (a.haGain || 0) : null;
       const msg = hit ? T(`<b style="color:var(--hot-ink)">災害初篩有標示</b>：新裸露地 ${hit.haBare} 公頃`, `<b style="color:var(--hot-ink)">Flagged by hazard screening</b>: ${hit.haBare} ha new bare ground`)
         : a ? `${(a.flag !== undefined ? a.flag : tot >= thr) ? T('<b style="color:var(--hot-ink)">變化較大</b>：', '<b style="color:var(--hot-ink)">Large change</b>: ') : ''}${T(`新裸露地 ${a.haBare}・植被減少 ${a.haLoss} 公頃`, `${a.haBare} ha new bare, ${a.haLoss} ha veg. loss`)}` : T('還沒有每週資料', 'No weekly data yet');
       return `<div class="wrow"><img src="cache/towns/${w.c}/thumb.jpg" alt="" width="44" height="44" loading="lazy">
@@ -265,11 +265,11 @@
   const showTown = async (c) => { if (!towns) await loadData(); const t = towns.find((x) => String(x.c) === String(c)); if (t) { render({ lat: t.lat, lon: t.lon, name: ED.label(t) }, t); window.scrollTo({ top: 0, behavior: 'smooth' }); } };
   Promise.all([loadData(), fetch('data/weekly.json').then((r) => r.json()).catch(() => null)]).then(([, wkd]) => {
     const ex = EXAMPLES.map((n) => towns.find((t) => t.k + t.n === n)).filter(Boolean);
-    const net = (a) => (a.haBare || 0) + (a.haLoss || 0) - (a.haGain || 0);
+    const net = (a) => a.haConc ?? (a.haBare || 0) + (a.haLoss || 0) - (a.haGain || 0);
     const wk = (wkd?.all || []).filter((a) => a.flag).sort((a, b) => net(b) - net(a)).slice(0, 5);
     if ($('out').innerHTML) return;
     $('ideas').innerHTML = `<div class="card ideas"><h2>${T('試試這些地方', 'Try one of these')}</h2><div class="chips">${ex.map((t) => `<button type="button" data-c="${t.c}">${esc(ED.label(t))}</button>`).join('')}</div></div>`
-      + (wk.length ? `<div class="card ideas"><h2>${T('本週變化最大', 'Most change this week')}</h2><div style="margin-top:8px">${wk.map((a) => { const t = towns.find((x) => String(x.c) === String(a.c)); return t ? `<a class="wk" href="town.html?c=${t.c}">${esc(ED.label(t))}<span>${T('淨變化', 'net')} ${Math.round(net(a))} ${T('公頃', 'ha')}</span></a>` : ''; }).join('')}</div></div>` : '');
+      + (wk.length ? `<div class="card ideas"><h2>${T('本週變化最大', 'Most change this week')}</h2><div style="margin-top:8px">${wk.map((a) => { const t = towns.find((x) => String(x.c) === String(a.c)); return t ? `<a class="wk" href="town.html?c=${t.c}">${esc(ED.label(t))}<span>${Math.round(net(a))} ${T('公頃', 'ha')}</span></a>` : ''; }).join('')}</div></div>` : '');
     $('ideas').querySelectorAll('[data-c]').forEach((b) => { b.onclick = () => showTown(b.dataset.c); });
   }).catch(() => {});
   Promise.all([

@@ -160,7 +160,7 @@
   </div>
 
   <h3>比同一季時，影像依日期配對</h3>
-  <p>比較不同年份的同一段時間（例如每週篩選的最近 120 天和一年前），光挑最清楚的影像還不夠：可能拿 10 月還綠著的稻田，去比 12 月收割後的田，看起來就像多了一大片裸地。所以每張「之後」的影像，都要配一張日期相差 16 天內的「之前」影像，最多取 5 組，再各自合成。找不到能配對的影像時，每週篩選會略過那個鄉鎮。</p>
+  <p>比較不同年份的同一段時間（例如每週篩選的最近 120 天和一年前），光挑最清楚的影像還不夠：可能拿 10 月還綠著的稻田，去比 12 月收割後的田，看起來就像多了一大片裸地。所以每張「之後」的影像，都要配一張日期相差 16 天內的「之前」影像，最多取 5 組，再各自合成。兩邊都優先用 10 公尺的 Sentinel-2；不夠 3 組才用 30 公尺的 Landsat 補，因為清晰度不同也會被當成變化。找不到能配對的影像時，每週篩選會略過那個鄉鎮。</p>
   <h3>水面另外處理</h3>
   <p>在海、湖、淺礁上，「最綠」的那一次往往是反光、海藻或雲的邊緣，會被誤認為長出植被。所以一年中大部分觀測都是水的像素，改成保留「最像水」的那一次。這類全年是水的地方，之後只判斷水體有沒有變化，不會被歸成植被或新開發。</p>
   <h3>影像太少時會提醒</h3>
@@ -276,7 +276,7 @@
   </div>
 
   <h3>Same season: images are matched by date</h3>
-  <p>When the same part of two years is compared (for example the weekly screening: the last 120 days against a year earlier), picking the clearest images is not enough. A rice field still green in October could be compared with the same field after harvest in December, which looks like a large area of new bare ground. So every “after” image is matched with a “before” image taken within 16 days of the same calendar date, up to 5 pairs, before each side is combined. If no pair is clear enough, the weekly screening skips that township.</p>
+  <p>When the same part of two years is compared (for example the weekly screening: the last 120 days against a year earlier), picking the clearest images is not enough. A rice field still green in October could be compared with the same field after harvest in December, which looks like a large area of new bare ground. So every “after” image is matched with a “before” image taken within 16 days of the same calendar date, up to 5 pairs, before each side is combined. Both sides use 10 m Sentinel-2 first; 30 m Landsat only fills in when there are fewer than 3 pairs, because a difference in sharpness also reads as change. If no pair is clear enough, the weekly screening skips that township.</p>
   <h3>Water is handled separately</h3>
   <p>On seas, lakes and shallow reefs, the “greenest” observation is often sun glint, algae or the edge of a cloud, which would be mistaken for vegetation. So for pixels that are water for most of the year, the site keeps the observation that looks most like water instead. These always-water places are only checked for changes in water, and are never classed as vegetation or new development.</p>
   <h3>Warnings when there are too few images</h3>

@@ -39,7 +39,7 @@
   <h1 data-en="Possible land change (hazard screening)">疑似地表變化清單</h1>
   <p class="sub" data-en="Hualien and Nantou, checked every 3 days.">花蓮、南投，每 3 天檢查一次。</p>
   <p class="caution" data-en-html="Screening only, &lt;b&gt;not confirmed disasters&lt;/b&gt;. In danger, call 1999 or the county government.">衛星初篩，<b>不是已確認的災害</b>。發現危險請撥 1999 或通報縣市政府。</p>
-  <details class="info"><summary data-en="How to read this">說明</summary><p class="note" data-en="Every 3 days, satellite images of each township in Hualien and Nantou from the last 120 days are compared with images taken on similar dates a year earlier (within 16 days), looking for large net change: new bare ground plus vegetation loss, minus vegetation gain (which removes farmland that flips with the seasons).">每 3 天自動比對花蓮、南投各鄉鎮最近 120 天和一年前相近日期（相差 16 天內）的衛星影像，找出淨變化較大的地方：新裸露地加植被減少，再扣掉植被增加（季節性農地會來回變，這樣可以排除）。</p><p class="note" data-en-html="This is satellite screening: it only means the land here may have changed noticeably. It is &lt;b&gt;not a confirmed disaster&lt;/b&gt; and accuses no one. It has been checked against known events, construction sites and control sites; that is still few cases and overall accuracy is unknown, &lt;a href=&quot;verify.html&quot;&gt;see the validation&lt;/a&gt;. Rely on field checks and official announcements; to report danger call 1999 or the county government.">這是衛星初篩結果，只代表「這裡的地表可能有明顯變化」，<b>不是已確認的災害</b>，也不指控任何人或業者。已用已知事件、大型工程和對照點驗證，案例仍少，整體準確度未知，<a href="verify.html">看驗證案例</a>。請以現場查證及主管機關公告為準；發現危險請撥 1999 或通報當地縣市政府。</p><p class="note" data-en-html="Want new results? &lt;a href=&quot;data/feed.xml&quot;&gt;Subscribe by RSS&lt;/a&gt; and each update appears in your reader.">想收到新的初篩結果？<a href="data/feed.xml">訂閱 RSS</a>，每次更新都會出現在你的閱讀器裡。</p></details>
+  <details class="info"><summary data-en="How to read this">說明</summary><p class="note" data-en="Every 3 days, satellite images of each township in Hualien and Nantou from the last 120 days are compared with images taken on similar dates a year earlier (within 16 days), looking for concentrated change: 500 m cells that each lost at least 3 ha of vegetation net are added up, and townships reaching 8 ha are listed.">每 3 天自動比對花蓮、南投各鄉鎮最近 120 天和一年前相近日期（相差 16 天內）的衛星影像，找出變化集中的地方：加總淨損失至少 3 公頃的 500 公尺小格，達 8 公頃就列出來。</p><p class="note" data-en-html="This is satellite screening: it only means the land here may have changed noticeably. It is &lt;b&gt;not a confirmed disaster&lt;/b&gt; and accuses no one. It has been checked against known events, construction sites and control sites; that is still few cases and overall accuracy is unknown, &lt;a href=&quot;verify.html&quot;&gt;see the validation&lt;/a&gt;. Rely on field checks and official announcements; to report danger call 1999 or the county government.">這是衛星初篩結果，只代表「這裡的地表可能有明顯變化」，<b>不是已確認的災害</b>，也不指控任何人或業者。已用已知事件、大型工程和對照點驗證，案例仍少，整體準確度未知，<a href="verify.html">看驗證案例</a>。請以現場查證及主管機關公告為準；發現危險請撥 1999 或通報當地縣市政府。</p><p class="note" data-en-html="Want new results? &lt;a href=&quot;data/feed.xml&quot;&gt;Subscribe by RSS&lt;/a&gt; and each update appears in your reader.">想收到新的初篩結果？<a href="data/feed.xml">訂閱 RSS</a>，每次更新都會出現在你的閱讀器裡。</p></details>
   <div class="stats" id="stats" style="min-height:102px"></div>
   <div id="map" role="region" aria-label="初篩結果地圖" data-en-aria="Map of screening results"></div>
   <div class="legend"><span><i style="background:#dc2626"></i><span data-en="Above threshold">超過門檻</span></span><span><i style="background:#8a96a3"></i><span data-en="Checked, below">已檢查、未超過</span></span><span data-en="Bigger circle, larger change">圓越大，變化面積越大</span><span><i style="background:#f59e0b"></i><span data-en="Hotspot">變化最集中處</span></span></div>
@@ -48,7 +48,7 @@
   <ol class="rows" id="list"></ol>
 </main>
 <script src="vendor/leaflet/leaflet.js?v=1.9.4"></script>
-<script src="events.js?v=5"></script>
+<script src="events.js?v=6"></script>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -88,8 +88,8 @@
     }));
     if (all.length) map.fitBounds(L.latLngBounds(all.map((a) => [a.lat, a.lon])).pad(0.15));
     $('listHead').textContent = d.items.length ? T(`標示的鄉鎮（${d.items.length}）`, `Flagged townships (${d.items.length})`) : T('標示的鄉鎮', 'Flagged townships');
-    $('list').innerHTML = d.items.length ? d.items.slice().sort((a, b) => (b.haBare + b.haLoss - (b.haGain || 0)) - (a.haBare + a.haLoss - (a.haGain || 0))).map((it, i) => {
-      const net = it.haBare + it.haLoss - (it.haGain || 0), most = Math.max(1, it.haBare, it.haLoss, it.haGain || 0), ha = T('公頃', 'ha');
+    $('list').innerHTML = d.items.length ? d.items.slice().sort((a, b) => EDEvents.size(b) - EDEvents.size(a)).map((it, i) => {
+      const net = EDEvents.size(it), most = Math.max(1, it.haBare, it.haLoss, it.haGain || 0), ha = T('公頃', 'ha');
       const part = (label, v, color) => `<div class="part"><span>${label}</span><div class="bar"><i style="width:${(v / most * 100).toFixed(1)}%;background:${color}"></i></div><span>${v} ${ha}</span></div>`;
       return `<li class="it"><details${i ? '' : ' open'}><summary><span class="rank">${i + 1}</span><img src="cache/towns/${it.c}/thumb.jpg" alt="" width="44" height="44" loading="lazy">
       <span class="name"><b>${esc(nm(it))}</b></span><span class="val">${Math.round(net)}<small>${ha}</small></span></summary>

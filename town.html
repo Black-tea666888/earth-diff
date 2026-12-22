@@ -78,7 +78,7 @@
 <script src="nav.js?v=20"></script>
 <script src="edlib.js?v=6"></script>
 <script src="edview.js?v=1"></script>
-<script src="events.js?v=5"></script>
+<script src="events.js?v=6"></script>
 <script>
 (async () => {
   const { METRICS, esc, km, load, value, fmt, mapLink, townLink, isWatched, toggleWatch, share } = ED;
@@ -102,7 +102,7 @@
     const chip = (x, extra = '') => `<a class="chip" href="${townLink(x)}"><img src="cache/towns/${x.c}/thumb.jpg" alt="" loading="lazy" width="40" height="40"><span>${esc(label(x))}${extra}</span></a>`;
     const mine = ED.watched().map((w) => byCode(w.c)).filter(Boolean);
     const wk = await fetch('data/weekly.json', { cache: 'no-cache' }).then((r) => r.json()).catch(() => null);
-    const hot = wk && wk.all ? wk.all.slice().sort((a, b) => (b.haBare + b.haLoss - (b.haGain || 0)) - (a.haBare + a.haLoss - (a.haGain || 0))).slice(0, 6).map((a) => byCode(a.c)).filter(Boolean) : [];
+    const hot = wk && wk.all ? wk.all.slice().sort((a, b) => EDEvents.size(b) - EDEvents.size(a)).slice(0, 6).map((a) => byCode(a.c)).filter(Boolean) : [];
     const counties = [...new Set(towns.map((x) => x.k))];
     $('app').insertAdjacentHTML('beforeend', `
       ${mine.length ? `<h2>${T('我的地點', 'My places')}</h2><div class="chips">${mine.map((x) => chip(x)).join('')}</div>` : ''}
@@ -135,7 +135,7 @@
   const ds = { length: dsRow ? dsRow[0] : 0 }, dsHi = dsRow ? dsRow[1] : 0;
   const flag = alerts && (alerts.items || []).find((a) => String(a.c) === String(tw.c));
   const wk = weekly && (weekly.all || []).find((a) => String(a.c) === String(tw.c));
-  const netOf = (a) => a.haBare + a.haLoss - (a.haGain || 0);
+  const netOf = EDEvents.size;
   const wkRank = wk ? 1 + weekly.all.filter((a) => netOf(a) > netOf(wk)).length : null;
 
   const g0 = tw.s.g[0] * 100, g1 = tw.s.g[1] * 100;
@@ -282,7 +282,7 @@
       $('hist').innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none" style="width:100%;height:120px;display:block" role="img" aria-label="${T('每週新裸露地與植被減少', 'Weekly new bare ground and vegetation loss')}">
           <line x1="0" x2="100" y1="${thrY}" y2="${thrY}" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="2 2" vector-effect="non-scaling-stroke"/>${bars}</svg>
         <div style="position:relative;height:16px;font-size:12px;color:var(--ink-2);margin-top:4px">${pts.length >= 4 ? `<span style="position:absolute;left:${off}%">${pts[0].day.slice(5)}</span><span style="position:absolute;right:0">${last.day.slice(5)}</span>` : `<span style="position:absolute;right:0">${pts.length > 1 ? pts[0].day.slice(5) + ' – ' : ''}${last.day.slice(5)}</span>`}</div>
-        <p class="note" style="margin:8px 0 0"><span style="color:#dc2626">■</span> ${T('新裸露地', 'New bare ground')} <span style="color:#ca8a04">■</span> ${T('植被減少，虛線是 8 公頃警示門檻。', 'Vegetation loss. Dashed line: 8 ha alert threshold.')}${T(`最近一次：新裸露地 ${last.bare ?? '–'} 公頃、植被減少 ${last.loss ?? '–'} 公頃。`, ` Latest: ${last.bare ?? '–'} ha new bare ground, ${last.loss ?? '–'} ha vegetation loss.`)}${pts.some((p) => p.method !== last.method) ? T('淡色是 2026-12-22 以前的算法，那時沒有把前後影像依日期配對，不能和現在直接比。', ' Pale bars used the method before 22 December 2026, which did not match images by date, so they are not comparable with the current ones.') : ''}${pts.length < 3 ? T('每週一更新，紀錄會一週一週累積。', ' Updated every Monday; the history builds up week by week.') : ''}</p>`;
+        <p class="note" style="margin:8px 0 0"><span style="color:#dc2626">■</span> ${T('新裸露地', 'New bare ground')} <span style="color:#ca8a04">■</span> ${T('植被減少，虛線是 8 公頃。', 'Vegetation loss. Dashed line: 8 ha.')}${T(`最近一次：新裸露地 ${last.bare ?? '–'} 公頃、植被減少 ${last.loss ?? '–'} 公頃。`, ` Latest: ${last.bare ?? '–'} ha new bare ground, ${last.loss ?? '–'} ha vegetation loss.`)}${pts.some((p) => p.method !== last.method) ? T('淡色是 2026-12-22 以前的算法，那時選影像的方式不同，不能和現在直接比。', ' Pale bars used the method before 22 December 2026, which chose images differently, so they are not comparable with the current ones.') : ''}${pts.length < 3 ? T('每週一更新，紀錄會一週一週累積。', ' Updated every Monday; the history builds up week by week.') : ''}</p>`;
     } catch (e) { $('hist').innerHTML = `<p class="note" style="margin:0">${T('還沒有每週紀錄。', 'No weekly history yet.')}</p>`; }
   })();
 

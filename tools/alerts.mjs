@@ -17,7 +17,7 @@ const counties = process.argv[2] === 'all' ? [...new Set(towns.map((t) => t.k))]
 if (!counties.length && !process.env.ALERT_POINT) { console.error('usage: node tools/alerts.mjs 花蓮縣 南投縣'); process.exit(1); }
 // Flag a township when new bare ground + vegetation loss covers at least this many hectares.
 const THRESH_HA = Number(process.env.ALERT_HA || 8);
-const SPOT_MIN = 3, SPOT_BIG = 10; // ha in one 500 m cell
+const SPOT_MIN = 3; // ha: a 500 m cell counts as concentrated loss from here up
 const WINDOW_DAYS = 120;
 
 const day = (d) => d.toISOString().slice(0, 10);
@@ -51,9 +51,9 @@ function hotspots(ch, grid, farm, cellM = 500) {
     const cell = cells[Math.floor(r / per) * cw + Math.floor(c / per)];
     if (k === 1 || k === 2) { cell.net += pxHa; cell.loss++; if (farm?.[r * grid.w + c]) cell.farm++; cell.sx += c; cell.sy += r; } else if (k === 3) cell.net -= pxHa;
   }
-  // Loss that is concentrated: the sum over 500 m cells that each lost at least 1, 2 or 3 ha net. Unlike the total for
-  // the whole box, greening somewhere else cannot cancel it. Recorded for evaluation; not used for flags.
-  const conc = [1, 2, 3].map((m) => +cells.reduce((sum, x) => sum + (x.net >= m ? x.net : 0), 0).toFixed(1));
+  // Concentrated loss: the sum over 500 m cells that each lost at least SPOT_MIN ha net. Greening elsewhere in the 5 km box
+  // cannot cancel it (that hid the 2026 Wanlixi landslide), and scattered small patches add nothing.
+  const conc = +cells.reduce((sum, x) => sum + (x.net >= SPOT_MIN ? x.net : 0), 0).toFixed(1);
   const spots = cells.map((x, i) => ({ ...x, i })).filter((x) => x.net >= 1 && x.loss).sort((a, b) => b.net - a.net).slice(0, 3).map((x) => {
     const cx = x.sx / x.loss + 0.5, cy = x.sy / x.loss + 0.5;
     return { lat: +(grid.north - (cy / grid.h) * (grid.north - grid.south)).toFixed(5), lon: +(grid.west + (cx / grid.w) * (grid.east - grid.west)).toFixed(5), ha: +x.net.toFixed(1), ...(farm ? { farm: Math.round((x.farm / x.loss) * 100) } : {}) };
@@ -100,9 +100,6 @@ async function screen(t) {
     if (!a || !b) { console.log(`${t.k}${t.n} no ${YEARS ? 'same-season pair' : 'clear scene'}`); skipped.push(t.c); return; }
     const ch = core.detectChange(a, b, grid);
     const haBare = ch.areaHa[1] || 0, haLoss = ch.areaHa[2] || 0, haGain = ch.areaHa[3] || 0;
-    // Net loss: farmland that is bare in one season and green in another shows up as both loss and gain,
-    // while a landslide, flood deposit or clearing shows up almost only as loss. See verify.html.
-    const net = haBare + haLoss - haGain;
     console.log(`${t.k}${t.n} bare ${haBare.toFixed(1)} ha, loss ${haLoss.toFixed(1)} ha, gain ${haGain.toFixed(1)} ha | ${a.dates.join(', ')} | ${b.dates.join(', ')}`);
     // A 120-day window cannot give three seasons, so require several clear dates on both sides instead.
     const enough = a.dates.length >= 2 && b.dates.length >= 2;
@@ -113,16 +110,15 @@ async function screen(t) {
     if (farm) for (let i = 0; i < farm.length; i++) if (farm[i] && (ch.cls[i] === 1 || ch.cls[i] === 2)) farmPx++;
     const haFarm = farm ? +(farmPx * grid.pixelM * grid.pixelM / 10000).toFixed(1) : null;
     const { spots, conc } = hotspots(ch, grid, farm);
-    // Flag: large net change that is also concentrated somewhere (a 500 m cell with >= 3 ha), or one heavily changed cell (>= 10 ha).
-    // Scattered small patches alone do not flag. Thresholds set on the validation cases in data/validation.json.
+    // Flag when the concentrated loss reaches the threshold. Checked on the cases in data/validation.json (verify.html).
     const top = spots.length ? spots[0].ha : 0;
-    const flag = enough && ((net >= THRESH_HA && top >= SPOT_MIN) || top >= SPOT_BIG);
+    const flag = enough && conc >= THRESH_HA;
     const img = flag && spots.length ? await spotImages(t, grid, spots[0], a, b).then(() => 1, (e) => { console.log(`${t.k}${t.n} no spot image: ${e.message}`); return 0; }) : 0;
-    all.push({ c: t.c, k: t.k, n: t.n, lat: t.lat, lon: t.lon, haBare: +haBare.toFixed(1), haLoss: +haLoss.toFixed(1), haGain: +(ch.areaHa[3] || 0).toFixed(1), haFarm, datesA: a.dates.length, datesB: b.dates.length, top, conc, flag, ...(img ? { img } : {}), ...(spots.length ? { spots } : {}) });
+    all.push({ c: t.c, k: t.k, n: t.n, lat: t.lat, lon: t.lon, haBare: +haBare.toFixed(1), haLoss: +haLoss.toFixed(1), haGain: +(ch.areaHa[3] || 0).toFixed(1), haFarm, haConc: conc, datesA: a.dates.length, datesB: b.dates.length, top, flag, ...(img ? { img } : {}), ...(spots.length ? { spots } : {}) });
     if (flag) {
       items.push({
         c: t.c, k: t.k, n: t.n, en: t.en, lat: t.lat, lon: t.lon,
-        haBare: +haBare.toFixed(1), haLoss: +haLoss.toFixed(1), haGain: +haGain.toFixed(1), haFarm, datesA: a.dates.length, datesB: b.dates.length,
+        haBare: +haBare.toFixed(1), haLoss: +haLoss.toFixed(1), haGain: +haGain.toFixed(1), haFarm, haConc: conc, datesA: a.dates.length, datesB: b.dates.length,
         ...(img ? { img } : {}), ...(spots.length ? { spots } : {}),
       });
     }
@@ -134,15 +130,15 @@ await Promise.all([1, 2, 3].map(async () => { while (queue.length) await screen(
 const order = new Map(targets.map((t, i) => [t.c, i]));
 all.sort((x, y) => order.get(x.c) - order.get(y.c));
 
-items.sort((x, y) => (y.haBare + y.haLoss) - (x.haBare + x.haLoss));
+items.sort((x, y) => y.haConc - x.haConc);
 const out = {
   generated: now.toISOString(),
   windowB: B, windowA: A,
   thresholdHa: THRESH_HA,
-  spotMinHa: SPOT_MIN, spotBigHa: SPOT_BIG,
-  rule: '淨變化（新裸露地 + 植被減少 − 植被增加）≥ 門檻，且最集中的 500 公尺範圍至少 3 公頃；或單一 500 公尺範圍淨變化 ≥ 10 公頃',
+  spotMinHa: SPOT_MIN,
+  rule: '集中變化 ≥ 門檻：把 5 公里範圍分成 500 公尺格，加總淨損失（新裸露地 + 植被減少 − 植被增加）至少 3 公頃的格子',
   counties,
-  method: YEARS ? 'pairs' : 'clearest', // how scenes were chosen; figures from different methods are not comparable
+  method: YEARS ? 'pairs-s2' : 'clearest', // how scenes were chosen; figures from different methods are not comparable
   checked: targets.length, failed, skipped,
   note: '衛星初篩結果，不是確認的災害。已用已知事件、大型工程和對照點驗證（verify.html），案例仍少，整體準確度未知，請以現場查證及主管機關公告為準。',
   items,

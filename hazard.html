@@ -82,7 +82,7 @@
 <div class="toast" id="toast" role="status"></div>
 <script src="vendor/leaflet/leaflet.js?v=1.9.4"></script>
 <script src="nav.js?v=20"></script>
-<script src="events.js?v=5"></script>
+<script src="events.js?v=6"></script>
 <script src="edlib.js?v=6"></script>
 <script>
 (async () => {
@@ -189,11 +189,11 @@
   const thr = (weekly && weekly.thresholdHa) || 8;
   const rows = towns.filter((t) => byTown[t.k + t.n]).map((t) => {
     const s = byTown[t.k + t.n], w = wk.get(String(t.c));
-    return { t, s, bare: w ? w.haBare : null, loss: w ? w.haLoss : null, net: w ? w.haBare + w.haLoss - (w.haGain || 0) : null, flag: w ? w.flag : undefined, longBare: t.s.h[0] };
+    return { t, s, bare: w ? w.haBare : null, loss: w ? w.haLoss : null, net: w ? EDEvents.size(w) : null, flag: w ? w.flag : undefined, longBare: t.s.h[0] };
   }).sort((a, b) => (b.net ?? -1e9) - (a.net ?? -1e9));
   const flagged = rows.filter((r) => r.net != null && (r.flag !== undefined ? r.flag : r.net >= thr) && (r.s.hi + r.s.mid) > 0);
   $('watchSum').innerHTML = weekly && weekly.generated
-    ? T(`<b>${flagged.length}</b> 個鄉鎮建議查證：有中高風險溪流，近 120 天淨變化又超過 ${thr} 公頃。`, `<b>${flagged.length}</b> townships worth checking: medium or high-risk streams, and net change above ${thr} ha in the last 120 days.`)
+    ? T(`<b>${flagged.length}</b> 個鄉鎮建議查證：有中高風險溪流，近 120 天集中變化又達 ${thr} 公頃。`, `<b>${flagged.length}</b> townships worth checking: medium or high-risk streams, and concentrated change of ${thr} ha or more in the last 120 days.`)
     : T(`全台 ${rows.length} 個鄉鎮有土石流潛勢溪流。每週衛星篩選還沒有資料。`, `${rows.length} townships have debris-flow streams. No weekly screening data yet.`);
   const range = (t) => weekly && weekly.windowA
     ? `index.html#${(+t.lat).toFixed(4)},${(+t.lon).toFixed(4)},5,range,${weekly.windowA.start},${weekly.windowA.end},${weekly.windowB.start},${weekly.windowB.end}` : ED.mapLink(t);

@@ -18,6 +18,8 @@
     const body = `鄉鎮：${k || ''}${n || ''}\n日期（大約即可）：\n發生了什麼（例如崩塌、淹水、施工、整地、光電）：\n出處連結（新聞、公告）：\n\n（回報內容會公開在 GitHub。請不要填寫個人資料。）`;
     return `https://github.com/Black-tea666888/earth-diff/issues/new?labels=event&title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`;
   };
+  // The figure places are ranked by: concentrated loss (500 m cells that each lost 3 ha or more); net change in older data.
+  const size = (a) => a.haConc ?? (a.haBare || 0) + (a.haLoss || 0) - (a.haGain || 0);
   // How much of the loss is on farmland (screening data `haFarm`, ESA WorldCover 2021). Null when not measured.
   const farmShare = (a) => { const loss = a.haBare + a.haLoss; return a.haFarm == null || loss < 1 ? null : Math.min(100, Math.round((a.haFarm / loss) * 100)); };
   const MOSTLY = 70;
@@ -29,5 +31,5 @@
   // Before and after pictures of the most-changed spot, saved by the screening for flagged townships.
   const spotPics = (a, dir, stamp) => (a.img ? `<div class="pics">${[['a', EN ? 'A year earlier' : '一年前'], ['b', EN ? 'Now' : '現在']].map(([k, l]) =>
     `<figure><img src="cache/spots/${dir}/${a.c}-${k}.jpg?v=${String(stamp || '').slice(0, 10)}" width="420" height="420" loading="lazy" alt="${EN ? 'Most-changed spot, ' : '變化最集中處，'}${l}"><figcaption>${l}</figcaption></figure>`).join('')}</div>` : '');
-  window.EDEvents = { spotPics, load, match, line, reportUrl, farmShare, farmTag, farmLine };
+  window.EDEvents = { size, spotPics, load, match, line, reportUrl, farmShare, farmTag, farmLine };
 })();
