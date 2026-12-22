@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script src="theme.js?v=1"></script>
+<meta name="en-ready" content="1">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>原理說明｜Earth Diff</title>
 <meta name="description" content="Earth Diff 如何用 Sentinel-2 和 Landsat 衛星影像找出地表變化：雲的處理、NDVI／NDWI／NDBI 指數、最綠像素合成與變化分類。">
@@ -31,6 +32,8 @@
   .explain-wrap p, .explain-wrap li { margin: 0 0 12px; }
   .explain-wrap ul, .explain-wrap ol { padding-left: 22px; }
   .lede { font-size: 17px; color: var(--ink-2); }
+  .explain-wrap h1 { font-size: clamp(26px, 5vw, 34px); margin: 0 0 10px; line-height: 1.2; }
+  body:not(:has(> .ed-nav)) { padding-top: 48px; }
   .back { display: inline-block; margin-bottom: 8px; color: var(--ink-2); font-size: 14px; }
   .back:hover { color: var(--ink); }
 
@@ -81,15 +84,10 @@
 </style>
 </head>
 <body>
-<header class="bar">
-  <h1 class="brand"><a href="index.html" style="color:inherit;text-decoration:none"><span class="brand-en">Earth Diff</span></a><span class="brand-zh" id="explainTitle">原理說明</span><button type="button" class="btn ghost lang-btn" id="explainLang" style="margin-left:auto">English</button></h1>
-  <p class="tag" id="explainTag">衛星影像怎麼變成「這塊地改變了什麼」的判讀結果。</p>
-</header>
-
 <main class="explain-wrap" id="zhMain">
-  <a class="back" href="index.html">← 回到比對頁</a>
+  <h1>原理說明</h1>
 
-  <p class="lede">一張衛星照片看起來只是顏色，但植物、水、混凝土在特定波段下的反射差異很大。Earth Diff 利用這個差異，把同一塊地兩個時間點的影像拿來比較，標出最可能改變的地方。整個流程都在瀏覽器裡完成。</p>
+  <p class="lede">一張衛星照片看起來只是顏色，但植物、水、混凝土在特定波段下的反射差異很大。Earth Diff 利用這個差異，把同一塊地兩個時間點的影像拿來比較，標出最可能改變的地方。自己選地點時，計算在你的瀏覽器裡完成；鄉鎮排行和每週篩選則是用同一套方法預先算好。</p>
 
   <h2>1. 衛星看到的是什麼</h2>
   <p>我們主要使用歐洲太空總署 Sentinel-2 衛星的 L2A 產品。它同時拍下多個波段（光譜區間），網頁用到其中五個，解析度 10 公尺：</p>
@@ -161,6 +159,8 @@
     <p class="cap">綠色橫條是被保留的一次：6 月的 0.72。合成後，這個像素在這一年視為「植被」。</p>
   </div>
 
+  <h3>比同一季時，影像依日期配對</h3>
+  <p>比較不同年份的同一段時間（例如每週篩選的最近 120 天和一年前），光挑最清楚的影像還不夠：可能拿 10 月還綠著的稻田，去比 12 月收割後的田，看起來就像多了一大片裸地。所以每張「之後」的影像，都要配一張日期相差 16 天內的「之前」影像，最多取 5 組，再各自合成。找不到能配對的影像時，每週篩選會略過那個鄉鎮。</p>
   <h3>水面另外處理</h3>
   <p>在海、湖、淺礁上，「最綠」的那一次往往是反光、海藻或雲的邊緣，會被誤認為長出植被。所以一年中大部分觀測都是水的像素，改成保留「最像水」的那一次。這類全年是水的地方，之後只判斷水體有沒有變化，不會被歸成植被或新開發。</p>
   <h3>影像太少時會提醒</h3>
@@ -201,9 +201,9 @@
 </main>
 
 <main class="explain-wrap" id="enMain" hidden>
-  <a class="back" href="index.html">← Back to the comparison</a>
+  <h1>How it works</h1>
 
-  <p class="lede">A satellite photo looks like plain colour, but plants, water and concrete reflect light very differently at certain wavelengths. Earth Diff uses that difference to compare images of the same land at two dates and mark the places most likely to have changed. Everything runs in your browser.</p>
+  <p class="lede">A satellite photo looks like plain colour, but plants, water and concrete reflect light very differently at certain wavelengths. Earth Diff uses that difference to compare images of the same land at two dates and mark the places most likely to have changed. When you pick a place yourself, the work runs in your browser; township rankings and the weekly screening are computed in advance with the same method.</p>
 
   <h2>1. What the satellite sees</h2>
   <p>The main source is the Sentinel-2 L2A product from the European Space Agency. It records several bands (spectral ranges) at once. The site uses five of them, at 10 m resolution:</p>
@@ -275,6 +275,8 @@
     <p class="cap">The green bar is the observation that is kept: June’s 0.72. After compositing, this pixel counts as vegetation for the year.</p>
   </div>
 
+  <h3>Same season: images are matched by date</h3>
+  <p>When the same part of two years is compared (for example the weekly screening: the last 120 days against a year earlier), picking the clearest images is not enough. A rice field still green in October could be compared with the same field after harvest in December, which looks like a large area of new bare ground. So every “after” image is matched with a “before” image taken within 16 days of the same calendar date, up to 5 pairs, before each side is combined. If no pair is clear enough, the weekly screening skips that township.</p>
   <h3>Water is handled separately</h3>
   <p>On seas, lakes and shallow reefs, the “greenest” observation is often sun glint, algae or the edge of a cloud, which would be mistaken for vegetation. So for pixels that are water for most of the year, the site keeps the observation that looks most like water instead. These always-water places are only checked for changes in water, and are never classed as vegetation or new development.</p>
   <h3>Warnings when there are too few images</h3>
@@ -315,33 +317,23 @@
 </main>
 
 <footer class="foot">
-  <p><span data-zh="Sentinel-2 © Copernicus／ESA、Landsat © USGS／NASA，經 Microsoft Planetary Computer 提供" data-en="Sentinel-2 © Copernicus / ESA, Landsat © USGS / NASA, via Microsoft Planetary Computer">Sentinel-2 © Copernicus／ESA、Landsat © USGS／NASA，經 Microsoft Planetary Computer 提供</span><span data-zh="底圖 © Esri" data-en="Base map © Esri">底圖 © Esri</span><span data-zh="地名搜尋 © OpenStreetMap" data-en="Place search © OpenStreetMap">地名搜尋 © OpenStreetMap</span></p>
+  <p><span>Contains modified Copernicus Sentinel data 2017–2026</span><span data-zh="Sentinel-2 © Copernicus／ESA、Landsat © USGS／NASA，經 Microsoft Planetary Computer 提供" data-en="Sentinel-2 © Copernicus / ESA, Landsat © USGS / NASA, via Microsoft Planetary Computer">Sentinel-2 © Copernicus／ESA、Landsat © USGS／NASA，經 Microsoft Planetary Computer 提供</span><span data-zh="底圖 © Esri" data-en="Base map © Esri">底圖 © Esri</span><span data-zh="地名搜尋 © OpenStreetMap" data-en="Place search © OpenStreetMap">地名搜尋 © OpenStreetMap</span></p>
 </footer>
 <script>
 (function () {
   var KEY = 'earth-diff-lang';
-  var btn = document.getElementById('explainLang');
   function apply(en) {
     document.documentElement.lang = en ? 'en' : 'zh-Hant';
     document.getElementById('zhMain').hidden = en;
     document.getElementById('enMain').hidden = !en;
-    document.getElementById('explainTitle').textContent = en ? 'Explainer' : '原理說明';
-    document.getElementById('explainTag').textContent = en
-      ? 'How satellite images become a reading of what changed on the ground.'
-      : '衛星影像怎麼變成「這塊地改變了什麼」的判讀結果。';
-    btn.textContent = en ? '中文' : 'English';
     document.querySelectorAll('.foot [data-zh]').forEach(function (el) { el.textContent = en ? el.dataset.en : el.dataset.zh; });
     document.title = en ? 'Earth Diff – Explainer' : document.title;
   }
   var en = false;
   try { en = localStorage.getItem(KEY) === 'en'; } catch (e) { /* storage blocked */ }
   apply(en);
-  btn.addEventListener('click', function () {
-    en = !en;
-    try { localStorage.setItem(KEY, en ? 'en' : 'zh'); } catch (e) { /* ignore */ }
-    apply(en);
-  });
 })();
 </script>
+<script src="nav.js?v=20"></script>
 </body>
 </html>

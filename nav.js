@@ -45,8 +45,11 @@
   ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .18s; }
   @media (prefers-reduced-motion: reduce) { ::view-transition-old(root), ::view-transition-new(root) { animation: none; } }
   .ed-nav { position: sticky; top: 0; z-index: 50; background: color-mix(in srgb, var(--paper, #10212c) 88%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--rule, #25404f); }
-  .ed-nav-in { max-width: 1080px; margin: 0 auto; display: flex; align-items: center; gap: 2px; padding: 0 12px; overflow-x: auto; scrollbar-width: none; }
-  .ed-nav-in::-webkit-scrollbar { display: none; }
+  .ed-nav-in { max-width: 1240px; margin: 0 auto; display: flex; align-items: center; gap: 2px; padding: 0 12px; }
+  .ed-nav-in > * { flex: none; }
+  /* Only the page links scroll when they do not fit: search, theme and language always stay visible. */
+  .ed-nav .pgs { flex: 1 1 auto; min-width: 0; display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+  .ed-nav .pgs::-webkit-scrollbar { display: none; }
   .ed-nav a { color: var(--ink-2); text-decoration: none; font: 500 14px/1 var(--sans, system-ui); padding: 15px 10px 13px; white-space: nowrap; border-bottom: 2px solid transparent; }
   .ed-nav a.brand { color: var(--ink); font: 800 17px/1 var(--wide, system-ui); font-stretch: 112%; margin-right: 10px; padding-left: 0; letter-spacing: .01em; }
   .ed-nav a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--scan); }
@@ -69,7 +72,7 @@
   .ed-credit a { color: inherit; }
   .ed-tabs, .ed-sheet, .ed-scrim { display: none; }
   @media (max-width: 720px) {
-    .ed-nav .pg { display: none; }
+    .ed-nav .pgs { display: none; }
     .ed-nav .here + .ed-find { margin-left: 10px; }
     .ed-find .lbl, .ed-find kbd { display: none; }
     .ed-find { padding: 0; width: 40px; height: 40px; justify-content: center; margin-right: 0; }
@@ -114,11 +117,11 @@
   const nav = document.createElement('nav');
   nav.className = 'ed-nav';
   nav.setAttribute('aria-label', en ? 'Main pages' : '主要頁面');
-  nav.innerHTML = `<div class="ed-nav-in"><a class="brand" href="index.html">Earth Diff</a>${links.map(([h, l]) =>
-    `<a class="pg" href="${h}"${h === here ? ' aria-current="page"' : ''}>${L(l)}</a>`).join('')}${cur ? `<span class="here">${L(cur[1])}</span>` : ''}<button type="button" class="ed-find" aria-label="${en ? 'Search (Ctrl K)' : '搜尋（Ctrl K）'}" aria-keyshortcuts="Control+K Meta+K">${svg('search')}<span class="lbl">${en ? 'Search' : '搜尋'}</span><kbd>${/Mac|iP/.test(navigator.platform) ? '⌘' : 'Ctrl'} K</kbd></button><button type="button" class="ed-theme"></button><button type="button" class="ed-lang" lang="${en ? 'zh-Hant' : 'en'}">${en ? '中文' : 'EN'}</button></div>`;
+  nav.innerHTML = `<div class="ed-nav-in"><a class="brand" href="index.html">Earth Diff</a><div class="pgs">${links.map(([h, l]) =>
+    `<a class="pg" href="${h}"${h === here ? ' aria-current="page"' : ''}>${L(l)}</a>`).join('')}</div>${cur ? `<span class="here">${L(cur[1])}</span>` : ''}<button type="button" class="ed-find" aria-label="${en ? 'Search (Ctrl K)' : '搜尋（Ctrl K）'}" aria-keyshortcuts="Control+K Meta+K">${svg('search')}<span class="lbl">${en ? 'Search' : '搜尋'}</span><kbd>${/Mac|iP/.test(navigator.platform) ? '⌘' : 'Ctrl'} K</kbd></button><button type="button" class="ed-theme"></button><button type="button" class="ed-lang" lang="${en ? 'zh-Hant' : 'en'}">${en ? '中文' : 'EN'}</button></div>`;
   document.body.prepend(nav);
-  const box = nav.firstElementChild, curA = nav.querySelector('.pg[aria-current]');
-  if (curA && curA.offsetParent && curA.offsetLeft + curA.offsetWidth > box.clientWidth) box.scrollLeft = curA.offsetLeft - box.clientWidth / 2 + curA.offsetWidth / 2;
+  const box = nav.querySelector('.pgs'), curA = nav.querySelector('.pg[aria-current]');
+  if (curA && curA.offsetParent && box.scrollWidth > box.clientWidth) box.scrollLeft = curA.offsetLeft - box.offsetLeft - box.clientWidth / 2 + curA.offsetWidth / 2;
   }
 
   const bar = document.createElement('nav');

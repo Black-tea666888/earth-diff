@@ -43,6 +43,7 @@
   .grid div { background: var(--track); border-radius: 10px; padding: 10px 12px; font-size: 14px; color: var(--ink-2); }
   .grid b { display: block; font-size: 20px; color: var(--ink); }
   .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  @media (max-width: 520px) { .acts2 { display: grid; grid-template-columns: 1fr 1fr; } .acts2 > * { text-align: center; padding-inline: 8px; } .acts2 > :first-child { grid-column: 1 / -1; } }
   .ghost, a.btn.ghost { background: var(--surface); color: var(--ink); border: 1px solid var(--rule); }
   .note { color: var(--ink-2); font-size: 13px; margin-top: 12px; }
   canvas { display: none; }
@@ -120,15 +121,14 @@
         <div>${T('植被增加', 'Vegetation gain')}<b>${gain} ${T('公頃', 'ha')}</b></div>
         <div>${T('資料可靠度', 'Data')}<b>${s && s.r ? T('足夠', 'Enough images') : T('較少', 'Few images')}</b></div>
       </div>
-      <div class="row">
-        <a class="btn" href="${link}">${T('看地圖上的前後變化', 'Before and after on the map')}</a>
+      <div class="row acts2">
+        <a class="btn" href="${link}">${T('在地圖上看', 'Open on the map')}</a>
         <a class="btn ghost" href="town.html?c=${tw.c}">${T('完整報告', 'Full report')}</a>
-        <a class="btn ghost" href="hazard.html?lat=${place.lat.toFixed(5)}&lon=${place.lon.toFixed(5)}&name=${encodeURIComponent(place.name ? place.name.split(',')[0] : '你查的位置')}">${T('附近土石流潛勢溪流', 'Debris-flow streams nearby')}</a>
+        <a class="btn ghost" href="hazard.html?lat=${place.lat.toFixed(5)}&lon=${place.lon.toFixed(5)}&name=${encodeURIComponent(place.name ? place.name.split(',')[0] : '你查的位置')}">${T('附近土石流', 'Debris flows nearby')}</a>
         <button class="ghost" id="card">${T('存成分享圖片', 'Save share image')}</button>
         <button class="ghost" id="watch">${T('加入我的地點', 'Add to my places')}</button>
       </div>
       <p class="debris" id="debrisLine"><span class="note">${T('查詢附近土石流潛勢溪流…', 'Checking debris-flow streams nearby…')}</span></p>
-      <div class="note">${T('分享圖片會存到你的裝置，可以直接貼到社群。', 'The share image is saved to your device, ready to post.')}</div>
     </div>`;
     nearDebris(place);
     $('card').onclick = () => makeCard(tw, built, loss, gain, link);
@@ -319,6 +319,6 @@
     } finally { $('go').disabled = false; }
   });
 </script>
-<script src="nav.js?v=19"></script>
+<script src="nav.js?v=20"></script>
 </body>
 </html>

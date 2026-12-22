@@ -34,15 +34,15 @@
   .ctl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
   .ctl .seg { justify-self: end; width: 100%; } .ctl .seg button { flex: 1; }
   ol { list-style: none; padding: 0; margin: 0; }
-  li.it { background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; margin-bottom: 8px; }
-  li.it a { display: flex; align-items: center; gap: 12px; padding: 11px 14px; color: inherit; text-decoration: none; }
-  li.it a:hover { background: var(--surface-2); border-radius: 12px; }
-  .th { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; flex: none; background: var(--track); }
-  .rk { font-size: 18px; font-weight: 700; color: var(--ink-2); min-width: 34px; font-variant-numeric: tabular-nums; }
+  li.it { border-bottom: 1px solid var(--rule); }
+  li.it a { display: flex; align-items: center; gap: 12px; padding: 10px 6px; color: inherit; text-decoration: none; border-radius: 8px; }
+  li.it a:hover { background: color-mix(in srgb, var(--scan) 7%, transparent); }
+  .th { width: 44px; height: 44px; border-radius: 6px; object-fit: cover; flex: none; background: var(--track); }
+  .rk { font-size: 15px; font-weight: 600; text-align: center; color: var(--ink-2); min-width: 28px; font-variant-numeric: tabular-nums; }
   .nm { flex: 1; min-width: 0; }
   .nm b { font-size: 16px; }
   .v { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; min-width: 92px; text-align: right; }
-  .nm .bar { margin-top: 6px; }
+  .nm .bar { margin-top: 6px; height: 4px; }
   table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; background: var(--surface); border-radius: 12px; overflow: hidden; }
   th, td { padding: 9px 8px; text-align: right; border-bottom: 1px solid var(--track); }
   th:first-child, td:first-child { text-align: left; }
@@ -85,7 +85,7 @@
   </section>
   <p class="note" style="margin-top:20px" data-en="Figures come from automatic classification of Sentinel-2 imagery over a 5 km box at each township centre. They are estimates, not official statistics.">數字來自 Sentinel-2 影像的自動分類，以每個鄉鎮中心 5 公里範圍計算，是初步估計，不是官方統計。</p>
 </main>
-<script src="nav.js?v=19"></script>
+<script src="nav.js?v=20"></script>
 <script src="edlib.js?v=6"></script>
 <script src="edview.js?v=1"></script>
 <script>
@@ -100,7 +100,7 @@
   $('county').innerHTML += counties.map((k) => `<option value="${esc(k)}">${esc(county(k))}</option>`).join('');
   if (p.get('m') && METRICS.some((m) => m.id === p.get('m'))) $('metric').value = p.get('m');
   if (p.get('k') && counties.includes(p.get('k'))) $('county').value = p.get('k');
-  let order = 'desc', shown = 50, map = null, ranks = new Map(), focused = null;
+  let order = 'desc', shown = 20, map = null, ranks = new Map(), focused = null;
   const by = new Map(towns.map((x) => [String(x.c), x]));
   // The map loads after the list; without it the page works as before.
   fetch('data/shapes-tw.json').then((r) => r.json()).then((shapes) => {
@@ -133,7 +133,7 @@
     const max = Math.max(...list.map((r) => Math.abs(r.v)), 0.0001);
     $('list').innerHTML = list.slice(0, shown).map((r) => `<li class="it"><a href="${townLink(r.x)}">
       <span class="rk">${r.rank}</span>
-      <img class="th" src="cache/towns/${r.x.c}/thumb.jpg" alt="" width="48" height="48" loading="lazy">
+      <img class="th" src="cache/towns/${r.x.c}/thumb.jpg" alt="" width="44" height="44" loading="lazy">
       <span class="nm"><b>${esc(short(r.x))}</b> <span class="note">${esc(county(r.x.k))}</span>
         <div class="bar"><i style="width:${(Math.abs(r.v) / max * 100).toFixed(1)}%;background:${m.id === 'green' && r.v < 0 ? '#ca8a04' : m.color}"></i></div></span>
       <span class="v">${fmt(r.v, m)}</span></a></li>`).join('') || `<p class="note">${T('沒有符合的鄉鎮。', 'No matching township.')}</p>`;
@@ -165,7 +165,7 @@
   }
   $('view').onclick = (e) => { const b = e.target.closest('button'); if (b) setView(b.dataset.v); };
   $('order').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; order = b.dataset.o; $('order').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); draw(); };
-  ['metric', 'county'].forEach((id) => { $(id).onchange = () => { shown = 50; draw(); }; });
+  ['metric', 'county'].forEach((id) => { $(id).onchange = () => { shown = 20; draw(); }; });
   $('q').oninput = draw;
   // CSV of every township and all six change types, readable in Excel (BOM for Chinese).
   $('csv').onclick = () => {
