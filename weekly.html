@@ -21,13 +21,10 @@
 <link rel="alternate" type="application/atom+xml" title="Earth Diff：台灣地表變化" href="data/feed.xml">
 <link rel="icon" href="favicon.svg">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=1.9.4">
-<link rel="stylesheet" href="sub.css?v=5">
+<link rel="stylesheet" href="sub.css?v=6">
 <style>
   #map { height: 46vh; min-height: 300px; border-radius: 14px; border: 1px solid var(--rule); margin: 4px 0 6px; background: var(--track); }
   .legend { font-size: 12.5px; color: var(--ink-2); margin: 0 0 14px; }
-  .tabs { display: flex; gap: 6px; margin: 10px 0 12px; }
-  .tabs button { flex: 1; font: inherit; font-weight: 600; padding: 10px; border: 1px solid var(--rule); background: var(--surface); color: var(--ink); border-radius: 10px; cursor: pointer; }
-  .tabs button[aria-pressed="true"] { background: var(--scan); color: var(--on-scan); border-color: var(--scan); }
   .find { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-bottom: 12px; }
   ol { list-style: none; padding: 0; margin: 0; }
   li.it { background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 12px 14px; margin-bottom: 8px; display: flex; align-items: center; gap: 12px; }
@@ -52,11 +49,10 @@
 <body>
 <main>
   <h1 data-en="This week’s land change in Taiwan">本週台灣地表變化榜</h1>
-  <p class="sub" id="meta" style="min-height:4.6em" data-en="Loading…">讀取中…</p>
-  <p class="note" style="margin:-8px 0 12px" data-en-html="Want weekly updates? &lt;a href=&quot;data/feed.xml&quot;&gt;Subscribe by RSS&lt;/a&gt; (Feedly, Inoreader, or forward to email with IFTTT).">想每週收到更新？<a href="data/feed.xml">訂閱 RSS</a>（可用 Feedly、Inoreader 等閱讀器，或用 IFTTT 轉寄到 Email）。</p>
+  <p class="sub" id="meta" style="min-height:1.6em" data-en="Loading…">讀取中…</p>
+  <details class="info"><summary data-en="How to read this">說明</summary><p class="note" id="legend" data-en="Bigger, darker circles mean larger values. Tap a circle for the township.">圓越大、顏色越深，代表數值越大。點圓圈看鄉鎮。</p><p class="note" data-en-html="&lt;b&gt;Net change&lt;/b&gt; = new bare ground + vegetation loss − vegetation gain. Seasonal farmland shows both loss and gain, so subtracting gain leaves change that is closer to real events (landslides, deposits, development); &lt;a href=&quot;verify.html&quot;&gt;see the validation&lt;/a&gt;. This is satellite screening only: check on the ground. Know why a township changed? &lt;a href=&quot;https://github.com/Black-tea666888/earth-diff/issues/new?labels=event&quot; rel=&quot;noopener&quot;&gt;Report an event&lt;/a&gt; (needs a GitHub account). It compares the last 120 days with the same period a year earlier, matching images by calendar date (within 16 days), and updates every Monday. Figures before 22 December 2026 used another way of choosing images and cannot be compared with these. “This period” recomputes the same two windows on the map.">「淨變化」= 新裸露地 + 植被減少 − 植被增加。季節性農地會同時出現減少和增加，扣掉後比較接近真正的變化（崩塌、淤積、開發），<a href="verify.html">看驗證</a>。衛星初篩，只代表可能有明顯變化，請以實地查證為準。知道某個鄉鎮為什麼變化大？<a href="https://github.com/Black-tea666888/earth-diff/issues/new?labels=event&title=%E5%9B%9E%E5%A0%B1%E4%BA%8B%E4%BB%B6" rel="noopener">回報事件</a>（需要 GitHub 帳號）。比較的是最近 120 天與一年前同期，前後影像依日期逐張配對（相差 16 天內），每週一更新。2026-12-22 之前選影像的方式不同，數字不能直接比較。「看這段變化」會用同樣的兩段日期在地圖上重新計算。</p><p class="note" data-en-html="Want weekly updates? &lt;a href=&quot;data/feed.xml&quot;&gt;Subscribe by RSS&lt;/a&gt; (Feedly, Inoreader, or forward to email with IFTTT).">想每週收到更新？<a href="data/feed.xml">訂閱 RSS</a>（可用 Feedly、Inoreader 等閱讀器，或用 IFTTT 轉寄到 Email）。</p></details>
   <div id="map" role="region" aria-label="本週各鄉鎮變化地圖" data-en-aria="Map of this week’s change by township"></div>
-  <p class="legend" id="legend" data-en="Bigger, darker circles mean larger values. Tap a circle for the township.">圓越大、顏色越深，代表數值越大。點圓圈看鄉鎮。</p>
-  <div class="tabs" role="group" aria-label="排行項目" data-en-aria="Ranking">
+  <div class="seg full" role="group" aria-label="排行項目" data-en-aria="Ranking">
     <button id="tNet" aria-pressed="true" data-en="Net change">淨變化最大</button>
     <button id="tLoss" aria-pressed="false" data-en="Bare ground">裸露最多</button>
     <button id="tGain" aria-pressed="false" data-en="Vegetation gain">植被增加</button>
@@ -67,7 +63,6 @@
   </div>
   <ol id="list"><li class="skel" style="height:64px;margin-bottom:8px;list-style:none"></li><li class="skel" style="height:64px;margin-bottom:8px;list-style:none"></li><li class="skel" style="height:64px;margin-bottom:8px;list-style:none"></li><li class="skel" style="height:64px;margin-bottom:8px;list-style:none"></li><li class="skel" style="height:64px;margin-bottom:8px;list-style:none"></li></ol>
   <button class="btn ghost more" id="more" hidden data-en="Show more">顯示更多</button>
-  <p class="note" style="margin-top:16px" data-en-html="&lt;b&gt;Net change&lt;/b&gt; = new bare ground + vegetation loss − vegetation gain. Seasonal farmland shows both loss and gain, so subtracting gain leaves change that is closer to real events (landslides, deposits, development); &lt;a href=&quot;verify.html&quot;&gt;see the validation&lt;/a&gt;. This is satellite screening only: check on the ground. Know why a township changed? &lt;a href=&quot;https://github.com/Black-tea666888/earth-diff/issues/new?labels=event&quot; rel=&quot;noopener&quot;&gt;Report an event&lt;/a&gt; (needs a GitHub account). It compares the last 120 days with the same period a year earlier, matching images by calendar date (within 16 days), and updates every Monday. Figures before 22 December 2026 used another way of choosing images and cannot be compared with these. “This period” recomputes the same two windows on the map.">「淨變化」= 新裸露地 + 植被減少 − 植被增加。季節性農地會同時出現減少和增加，扣掉後比較接近真正的變化（崩塌、淤積、開發），<a href="verify.html">看驗證</a>。衛星初篩，只代表可能有明顯變化，請以實地查證為準。知道某個鄉鎮為什麼變化大？<a href="https://github.com/Black-tea666888/earth-diff/issues/new?labels=event&title=%E5%9B%9E%E5%A0%B1%E4%BA%8B%E4%BB%B6" rel="noopener">回報事件</a>（需要 GitHub 帳號）。比較的是最近 120 天與一年前同期，前後影像依日期逐張配對（相差 16 天內），每週一更新。2026-12-22 之前選影像的方式不同，數字不能直接比較。「看這段變化」會用同樣的兩段日期在地圖上重新計算。</p>
 </main>
 <script src="vendor/leaflet/leaflet.js?v=1.9.4"></script>
 <script src="events.js?v=3"></script>
@@ -94,6 +89,7 @@
 
   const map = L.map('map', { preferCanvas: true, scrollWheelZoom: false }).setView([23.7, 121], 7);
   const base = (window.EDTheme ? EDTheme.isLight() : matchMedia('(prefers-color-scheme: light)').matches) ? 'World_Light_Gray_Base' : 'World_Dark_Gray_Base';
+  $('map').classList.toggle('pale', base.includes('Light'));
   L.tileLayer(`https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/${base}/MapServer/tile/{z}/{y}/{x}`, { maxZoom: 13, attribution: 'Tiles © Esri' }).addTo(map);
   const dots = L.layerGroup().addTo(map);
 
@@ -151,7 +147,7 @@
     $('k').innerHTML += [...new Set(rows.map((r) => r.k))].map((k) => `<option value="${esc(k)}">${esc(ED.county(k))}</option>`).join('');
     if (EN) ED.load().then(({ towns }) => { enName = new Map(towns.map((t) => [String(t.c), ED.label(t)])); draw(); });
     $('meta').textContent = j.generated
-      ? T(`${j.generated.slice(0, 10)} 更新・比較 ${j.windowB.start} 到 ${j.windowB.end}，和一年前同期（${j.windowA.start} 到 ${j.windowA.end}）・共 ${rows.length} 個鄉鎮`, `Updated ${j.generated.slice(0, 10)} · ${j.windowB.start} to ${j.windowB.end} compared with a year earlier (${j.windowA.start} to ${j.windowA.end}) · ${rows.length} townships`)
+      ? T(`近 120 天和一年前比，${j.generated.slice(0, 10)} 更新`, `Last 120 days vs a year earlier, updated ${j.generated.slice(0, 10)}`)
       : T('第一次更新尚未完成，請稍後再來。', 'The first update has not finished yet. Please come back later.');
     draw();
     EDEvents.load().then((ev) => { events = ev; draw(); });

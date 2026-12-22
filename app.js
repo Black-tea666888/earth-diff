@@ -408,7 +408,7 @@ function fillCounties() {
   $('tourBtn').disabled = !REGION;
   $('randomBtn').disabled = !REGION;
   // Hide the tour controls until a region is chosen (no empty buttons on the gate).
-  $('tourBar').style.display = REGION ? '' : 'none';
+  if (!REGION) stopTour();
   $('tourBtn').parentElement.style.display = REGION ? '' : 'none';
   for (const k of counties()) sel.add(new Option(t(k, COUNTY_EN[k] || k), k));
   sel.value = keep;
@@ -1041,10 +1041,12 @@ function renderHero() {
 // Guided tour, played like a video: play/pause, previous/next, a progress bar for the
 // current stop, and the user chooses how many stops and how long each one stays.
 const tour = { on: false, paused: false, i: 0, list: [], timer: 0, left: 0, at: 0, dwell: 7000, prog: 0 };
-function startTour() {
+function tourList() {
   const k = $('county').value, m = metricNow();
-  const n = +$('tourCount').value;
-  tour.list = TOWNS.filter((tw) => reliable(tw) && (!k || tw.k === k)).sort((a, b) => value(b, m) - value(a, m)).slice(0, n);
+  return TOWNS.filter((tw) => reliable(tw) && (!k || tw.k === k)).sort((a, b) => value(b, m) - value(a, m)).slice(0, +$('tourCount').value);
+}
+function startTour() {
+  tour.list = tourList();
   if (!tour.list.length) return;
   tour.on = true; tour.paused = false; tour.i = 0; tour.dwell = +$('tourDwell').value;
   tour.prog = setInterval(updateTourBar, 100);
@@ -1103,10 +1105,9 @@ function updateTourBar() {
   document.getElementById('tourBar')?.classList.toggle('is-touring', on);
   $('tourPlay').setAttribute('aria-label', on && !tour.paused ? t('暫停', 'Pause') : t('播放', 'Play'));
   $('tourPrev').disabled = !on || tour.i === 0;
-  $('tourNext').disabled = !on;
+  $('tourNext').disabled = !on || tour.i >= tour.list.length - 1;
   $('tourCountLbl').textContent = t('站數', 'Stops');
   $('tourDwellLbl').textContent = t('每站秒數', 'Seconds per stop');
-  $('tourCount').disabled = on; // the list is fixed once a tour starts; seconds can change live
   $('tourBar').classList.toggle('on', on);
 }
 $('tourBtn').addEventListener('click', () => (tour.on ? stopTour() : startTour()));
@@ -1116,7 +1117,10 @@ $('tourPlay').addEventListener('click', () => {
 $('tourPrev').addEventListener('click', () => jumpTour(-1));
 $('tourNext').addEventListener('click', () => jumpTour(1));
 $('tourDwell').addEventListener('change', (e) => { tour.dwell = +e.target.value; });
-$('tourCount').addEventListener('change', () => renderHero());
+$('tourCount').addEventListener('change', () => {
+  if (tour.on) { tour.list = tourList(); if (tour.i >= tour.list.length) { clearTimeout(tour.timer); tour.i = tour.list.length - 1; tourStep(); return; } updateTourBar(); }
+  renderHero();
+});
 // Space pauses or resumes the tour, unless the user is typing or using a control.
 document.addEventListener('keydown', (e) => {
   if (!tour.on || e.code !== 'Space' || e.target.closest('input, select, textarea, button, a')) return;

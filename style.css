@@ -1147,3 +1147,6 @@ html, body { overflow-x: hidden; overflow-x: clip; max-width: 100%; }
 }
 @media (max-width: 380px) { .splash.has-globe .globe-status { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
 .leaflet-touch .leaflet-bar a, .leaflet-bar a { width: 38px; height: 38px; line-height: 38px; }
+
+/* Tour controls appear only while a tour is playing: before that, one button starts it. */
+.tour-bar:not(.is-touring) { display: none; }

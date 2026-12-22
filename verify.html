@@ -20,7 +20,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="alternate" type="application/atom+xml" title="Earth Diff：台灣地表變化" href="data/feed.xml">
 <link rel="icon" href="favicon.svg">
-<link rel="stylesheet" href="sub.css?v=5">
+<link rel="stylesheet" href="sub.css?v=6">
 <style>
   .score { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
   .score div { background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 12px; text-align: center; font-size: 13px; color: var(--ink-2); }
@@ -63,9 +63,9 @@
 <body>
 <main>
   <h1 data-en="Validation">驗證案例</h1>
-  <p class="sub" data-en="Known, confirmed landslides, floods and large construction projects are used to check whether Earth Diff’s satellite screening catches them; places with no change serve as controls to check it does not raise false alarms.">拿已經確認發生過的崩塌、洪災和大型工程，檢查 Earth Diff 的衛星初篩能不能抓到；再找沒有變化的地方當對照，確認它不會亂報。</p>
+  <p class="sub" data-en="Does the satellite catch what really happened?">真的發生過的事，衛星抓得到嗎？</p>
   <div class="score" id="score"></div>
-  <p class="note" id="ruleNote" style="margin-top:10px"></p>
+  <details class="info"><summary data-en="Rule and method">判斷規則</summary><p class="note" data-en="Known, confirmed landslides, floods and large construction projects are used to check whether Earth Diff’s satellite screening catches them; places with no change serve as controls to check it does not raise false alarms.">拿已經確認發生過的崩塌、洪災和大型工程，檢查 Earth Diff 的衛星初篩能不能抓到；再找沒有變化的地方當對照，確認它不會亂報。</p><p class="note" id="ruleNote"></p></details>
   <div id="cases"></div>
 
   <h2 data-en="Typhoon crop damage">颱風農損驗證</h2>

@@ -20,10 +20,10 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="alternate" type="application/atom+xml" title="Earth Diff：台灣地表變化" href="data/feed.xml">
 <link rel="icon" href="favicon.svg">
-<link rel="stylesheet" href="sub.css?v=5">
+<link rel="stylesheet" href="sub.css?v=6">
 <style>
   main { max-width: 640px; margin: 0 auto; padding: 32px 20px 60px; }
-  h1 { font-size: 24px; margin: 0 0 6px; }
+  h1 { font-size: 24px; margin: 0 0 16px; }
   .sub { color: var(--ink-2); margin: 0 0 20px; }
   form { display: flex; gap: 8px; }
   input { flex: 1; font: inherit; padding: 12px 14px; border: 1px solid var(--rule); border-radius: 10px; min-width: 0; }
@@ -57,7 +57,6 @@
 <body>
 <main>
   <h1 data-en="What changed near me?">我家附近這十年變了什麼？</h1>
-  <p class="sub" data-en="Type an address in Taiwan to see how the land around it changed, as seen from space.">輸入地址，看這個鄉鎮這幾年的衛星地表變化。</p>
   <form id="f">
     <input id="addr" placeholder="例如：花蓮縣秀林鄉…" data-en-placeholder="e.g. Xiulin, Hualien" autocomplete="street-address" required>
     <button id="go" data-en="Search">查詢</button>

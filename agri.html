@@ -20,7 +20,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon.svg">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=1.9.4">
-<link rel="stylesheet" href="sub.css?v=5">
+<link rel="stylesheet" href="sub.css?v=6">
 <style>
   main { max-width: 980px; }
   #map { height: 60vh; min-height: 360px; border-radius: 14px; border: 1px solid var(--rule); margin-top: 12px; background: #0b1218; }
@@ -30,14 +30,14 @@
   .legend i { width: 14px; height: 14px; border-radius: 3px; display: inline-block; vertical-align: -2px; margin-right: 5px; }
   .ramp { width: 160px; height: 12px; border-radius: 3px; display: inline-block; vertical-align: middle; margin: 0 6px; }
   .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 12px; }
-  #evinfo { min-height: 80px; }
+  #evinfo { min-height: 27px; }
   #kpis b { white-space: nowrap; }
   #kpis small { font-size: 13px; font-weight: 500; color: var(--ink-2); margin-left: 3px; }
   #kpis { min-height: 84px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   #moreK { margin-top: 12px; }
   #moreK summary { cursor: pointer; font-size: 14px; color: var(--ink-2); padding: 8px 0; }
   #legend { min-height: 46px; }
-  @media (max-width: 720px) { #evinfo { min-height: 172px; } #kpis { min-height: 104px; gap: 8px; } #kpis .kpi { padding: 10px; } #kpis b { font-size: 19px; } #kpis small { font-size: 12px; margin-left: 2px; } }
+  @media (max-width: 720px) { #evinfo { min-height: 52px; } #kpis { min-height: 104px; gap: 8px; } #kpis .kpi { padding: 10px; } #kpis b { font-size: 19px; } #kpis small { font-size: 12px; margin-left: 2px; } }
   .kpi { background: var(--surface-2); border-radius: 10px; padding: 10px 12px; }
   .kpi b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
   .kpi span { font-size: 13px; color: var(--ink-2); }
@@ -70,13 +70,10 @@
 <body>
 <main>
   <h1 data-en="Crop damage after typhoons and heavy rain">颱風豪雨農損</h1>
-  <p class="sub" data-en="One Sentinel-2 scene before and one after the event, compared over farmland: where vegetation dropped, how much, and how many hectares per township. A satellite screening, not an official damage survey.">用災前、災後各一期 Sentinel-2 影像比較農地植生：哪裡變差、差多少、每個鄉鎮多少公頃。這是衛星初篩，不是官方災損查報。</p>
+  <p class="sub" data-en="Farmland before and after each event, seen by satellite.">衛星看災前、災後的農地。</p>
 
-  <div class="card warn" style="font-size:14px">
-    <b data-en="Not for insurance or relief claims.">不能作為理賠或救助依據。</b>
-    <span data-en="Harvest, ploughing and replanting also lower NDVI, and clouds hide some fields.">收割、翻耕、重新插秧也會讓植生指數下降，雲也會遮住部分農地。</span>
-    <a href="agri-about.html" data-en="Data and limitations">資料來源與限制</a>
-  </div>
+  <p class="caution"><b data-en="Not for insurance or relief claims.">不能作為理賠或救助依據。</b> <a href="agri-about.html" data-en="Data and limitations">資料來源與限制</a></p>
+  <details class="info"><summary data-en="How to read this">說明</summary><p class="note" data-en="One Sentinel-2 scene before and one after the event, compared over farmland. A satellite screening, not an official damage survey. Harvest, ploughing and replanting also lower NDVI, and clouds hide some fields.">用災前、災後各一期 Sentinel-2 影像比較農地植生。這是衛星初篩，不是官方災損查報。收割、翻耕、重新插秧也會讓植生指數下降，雲也會遮住部分農地。</p></details>
 
   <div class="card">
     <div class="row" style="justify-content:space-between">
@@ -100,7 +97,7 @@
     </form>
     <div id="evinfo" style="margin-top:12px"></div>
     <div class="kpis" id="kpis"></div>
-    <details id="moreK"><summary data-en="More figures">更多數字</summary><div class="kpis" id="kpis2"></div></details>
+    <details id="moreK"><summary data-en="Image dates, official figures and more">影像日期、官方統計與更多數字</summary><div id="evmore"></div><div class="kpis" id="kpis2"></div></details>
   </div>
 
   <div class="tools">
@@ -136,6 +133,6 @@
 <script src="vendor/leaflet/leaflet.js?v=1.9.4"></script>
 <script src="nav.js?v=19"></script>
 <script src="edlib.js?v=6"></script>
-<script type="module" src="agri.js?v=12"></script>
+<script type="module" src="agri.js?v=13"></script>
 </body>
 </html>

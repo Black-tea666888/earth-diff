@@ -20,7 +20,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="alternate" type="application/atom+xml" title="Earth Diff：台灣地表變化" href="data/feed.xml">
 <link rel="icon" href="favicon.svg">
-<link rel="stylesheet" href="sub.css?v=5">
+<link rel="stylesheet" href="sub.css?v=6">
 <style>
   main { max-width: 1080px; }
   .split { display: grid; gap: 18px; }
@@ -32,7 +32,7 @@
   .picked .btn { padding: 8px 14px; font-size: 14px; white-space: nowrap; }
   @media (min-width: 900px) { .split { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: start; } .mapbox { position: sticky; top: 64px; --evm-h: calc(100vh - 190px); } }
   .ctl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
-  .ctl input { grid-column: 1 / -1; }
+  .ctl .seg { justify-self: end; width: 100%; } .ctl .seg button { flex: 1; }
   ol { list-style: none; padding: 0; margin: 0; }
   li.it { background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; margin-bottom: 8px; }
   li.it a { display: flex; align-items: center; gap: 12px; padding: 11px 14px; color: inherit; text-decoration: none; }
@@ -55,7 +55,7 @@
 <body>
 <main>
   <h1 data-en="Township land-change rankings">全台鄉鎮地表變化排行</h1>
-  <p class="sub" id="rankSub"><span id="yrs">2018 → 2025</span> 年，各鄉鎮市區依衛星偵測到的變化面積排名。點任一鄉鎮看完整報告。</p>
+  <p class="sub" id="rankSub"><span id="yrs">2018 → 2025</span></p>
   <div class="seg" id="view" role="group" aria-label="檢視" data-en-aria="View">
     <button aria-pressed="true" data-v="town" data-en="Townships">鄉鎮排行</button>
     <button aria-pressed="false" data-v="county" data-en="Counties">縣市總覽</button>
@@ -65,10 +65,10 @@
       <select id="metric" aria-label="變化項目" data-en-aria="Change type"></select>
       <select id="county" aria-label="縣市" data-en-aria="County"><option value="" data-en="All counties">全部縣市</option></select>
       <input id="q" placeholder="搜尋鄉鎮" autocomplete="off" aria-label="搜尋鄉鎮" data-en-placeholder="Search townships" data-en-aria="Search townships">
+      <div class="seg" id="order" role="group" aria-label="排序" data-en-aria="Order">
+      <button aria-pressed="true" data-o="desc" data-en="Most">最多</button>
+      <button aria-pressed="false" data-o="asc" data-en="Least">最少</button>
     </div>
-    <div class="seg" id="order" role="group" aria-label="排序" data-en-aria="Order" style="margin-bottom:12px">
-      <button aria-pressed="true" data-o="desc" data-en="Most first">由多到少</button>
-      <button aria-pressed="false" data-o="asc" data-en="Least first">由少到多</button>
     </div>
     <div class="split">
     <div class="mapbox"><div id="map"></div><div class="picked" id="picked" aria-live="polite"><span data-en="Tap a township on the map.">點地圖上的鄉鎮看數字。</span></div></div>
@@ -94,7 +94,6 @@
   const $ = (id) => document.getElementById(id);
   const { towns } = await load();
   $('yrs').textContent = `${ED.YA} → ${ED.YB}`;
-  if (EN) $('rankSub').textContent = `${ED.YA} → ${ED.YB}: every township ranked by the change satellites detected. Tap one for its full report.`;
   const p = new URLSearchParams(location.search);
   $('metric').innerHTML = METRICS.map((m) => `<option value="${m.id}">${m.zh}</option>`).join('');
   const counties = [...new Set(towns.map((x) => x.k))];

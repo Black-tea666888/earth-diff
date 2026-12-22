@@ -102,7 +102,7 @@ function drawLegend() {
 
 // ---------- summary, table ----------
 function info() {
-  if (!ev) { $('evinfo').innerHTML = ''; $('kpis').innerHTML = ''; $('kpis2').innerHTML = ''; return; }
+  if (!ev) { $('evinfo').innerHTML = ''; $('kpis').innerHTML = ''; $('kpis2').innerHTML = $('evmore').innerHTML = ''; return; }
   const name = EN ? ev.name_en || ev.name : ev.name;
   const dates = (k) => {
     const ds = ev.towns.flatMap((t) => t.boxes.filter((b) => b[k]).map((b) => b[k].date));
@@ -110,8 +110,8 @@ function info() {
     ds.sort();
     return ds[0] === ds[ds.length - 1] ? ds[0] : `${ds[0]} – ${ds[ds.length - 1]}`;
   };
-  $('evinfo').innerHTML = `<b style="font-size:17px">${esc(name)}</b>・${esc(ev.start)}${ev.end !== ev.start ? ' – ' + esc(ev.end) : ''}・${ev.towns.length} ${T('個鄉鎮', 'townships')}
-    <div class="note">${T('災前影像', 'Before')} ${esc(dates('pre'))}・${T('災後影像', 'After')} ${esc(dates('post'))}${ev.custom ? '・' + T('在瀏覽器計算', 'computed in this browser') : ''}</div>
+  $('evinfo').innerHTML = `<b style="font-size:17px">${esc(name)}</b>・${esc(ev.start)}${ev.end !== ev.start ? ' – ' + esc(ev.end) : ''}・${ev.towns.length} ${T('個鄉鎮', 'townships')}`;
+  $('evmore').innerHTML = `<div class="note">${T('災前影像', 'Before')} ${esc(dates('pre'))}・${T('災後影像', 'After')} ${esc(dates('post'))}${ev.custom ? '・' + T('在瀏覽器計算', 'computed in this browser') : ''}</div>
     ${ev.official ? `<div class="note" style="margin-top:6px">${T('官方統計對照：', 'Official figures: ')}${esc(EN ? ev.official_en : ev.official)} ${ev.source ? `<a href="${esc(ev.source)}" target="_blank" rel="noopener">${T('來源', 'Source')}</a>` : ''}</div>` : ''}`;
   const t = ev.totals;
   const tile = ([v, l]) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`;
