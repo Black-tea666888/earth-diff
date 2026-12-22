@@ -89,7 +89,7 @@
         <details style="margin-top:8px"><summary>${T('每個方格的影像日期與雲量', 'Scene date and cloud per box')}</summary><div class="wrap"><table><thead><tr><th>${T('鄉鎮・方格', 'Township, box')}</th><th>${T('災前', 'Before')}</th><th>${T('災後', 'After')}</th></tr></thead><tbody>${rows.join('')}</tbody></table></div></details></div>`;
     }
     box.innerHTML = html || `<p class="note">${T('尚無已分析事件。', 'No analysed events yet.')}</p>`;
-  } catch { box.innerHTML = `<p class="note">${T('尚無已分析事件。', 'No analysed events yet.')}</p>`; }
+  } catch { box.innerHTML = `<p class="note">${T('資料讀取失敗，請重新整理。', 'Could not load the data. Please refresh.')}</p>`; }
 })();
 </script>
 </body>

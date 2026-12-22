@@ -22,6 +22,7 @@ const outlines = L.layerGroup().addTo(map);
 let lite = null;
 const liteP = fetch('data/towns-lite.geojson').then((r) => r.json()).then((g) => (lite = new Map(g.features.map((f) => [f.properties.c, f.geometry]))));
 const townsP = fetch('data/towns-index.json').then((r) => r.json());
+liteP.catch(() => {}); townsP.catch(() => {}); // failures are reported where the data is used
 
 function imgUrl(t, k) {
   const m = imgs.get(t.c);
@@ -432,20 +433,22 @@ function totalsOf(list) {
 (async () => {
   try { const c = await (await fetch('data/agri-config.json')).json(); cfg = { ...cfg, ...c }; } catch { /* defaults */ }
   cfgCard(); drawLegend();
-  towns = await townsP;
+  try { towns = await townsP; } catch { towns = []; }
   const counties = [...new Set(towns.map((t) => t.k))];
   $('ccounty').innerHTML = counties.map((k) => `<option>${esc(k)}</option>`).join('');
-  $('ccounty').value = '嘉義縣'; fillTowns();
+  if (towns.length) { $('ccounty').value = '嘉義縣'; fillTowns(); }
   $('ccounty').addEventListener('change', fillTowns);
-  let idx = [];
-  try { idx = await (await fetch('data/agri/index.json')).json(); } catch { /* none yet */ }
-  $('evsel').innerHTML = idx.map((e) => `<option value="${esc(e.id)}">${esc(EN ? e.name_en || e.name : e.name)}（${esc(e.start.slice(0, 7))}）</option>`).join('') || `<option>${T('尚無已分析事件', 'No analysed events yet')}</option>`;
+  let idx = [], failed = false;
+  try { idx = await (await fetch('data/agri/index.json')).json(); } catch { failed = true; }
+  $('evsel').innerHTML = idx.map((e) => `<option value="${esc(e.id)}">${esc(EN ? e.name_en || e.name : e.name)}（${esc(e.start.slice(0, 7))}）</option>`).join('') || `<option>${failed ? T('讀取失敗', 'Could not load') : T('尚無已分析事件', 'No analysed events yet')}</option>`;
   const regionText = (r) => (r || []).map((x) => (EN && window.ED?.county ? window.ED.county(x) : x)).join(EN ? ', ' : '、');
   $('evtbl').innerHTML = idx.length ? `<thead><tr><th scope="col">${T('事件', 'Event')}</th><th scope="col">${T('期間', 'Dates')}</th><th scope="col" class="hm">${T('範圍', 'Area')}</th><th scope="col">${T('比去年新增', 'New vs last year')}</th><th scope="col" class="hm">${T('受損比例', 'Share damaged')}</th><th scope="col">${T('淹水農地', 'Flooded')}</th></tr></thead><tbody>${idx.map((e) => `<tr><td><a href="#${esc(e.id)}" data-ev="${esc(e.id)}">${esc(EN ? e.name_en || e.name : e.name)}</a></td><td>${esc(e.start)}</td><td class="hm" style="white-space:normal;text-align:left">${esc(regionText(e.region))}</td><td>${e.newPct == null ? '–' : fmt(e.newPct, 1) + '%'}</td><td class="hm">${e.damagedPct == null ? '–' : fmt(e.damagedPct, 1) + '%'}</td><td>${e.floodHa == null ? '–' : fmt(e.floodHa) + ' ' + T('公頃', 'ha')}</td></tr>`).join('')}</tbody>` : '';
   $('evtbl').addEventListener('click', (ev) => { const a = ev.target.closest('[data-ev]'); if (!a) return; ev.preventDefault(); $('evsel').value = a.dataset.ev; loadEvent(a.dataset.ev).then(() => window.scrollTo({ top: 0, behavior: 'smooth' })).catch(() => {}); });
-  $('evsel').addEventListener('change', () => loadEvent($('evsel').value).catch(() => {}));
+  const eventFailed = () => { $('evinfo').textContent = T('事件資料讀取失敗。檢查網路後重新整理。', 'Could not load the event. Check your connection and refresh.'); };
+  $('evsel').addEventListener('change', () => loadEvent($('evsel').value).catch(eventFailed));
   const [want, wantTown] = decodeURIComponent(location.hash.slice(1)).split('/');
   const first = idx.find((e) => e.id === want) || idx[0];
-  if (first) { $('evsel').value = first.id; await loadEvent(first.id).then(() => { if (wantTown && ev.towns.some((t) => t.c === +wantTown)) selectTown(+wantTown, true); }).catch(() => { $('evinfo').textContent = T('事件資料讀取失敗。', 'Could not load the event.'); }); }
+  if (first) { $('evsel').value = first.id; await loadEvent(first.id).then(() => { if (wantTown && ev.towns.some((t) => t.c === +wantTown)) selectTown(+wantTown, true); }).catch(eventFailed); }
+  else if (failed) eventFailed();
   else { $('evinfo').innerHTML = `<p class="note">${T('還沒有已分析的事件，可以先用「自訂事件」在瀏覽器裡跑。', 'No analysed events yet. Try "Run my own event" in your browser.')}</p>`; }
 })();

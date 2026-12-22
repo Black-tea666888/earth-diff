@@ -307,6 +307,7 @@ const REGIONS = {
     bounds: [[22.15, 113.8], [22.58, 114.45]], zh: '全香港', en: 'Hong Kong', allZh: '全香港（選地區）', allEn: 'All of Hong Kong',
     scopeZh: '全香港', scopeEn: 'All of Hong Kong', legendZh: '香港地區', legendEn: 'Hong Kong districts' },
 };
+let loadFailed = false; // the last region could not be loaded
 let REGION = null; // null until the visitor picks Taiwan or Hong Kong
 const RG = () => REGIONS[REGION] || REGIONS.tw;
 const cacheBase = () => RG().cache;
@@ -326,6 +327,7 @@ async function loadRegion(code) {
     }
     REGION_DATA[code] = { towns, stats };
   }
+  loadFailed = false;
   TOWNS = REGION_DATA[code].towns; TOWN_STATS = REGION_DATA[code].stats;
   [TOWN_A, TOWN_B] = TOWN_STATS._y || [2018, 2025];
 }
@@ -409,7 +411,7 @@ function fillRegion() {
   sel.add(new Option(t('香港', 'Hong Kong'), 'hk'));
   sel.value = keep;
   $('regionLegend').textContent = REGION ? t(RG().legendZh, RG().legendEn) : t('地區', 'Region');
-  if (!REGION) $('heroScope').textContent = t('先選台灣或香港', 'Choose Taiwan or Hong Kong first');
+  if (!REGION) $('heroScope').textContent = loadFailed ? t('資料讀取失敗。檢查網路後，再選一次地區。', 'Could not load the data. Check your connection, then pick the region again.') : t('先選台灣或香港', 'Choose Taiwan or Hong Kong first');
 }
 function fillCounties() {
   fillRegion();
@@ -2185,7 +2187,10 @@ function closeSplash(then, region = 'tw') {
   if (globe && !reducedMotion() && !sp.dataset.diving) {
     // Fly down to Taiwan first, then open the map.
     sp.dataset.diving = '1';
-    globe.dive(() => { delete sp.dataset.diving; const g = globe; globe = null; closeSplash(then); setTimeout(() => g.dispose(), 400); }, DIVE_TO[region]);
+    let landed = false;
+    const land = () => { if (landed) return; landed = true; delete sp.dataset.diving; const g = globe; globe = null; closeSplash(then); setTimeout(() => g?.dispose(), 400); };
+    globe.dive(land, DIVE_TO[region]);
+    setTimeout(land, 4000); // if the 3D view stops drawing (lost WebGL context), still open the map
     return;
   }
   try { sessionStorage.setItem('earth-diff-splash', '1'); } catch { /* ignore */ }
@@ -2278,7 +2283,12 @@ function mapBusy(on, label = '') {
 async function switchRegion(code) {
   if (!code || code === REGION) return;
   mapBusy(true, t('載入鄉鎮資料…', 'Loading townships…'));
-  try { await switchRegionInner(code); } finally { mapBusy(false); }
+  try { await switchRegionInner(code); } catch (e) {
+    // Let the visitor pick the region again instead of leaving the menus locked.
+    console.warn('region', e);
+    REGION = null; loadFailed = true; $('region').value = '';
+    renderHero();
+  } finally { mapBusy(false); }
 }
 async function switchRegionInner(code) {
   stopTour();

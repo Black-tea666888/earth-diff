@@ -219,7 +219,8 @@
   drawWatch();
 
   const p = new URLSearchParams(location.search);
-  if (p.get('lat') && p.get('lon')) showNear(+p.get('lat'), +p.get('lon'), p.get('name') || '');
+  const lat = parseFloat(p.get('lat')), lon = parseFloat(p.get('lon'));
+  if (lat > 20 && lat < 27 && lon > 117 && lon < 123) showNear(lat, lon, p.get('name') || ''); // ignore broken links
 })().catch((e) => { console.error(e); document.getElementById('nearOut').innerHTML = `<p class="note">${T('資料讀取失敗，請重新整理。', 'Could not load the data. Please refresh.')}</p>`; });
 </script>
 </body>
