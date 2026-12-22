@@ -4,6 +4,7 @@
 // PAIR_DAYS of the same calendar date, and only matched scenes go into the two composites.
 import * as core from './core.js';
 
+const isLandsat = (it) => /landsat/i.test(it.collection || '');
 const DAY = 864e5, YEAR = 365.25 * DAY;
 export const PAIR_DAYS = 16, PAIRS = 5;
 
@@ -39,12 +40,17 @@ export async function pairedComposites(grid, A, B, { signal, onStage } = {}) {
   if (!years) return null;
   onStage?.('search');
   const clear = async ([start, end]) => {
-    const list = (await core.searchScenes(grid, start, end, { signal })).slice(0, 30);
+    const found = await core.searchScenes(grid, start, end, { signal });
+    const list = [...found.filter((it) => !isLandsat(it)).slice(0, 30), ...found.filter(isLandsat).slice(0, 10)];
     const bad = await Promise.all(list.map((it) => core.localCloud(it, grid, signal).catch((e) => { if (signal?.aborted) throw e; return 1; })));
     return list.map((it, i) => ({ it, bad: bad[i], t: Date.parse(it.properties.datetime) })).filter((x) => x.bad < 0.4);
   };
   const [a, b] = await Promise.all([clear(A), clear(B)]);
-  const pairs = choosePairs(a, b, years);
+  // Mixing 30 m Landsat with 10 m Sentinel-2 reads as change along every field and roof edge,
+  // so Landsat only fills in when Sentinel-2 alone cannot give three pairs.
+  const s2 = (l) => l.filter((x) => !isLandsat(x.it));
+  let pairs = choosePairs(s2(a), s2(b), years);
+  if (pairs.length < 3) { const mixed = choosePairs(a, b, years); if (mixed.length > pairs.length) pairs = mixed; }
   if (!pairs.length) return null;
   onStage?.('load', pairs.length);
   const got = (await Promise.all(pairs.map((p) => Promise.all([core.loadScene(p.x.it, grid, signal), core.loadScene(p.y.it, grid, signal)])
