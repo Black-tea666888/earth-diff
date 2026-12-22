@@ -22,6 +22,7 @@
 <link rel="icon" href="favicon.svg">
 <link rel="stylesheet" href="sub.css?v=5">
 <style>
+  #loc { --evm-h: 380px; max-width: 420px; margin: 0 auto; }
   .green { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; margin-top: 12px; font-size: 14px; }
   .green .bar { height: 10px; position: relative; }
   .green .bar i { background: #16a34a; }
@@ -72,6 +73,7 @@
 <div class="toast" id="toast" role="status"></div>
 <script src="nav.js?v=19"></script>
 <script src="edlib.js?v=6"></script>
+<script src="edview.js?v=1"></script>
 <script src="events.js?v=3"></script>
 <script>
 (async () => {
@@ -196,8 +198,24 @@
     <form class="cmp" id="cmpForm"><input id="cmpIn" placeholder="${T('輸入另一個鄉鎮', 'Type another township')}" value="${vs ? esc(label(vs)) : ''}"><button class="btn">${T('比較', 'Compare')}</button></form>
     <div class="card" id="cmpOut" ${vs ? '' : 'hidden'}>${vs ? cmpTable(tw, vs) : ''}</div>
     <h2 id="sec-near">${T('附近鄉鎮', 'Nearby townships')}</h2>
+    <div class="card" id="locBox" hidden><div id="loc"></div><p class="note" style="margin:8px 0 0">${T('顏色是新開發面積，粗框是這裡。點其他鄉鎮看它的報告。', 'Colour shows new development; the bold outline is this township. Tap another one for its report.')}</p></div>
     <div class="card"><ul class="near">${near.map(({ x, d }) => `<li><a href="${townLink(x)}">${esc(label(x))}</a><span>${fmt(value(x, built), built)} ${T('新開發', 'new dev.')} <span class="d">・${d.toFixed(0)} ${T('公里', 'km')}</span> <a href="${townLink(tw, x)}">${T('比較', 'Compare')}</a></span></li>`).join('')}</ul></div>
     <p class="note" style="margin-top:20px">${T('數字來自 Sentinel-2 影像的自動分類，是初步估計，不是官方統計。排名 1 代表該項變化面積最大。', 'Figures come from automatic classification of Sentinel-2 imagery: estimates, not official statistics. Rank 1 means the largest area of that change.')}</p>`;
+
+  // Where this township sits in its county (drawn when the section comes near the screen).
+  const locIO = new IntersectionObserver((es) => {
+    if (!es.some((e) => e.isIntersecting)) return;
+    locIO.disconnect();
+    fetch('data/shapes-tw.json').then((r) => r.json()).then((shapes) => {
+      if (!shapes.shapes[tw.c]) return; // Kinmen and Matsu are not on this map
+      $('locBox').hidden = false;
+      const byCode = new Map(towns.map((x) => [String(x.c), x]));
+      const mp = EDView.map($('loc'), { shapes, name: (c) => (byCode.has(c) ? label(byCode.get(c)) : ''), onPick: (c) => { if (c !== String(tw.c)) location.href = `town.html?c=${c}`; }, aria: T(`${tw.k}地圖`, `Map of ${cty(tw.k)}`) });
+      mp.paint({ value: (c) => (byCode.has(c) ? value(byCode.get(c), METRICS[0]) : null), fmt: (v) => fmt(v, METRICS[0]), color: METRICS[0].color, only: (c) => byCode.get(c)?.k === tw.k });
+      mp.focus(county.map((x) => x.c)); mp.select(String(tw.c));
+    }).catch(() => {});
+  }, { rootMargin: '600px' });
+  locIO.observe($('sec-near'));
 
   // Before/after slider and the change overlay from the precomputed classes (grey value / 40 = class; class k is metric i = k-1).
   const ba = $('ba');
