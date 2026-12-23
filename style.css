@@ -1196,3 +1196,6 @@ html, body { overflow-x: hidden; overflow-x: clip; max-width: 100%; }
   .csel-list button { min-height: 44px; }
   .leaflet-control-attribution:not(.open) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 46vw; }
 }
+
+/* Opened results start below the sticky tabs, not under them. */
+#result { scroll-margin-top: 62px; }

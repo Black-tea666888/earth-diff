@@ -235,6 +235,14 @@
     location.reload();
   }; });
 
+  // Tapping the tab of the page you are on goes back to its top instead of reloading it (which would drop an open result).
+  document.querySelector('.ed-tabs')?.addEventListener('click', (e) => {
+    const a = e.target.closest('a[aria-current="page"]');
+    if (!a || e.metaKey || e.ctrlKey || new URL(a.href).pathname.replace(/index\.html$/, '') !== location.pathname.replace(/index\.html$/, '')) return;
+    e.preventDefault();
+    scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  });
+
   // Before/after pictures: drag from anywhere on the picture. The range input stays for the keyboard and screen readers;
   // on its own it only moves on iPhone when the finger starts exactly on its hidden thumb.
   const slide = (box, e) => {

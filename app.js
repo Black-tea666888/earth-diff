@@ -182,12 +182,12 @@ function renderPresets() {
   PRESETS.forEach((p, i) => {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'preset'; b.setAttribute('aria-pressed', 'false');
-    b.addEventListener('click', () => applyPreset(i, true));
+    b.addEventListener('click', () => { markOpened(); applyPreset(i, true); });
     wrap.append(b);
     // Every place is also a dot on the map, except far islands that would float at the edge of the overview.
     if (p.lat < 21.8 || p.lon < 118) { markers.push(null); return; }
     const m = L.circleMarker([p.lat, p.lon], { radius: 6, color: cssVar('--map-dot-line'), weight: 2, fillColor: cssVar('--map-dot'), fillOpacity: 0.95, className: 'preset-dot' })
-      .on('click', (e) => { L.DomEvent.stopPropagation(e); applyPreset(i, true, !TOUCH); })
+      .on('click', (e) => { L.DomEvent.stopPropagation(e); markOpened(); applyPreset(i, true, !TOUCH); })
       .addTo(map);
     markers.push(m);
   });
@@ -499,7 +499,7 @@ function renderIslands() {
     sel.value = '';
     if (!isl) return;
     stopTour();
-    if (isl.preset) { const i = PRESETS.findIndex((p) => p.id === isl.preset); if (i >= 0) applyPreset(i, true); return; }
+    if (isl.preset) { const i = PRESETS.findIndex((p) => p.id === isl.preset); if (i >= 0) { markOpened(); applyPreset(i, true); } return; }
     if (isl.town) { const tw = TOWNS.find((x) => x.n === isl.town); if (tw) openTown(tw, true); return; }
     $('county').value = isl.county; $('town').value = ''; fillTowns(); renderArea(); restyle(); unhoverTown();
     const bb = L.latLngBounds(isl.b);
@@ -732,7 +732,25 @@ function scanBox() {
   map.getContainer().append(el);
   setTimeout(() => el.remove(), 1500);
 }
+// Opening a place adds one step to the browser history, so the phone's Back button returns to the overview instead of leaving the site.
+// Places opened by a link from another page do not: there, Back should go back to that page.
+function markOpened() {
+  if (!history.state?.opened) history.pushState({ opened: true }, '', location.href);
+}
+window.addEventListener('popstate', (e) => {
+  if (e.state?.opened || !$('splash').hidden || !REGION) return;
+  state.ctrl?.abort(); lapse.ctrl?.abort(); stopLapse(); stopTour(); hidePeek();
+  setJob(null);
+  state.last = null; $('result').hidden = true; $('lapse').hidden = true;
+  clearOverlay(); clearTownLine(); clearPreset();
+  $('town').value = ''; $('county').value = '';
+  fillTowns(); renderArea(); restyle(); showPane('explore'); updateMosaic();
+  const b = regionBounds();
+  reducedMotion() ? map.fitBounds(b, fitPad()) : map.flyToBounds(b, { ...fitPad(), duration: 0.9 });
+});
+
 function openTown(tw, fromUser = false, { fly = true } = {}) {
+  if (fromUser) markOpened();
   if (!fromUser) hidePeek();
   state.lat = tw.lat; state.lon = tw.lon; state.place = townName(tw);
   clearPreset(); setSize(TOWN_SIZE); setMode('year');
@@ -1264,7 +1282,7 @@ function status(msg, err = false, redo = null) {
   for (const id of ['status', 'formStatus']) { $(id).textContent = msg; $(id).classList.toggle('err', err); }
 }
 
-$('form').addEventListener('submit', (e) => { e.preventDefault(); start(); });
+$('form').addEventListener('submit', (e) => { e.preventDefault(); markOpened(); start(); });
 $('stop').addEventListener('click', () => state.ctrl?.abort());
 
 // Recently computed comparisons are kept on this device, so opening a place again does not download everything twice.
@@ -1494,8 +1512,9 @@ function render() {
   repaintChange();
   $('labA').textContent = `${t('之前', 'Before')} ${P.labA}`;
   $('labB').textContent = `${t('之後', 'After')} ${P.labB}`;
-  $('rTitle').textContent = t(`${state.size} × ${state.size} 公里，${P.labA} 對比 ${P.labB}`,
-    `${state.size} × ${state.size} km, ${P.labA} vs ${P.labB}`);
+  // Which place, then what was compared.
+  const where = state.last.town ? townName(state.last.town) : state.last.cache ? state.place : jobPlace();
+  $('rTitle').textContent = t(`${where}，${P.labA} 對比 ${P.labB}`, `${where}, ${P.labA} vs ${P.labB}`);
 
   // Change breakdown: one stacked bar of how the changed area splits, then a tile per kind of change.
   const ul = $('legend');
@@ -1726,7 +1745,7 @@ $('swipe').addEventListener('input', (e) => setSwipe(+e.target.value));
 function writeHash(P) {
   const parts = [state.lat.toFixed(4), state.lon.toFixed(4), state.size, state.mode];
   if (state.mode === 'year') parts.push($('yA').value, $('yB').value); else parts.push(...P.A, ...P.B);
-  history.replaceState(null, '', `#${parts.join(',')}`);
+  history.replaceState(history.state, '', `#${parts.join(',')}`);
 }
 function readHash() {
   const p = location.hash.slice(1).split(',');
@@ -2096,7 +2115,7 @@ function route() {
   return false;
 }
 function openEntry(e) {
-  history.replaceState(null, '', `#${e.hash}`);
+  history.replaceState(history.state, '', `#${e.hash}`);
   state.place = e.title;
   $('acct').close();
   route();
@@ -2336,7 +2355,12 @@ function closeSplash(then, region = 'tw', dive = true) {
     const mapEl = $('map'); mapEl.classList.add('map-enter'); setTimeout(() => mapEl.classList.remove('map-enter'), 700);
     // The map was hidden while the intro was open, so its first fit was made at the wrong size.
     if (!location.hash && !state.last && !then) map.fitBounds(regionBounds(), fitPad());
-    then?.();
+    if (then) then();
+    else if (!REGION) {
+      let before = null; // closed without choosing: go back to the region used last time, if any
+      try { before = localStorage.getItem('earth-diff-region'); } catch { /* storage blocked */ }
+      if (REGIONS[before]) switchRegion(before);
+    }
   }, reducedMotion() ? 0 : 300);
 }
 {
@@ -2430,9 +2454,10 @@ async function switchRegion(code) {
 async function switchRegionInner(code) {
   stopTour(); setJob(null);
   REGION = code;
+  try { localStorage.setItem('earth-diff-region', code); } catch { /* storage blocked */ }
   // The user's choice wins over a result loaded from a shared link in another region.
   if (state.last) { state.last = null; $('result').hidden = true; clearOverlay(); clearTownLine(); }
-  if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+  if (location.hash) history.replaceState(history.state, '', location.pathname + location.search);
   await loadRegion(code);
   clearGate();
   syncPresets();
@@ -2450,8 +2475,11 @@ $('region').addEventListener('change', (e) => switchRegion(e.target.value));
 townsReady.then(() => {
   if (REGION) initChoro(); else drawGate();
   if (!route()) {
-    // Open on both regions; the visitor picks one before the menus unlock.
+    // First visit: open on both regions; the visitor picks one before the menus unlock. After that, reopen the last one.
     map.fitBounds(regionBounds(), fitPad());
+    let before = null;
+    try { before = localStorage.getItem('earth-diff-region'); } catch { /* storage blocked */ }
+    if (REGIONS[before] && $('splash').hidden) switchRegion(before);
     const mouse = matchMedia('(hover: hover)').matches;
     const hint = () => (mouse
       ? t(`地圖上每個鄉鎮市區依 ${TOWN_A} → ${TOWN_B} 的變化上色。滑鼠移到地圖上看數據，點一下看衛星影像；也可以從右邊選縣市。`,
