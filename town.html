@@ -20,7 +20,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="alternate" type="application/atom+xml" title="Earth Diff：台灣地表變化" href="data/feed.xml">
 <link rel="icon" href="favicon.svg">
-<link rel="stylesheet" href="sub.css?v=11">
+<link rel="stylesheet" href="sub.css?v=12">
 <style>
   #loc { --evm-h: 380px; max-width: 420px; margin: 0 auto; }
   .green { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; margin-top: 12px; font-size: 14px; }
@@ -99,14 +99,14 @@
     ED.combo($('pickIn'), towns, (t) => { location.href = townLink(t); });
     $('app').removeAttribute('aria-busy');
     $('pick').onsubmit = (e) => { e.preventDefault(); const t = findByLabel($('pickIn').value.trim()); if (t) location.href = townLink(t); else toast(T('找不到這個鄉鎮', 'No matching township')); };
-    const chip = (x, extra = '') => `<a class="chip" href="${townLink(x)}"><img src="cache/towns/${x.c}/thumb.jpg" alt="" loading="lazy" width="40" height="40"><span>${esc(label(x))}${extra}</span></a>`;
+    const chip = (x, extra = '', at = '') => `<a class="chip" href="${townLink(x)}${at}"><img src="cache/towns/${x.c}/thumb.jpg" alt="" loading="lazy" width="40" height="40"><span>${esc(label(x))}${extra}</span></a>`;
     const mine = ED.watched().map((w) => byCode(w.c)).filter(Boolean);
     const wk = await fetch('data/weekly.json', { cache: 'no-cache' }).then((r) => r.json()).catch(() => null);
     const hot = wk && wk.all ? wk.all.slice().sort((a, b) => EDEvents.size(b) - EDEvents.size(a)).slice(0, 6).map((a) => byCode(a.c)).filter(Boolean) : [];
     const counties = [...new Set(towns.map((x) => x.k))];
     $('app').insertAdjacentHTML('beforeend', `
       ${mine.length ? `<h2>${T('我的地點', 'My places')}</h2><div class="chips">${mine.map((x) => chip(x)).join('')}</div>` : ''}
-      ${hot.length ? `<h2>${T('本週變化最大', 'Most change this week')}</h2><div class="chips">${hot.map((x) => chip(x)).join('')}</div>` : ''}
+      ${hot.length ? `<h2>${T('本週變化最大', 'Most change this week')}</h2><div class="chips">${hot.map((x) => chip(x, '', '#week')).join('')}</div>` : ''}
       <h2>${T('依縣市找', 'Browse by county')}</h2>
       <div class="row"><select id="kSel" aria-label="${T('縣市', 'County')}">${counties.map((k) => `<option value="${esc(k)}">${esc(cty(k))}</option>`).join('')}</select><select id="tSel" aria-label="${T('鄉鎮', 'Township')}"></select><a class="btn" id="tGo" href="#">${T('看報告', 'Open report')}</a></div>
       <p style="margin-top:18px"><button class="btn ghost" id="rnd">${T('隨機看一個鄉鎮', 'Show me a random township')}</button></p>`);
@@ -177,7 +177,7 @@
       <button class="btn ghost" id="clsBtn" aria-pressed="false">${T('標出變化', 'Show changes')}</button>
       <span class="note" id="clsHint">${T('左右拖曳比較', 'Drag to compare')}</span>
     </div>
-    <details class="info"><summary>${T('影像日期與用法', 'Image dates and tips')}</summary><p class="note" id="baDates"></p><p class="note">${T('「標出變化」會顯示衛星判斷出的變化位置；點下面任一張變化卡片，只顯示那一種。', '“Show changes” colours where the satellite saw change; tap a card below to show only that kind.')}</p></details>
+    <details class="info"><summary>${T('影像日期與用法', 'Image dates and tips')}</summary><p class="note" id="baDates"></p>${wk && wk.img && weekly.windowA ? `<p class="note">${T(`「一年前 → 現在」：${weekly.windowA.start} 到 ${weekly.windowA.end}，對比 ${weekly.windowB.start} 到 ${weekly.windowB.end}，取相同季節的影像。`, `“A year ago → now”: ${weekly.windowA.start} to ${weekly.windowA.end}, against ${weekly.windowB.start} to ${weekly.windowB.end}, using images from the same season.`)}</p>` : ''}<p class="note">${T('「標出變化」會顯示衛星判斷出的變化位置；點下面任一張變化卡片，只顯示那一種。', '“Show changes” colours where the satellite saw change; tap a card below to show only that kind.')}</p></details>
     <div class="status">
       ${flag ? `<span class="tag hot">${T(`最近一次災害初篩：有標示（新裸露地 ${flag.haBare} 公頃）`, `Latest hazard screening: flagged (${flag.haBare} ha new bare ground)`)}</span>` : alerts ? `<span class="tag ok">${T('最近一次災害初篩：沒有標示', 'Latest hazard screening: not flagged')}</span>` : ''}
       ${wkRank ? `<span class="tag">${T(`本週變化榜第 ${wkRank} 名`, `#${wkRank} this week`)}</span>` : ''}
@@ -256,7 +256,7 @@
   });
   const setWeek = async (on) => {
     if (!spot || on === week) return;
-    week = on;
+    week = on; ba.classList.toggle('week', on);
     $('vYear').setAttribute('aria-pressed', String(!on)); $('vWeek').setAttribute('aria-pressed', String(on));
     const src = on ? [spot.a, spot.b] : [`cache/towns/${tw.c}/a.jpg`, `cache/towns/${tw.c}/b.jpg`], labs = on ? [T('一年前', 'A year ago'), T('現在', 'Now')] : [ED.YA, ED.YB];
     ba.classList.remove('show-cls'); $('clsBtn').hidden = on && !spot.m;

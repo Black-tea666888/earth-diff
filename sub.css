@@ -63,6 +63,7 @@ input, select { font: inherit; padding: 10px 12px; border: 1px solid var(--rule)
 .ba .after { clip-path: inset(0 0 0 var(--x, 50%)); }
 .ba .cls { opacity: 0; transition: opacity .25s; mix-blend-mode: normal; }
 .ba.show-cls .cls { opacity: .9; }
+.ba.week.show-cls .cls { opacity: .62; } /* large areas: keep the picture visible underneath */
 .ba .handle { position: absolute; top: 0; bottom: 0; left: var(--x, 50%); width: 2px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.3); transform: translateX(-1px); }
 .ba .handle::after { content: "⟷"; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 34px; height: 34px; border-radius: 50%; background: #fff; color: #13262f; display: grid; place-items: center; font-size: 16px; box-shadow: 0 2px 8px rgba(0,0,0,.35); }
 .ba .lab { position: absolute; top: 10px; padding: 3px 10px; border-radius: 999px; background: rgba(12, 25, 35, .75); color: #fff; font-size: 13px; font-weight: 600; }
