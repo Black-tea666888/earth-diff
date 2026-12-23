@@ -152,7 +152,7 @@
     if (location.hash === '#tour') { history.replaceState(null, '', location.pathname + location.search); (EN ? ED.load() : Promise.resolve()).then(() => setTimeout(() => $('tour').click())); }
     EDEvents.load().then((ev) => { events = ev; draw(); });
     fetch('data/weekly-history/index.json', { cache: 'no-cache' }).then((r) => r.json()).then((idx) => {
-      const day = j.generated && j.generated.slice(0, 10), older = idx.filter((x) => x < day);
+      const day = j.generated && j.generated.slice(0, 10), older = idx.filter((x) => (Date.parse(day) - Date.parse(x)) / 864e5 >= 5); // an extra run a day earlier is not "last week"
       if (!older.length) return;
       return fetch(`data/weekly-history/${older[older.length - 1]}.json`).then((r) => r.json()).then((w) => { if (w.method !== j.method) return; prev = new Map(w.rows.map((x) => [String(x[0]), x])); draw(); });
     }).catch(() => {});
