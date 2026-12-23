@@ -47,12 +47,12 @@
     <select id="k" aria-label="縣市" data-en-aria="County"><option value="" data-en="All counties">全部縣市</option></select>
   </div>
   <label class="check"><input type="checkbox" id="noFarm"><span data-en="Hide places that are mostly farmland">隱藏多在農地的鄉鎮</span></label>
-  <button class="btn more" id="tour" hidden></button>
+  <button class="btn more" id="tour" style="visibility:hidden">&nbsp;</button>
   <ol id="list" class="rows"><li class="skel" style="height:56px;margin-bottom:9px;list-style:none"></li><li class="skel" style="height:56px;margin-bottom:9px;list-style:none"></li><li class="skel" style="height:56px;margin-bottom:9px;list-style:none"></li><li class="skel" style="height:56px;margin-bottom:9px;list-style:none"></li><li class="skel" style="height:56px;margin-bottom:9px;list-style:none"></li></ol>
   <button class="btn ghost more" id="more" hidden data-en="Show more">顯示更多</button>
 </main>
 <script src="vendor/leaflet/leaflet.js?v=1.9.4"></script>
-<script src="events.js?v=10"></script>
+<script src="events.js?v=11"></script>
 <script src="edlib.js?v=6"></script>
 <script>
 (() => {
@@ -105,7 +105,7 @@
   $('tour').onclick = () => EDEvents.openSpots(spots());
   function draw() {
     const l = list(), n = spots().length;
-    $('tour').hidden = n < 2;
+    $('tour').hidden = n < 2; $('tour').style.visibility = ''; // its place was kept while loading, so the list does not jump
     $('tour').textContent = T(`逐一看 ${n} 處前後變化`, `See ${n} places before and after`);
     drawMap(l);
     const top = Math.max(1, ...l.map(score));
@@ -145,7 +145,7 @@
     $('k').innerHTML += [...new Set(rows.map((r) => r.k))].map((k) => `<option value="${esc(k)}">${esc(ED.county(k))}</option>`).join('');
     if (EN) ED.load().then(({ towns }) => { enName = new Map(towns.map((t) => [String(t.c), ED.label(t)])); draw(); });
     $('meta').textContent = j.generated
-      ? T(`近 120 天和一年前比，${j.generated.slice(0, 10)} 更新`, `Last 120 days vs a year earlier, updated ${j.generated.slice(0, 10)}`)
+      ? T(`近 120 天和一年前比，${j.generated.slice(0, 10)} 更新`, `Last 120 days vs a year ago, updated ${j.generated.slice(0, 10)}`)
       : T('第一次更新尚未完成，請稍後再來。', 'The first update has not finished yet. Please come back later.');
     draw();
     // #tour (linked from the home page) opens the pictures straight away.

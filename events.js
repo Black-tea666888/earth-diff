@@ -39,8 +39,8 @@
     const v = String(stamp || '').slice(0, 10), src = (k) => `cache/spots/${dir}/${a.c}-${k}.jpg?v=${v}`;
     seen.set(`${dir}-${a.c}`, entry(a, dir, stamp));
     const before = EN ? 'A year earlier' : '一年前', now = EN ? 'Now' : '現在';
-    return `<button type="button" class="pics" data-spot="${dir}-${a.c}" aria-label="${EN ? 'Enlarge and compare the most-changed spot' : '放大比對變化最集中處'}">${[['a', before], ['b', now]].map(([k, l]) =>
-      `<span class="pic"><img src="${src(k)}" width="420" height="420" loading="lazy" alt="${l}"><span class="cap">${l}</span></span>`).join('')}</button>`;
+    return `<button type="button" class="pics" data-spot="${dir}-${a.c}" aria-label="${before} ${now}${EN ? ': enlarge and compare the most-changed spot' : '：放大比對變化最集中處'}">${[['a', before], ['b', now]].map(([k, l]) =>
+      `<span class="pic"><img src="${src(k)}" width="420" height="420" loading="lazy" alt=""><span class="cap">${l}</span></span>`).join(' ')}</button>`;
   };
   // Full-size viewer: drag to compare one spot, step through the rest with the buttons.
   let dlg = null, set = [], at = 0, turn = 0;
