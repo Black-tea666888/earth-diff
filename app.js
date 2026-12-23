@@ -22,6 +22,8 @@ const map = L.map('map', { zoomControl: false, attributionControl: true, doubleC
 // Phones: one finger scrolls the page; two fingers move and zoom the map (Leaflet's two-finger touch zoom).
 if (TOUCH) map.dragging.disable();
 map.attributionControl.setPrefix('<a href="https://leafletjs.com/">Leaflet</a>');
+// On phones the credits take one line so they do not cover the map; a tap shows them all (they are also in the footer).
+map.attributionControl.getContainer().addEventListener('click', (e) => { if (!e.target.closest('a')) e.currentTarget.classList.toggle('open'); });
 // Required notices for the satellite-derived layers, shown with the map.
 map.attributionControl.addAttribution(`Contains modified Copernicus Sentinel data 2017–${new Date().getFullYear()}, Landsat: USGS`);
 L.control.zoom({ position: 'topright' }).addTo(map); // keeps the bottom edge free for the time-machine bar
@@ -255,6 +257,7 @@ function loadRgba(url, grid) {
 }
 
 async function showCached(i) {
+  setJob(null);
   const p = PRESETS[i], base = `cache/${p.id}/`;
   state.ctrl?.abort();
   lapse.ctrl?.abort(); stopLapse(); $('lapse').hidden = true;
@@ -343,11 +346,13 @@ const counties = () => [...new Set(TOWNS.map((x) => x.k))];
 
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+let job = null; // the comparison shown under the map (setJob)
+
 // ---------- panel tabs: explore / this place / compare anywhere ----------
 function showPane(id) {
   document.querySelectorAll('.ptabs [role=tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.pane === id)));
   document.querySelectorAll('.pane').forEach((p) => { p.hidden = p.dataset.pane !== id; });
-  $('paneEmpty').hidden = !!state.last;
+  $('paneEmpty').hidden = !!state.last || !!job;
   moveTabInk();
 }
 // A bar under the tabs that slides to the chosen one.
@@ -514,7 +519,7 @@ $('town').addEventListener('change', () => {
   const tw = townByCode($('town').value);
   if (tw) openTown(tw, true);
 });
-$('metric').addEventListener('change', () => { stopTour(); heroShown = 0; renderArea(); restyle(); });
+$('metric').addEventListener('change', () => { stopTour(); setJob(null); heroShown = 0; renderArea(); restyle(); });
 
 // Summary of Taiwan or one county, plus its townships ranked by the chosen metric.
 // Numbers in a card roll up from zero when they first appear or change.
@@ -697,6 +702,7 @@ async function initChoro() {
       },
     }).addTo(map);
     renderLegend();
+    if (job) { $('job').replaceChildren(); drawJob(); } // the place name comes from this layer
   } catch (e) { console.warn('township map', e); }
 }
 
@@ -749,6 +755,7 @@ function openTown(tw, fromUser = false, { fly = true } = {}) {
 }
 
 async function showTown(tw) {
+  setJob(null);
   const base = `${cacheBase()}/${tw.c}/`;
   state.ctrl?.abort();
   lapse.ctrl?.abort(); stopLapse(); $('lapse').hidden = true;
@@ -848,7 +855,10 @@ function updateMosaic() {
   const view = map.getBounds().pad(0.25);
   const cur = state.last?.town?.c; // the open result already draws its own layer
   const mid = map.getCenter();
-  const want = off ? [] : TOWNS.filter((tw) => tw.c !== cur && TOWN_STATS[tw.c] && view.intersects(gridBounds(townGridOf(tw))))
+  // A comparison of other dates must not have these multi-year colours showing through its box.
+  const own = job ? core.makeGrid(state.lat, state.lon, state.size) : state.last && !state.last.town ? state.last.grid : null;
+  const box = own && gridBounds(own);
+  const want = off ? [] : TOWNS.filter((tw) => tw.c !== cur && TOWN_STATS[tw.c] && !(box && box.intersects(gridBounds(townGridOf(tw)))) && view.intersects(gridBounds(townGridOf(tw))))
     .sort((a, b) => mid.distanceTo([a.lat, a.lon]) - mid.distanceTo([b.lat, b.lon])).slice(0, 40); // nearest first
   const keep = new Set(want.map((tw) => tw.c));
   for (const [c, layers] of mosaic.shown) {
@@ -1061,6 +1071,7 @@ function tourList() {
   return TOWNS.filter((tw) => reliable(tw) && (!k || tw.k === k)).sort((a, b) => value(b, m) - value(a, m)).slice(0, +$('tourCount').value);
 }
 function startTour() {
+  setJob(null);
   tour.list = tourList();
   if (!tour.list.length) return;
   tour.on = true; tour.paused = false; tour.i = 0; tour.dwell = +$('tourDwell').value;
@@ -1256,7 +1267,92 @@ function status(msg, err = false, redo = null) {
 $('form').addEventListener('submit', (e) => { e.preventDefault(); start(); });
 $('stop').addEventListener('click', () => state.ctrl?.abort());
 
-async function start() {
+// Recently computed comparisons are kept on this device, so opening a place again does not download everything twice.
+// Pressing "Run comparison" always computes afresh.
+const KEEP = 12, RESULT_VERSION = 1; // raise the version when the detection rules in core.js or pairs.js change
+const resultKey = (P) => [RESULT_VERSION, state.lat.toFixed(4), state.lon.toFixed(4), state.size, ...P.A, ...P.B].join(',');
+const results = {
+  store(mode) {
+    this.db ??= new Promise((ok, fail) => {
+      const r = indexedDB.open('earth-diff', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('results', { keyPath: 'key' }).createIndex('at', 'at');
+      r.onsuccess = () => ok(r.result); r.onerror = () => fail(r.error);
+    });
+    return this.db.then((db) => db.transaction('results', mode).objectStore('results'));
+  },
+  ask: (r) => new Promise((ok, fail) => { r.onsuccess = () => ok(r.result); r.onerror = () => fail(r.error); }),
+  async get(key) {
+    try {
+      const x = await this.ask((await this.store('readonly')).get(key));
+      // A period that had only just ended may have gained images since: use it for 3 days.
+      const settled = x && x.at - Date.parse(x.last.P.B[1]) > 30 * 864e5;
+      return x && (settled || Date.now() - x.at < 3 * 864e5) ? x : null;
+    } catch { return null; } // private browsing or storage blocked: just compute
+  },
+  async put(key, last, weak) {
+    try {
+      await this.ask((await this.store('readwrite')).put({ key, at: Date.now(), last, weak }));
+      const s = await this.store('readwrite'), old = await this.ask(s.index('at').getAllKeys());
+      old.slice(0, Math.max(0, old.length - KEEP)).forEach((k) => s.delete(k));
+    } catch { /* full or blocked: nothing is lost but speed */ }
+  },
+};
+
+// The block under the map shows how a comparison is going, then what it found, instead of the island-wide figure.
+function setJob(next) {
+  const was = job?.state;
+  job = next && { ...(next.fresh ? {} : job), ...next };
+  $('hero').classList.toggle('has-job', !!job);
+  $('job').hidden = !job;
+  if (job) drawJob();
+  if (was !== job?.state) updateMosaic();
+}
+function jobPlace() {
+  const tw = TOWNS.length ? townAt(L.latLng(state.lat, state.lon)) : null;
+  return tw ? townName(tw) : state.place || `${state.lat.toFixed(3)}°N, ${state.lon.toFixed(3)}°E`;
+}
+function drawJob() {
+  const el = $('job'), P = job.P;
+  const head = `<p class="hero-scope">${esc(jobPlace())}${t('，', ', ')}${esc(P.labA)} → ${esc(P.labB)}</p>`;
+  const btn = (id, label, ghost) => `<button type="button" class="hero-btn${ghost ? ' ghost' : ''}" data-job="${id}">${label}</button>`;
+  if (job.state === 'run') {
+    // Only the bar and the words change while it runs, so the button never moves under a finger.
+    if (!el.querySelector('.job-bar')) {
+      el.innerHTML = `${head}<p class="job-say"></p><div class="job-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="${t('比對進度', 'Progress')}"><i></i></div><div class="hero-actions">${btn('stop', t('停止', 'Stop'), true)}</div>`;
+    }
+    el.querySelector('.job-say').textContent = job.say;
+    el.querySelector('.job-bar').setAttribute('aria-valuenow', Math.round(job.pct));
+    el.querySelector('.job-bar i').style.width = `${job.pct}%`;
+    return;
+  }
+  if (job.state === 'done') {
+    const area = state.last?.change.areaHa || [], k = [1, 2, 3, 4, 5].reduce((m, i) => ((area[i] || 0) > (area[m] || 0) ? i : m), 1), v = area[k] || 0;
+    const m = METRICS.find((x) => x.i === k - 1);
+    el.innerHTML = `${head}<p class="hero-fig"><span class="hero-num" style="color:${heroColor(m)}">${v < 10 ? v.toFixed(1) : Math.round(v).toLocaleString()}</span></p>
+      <p class="hero-say">${v < 0.05 ? t('公頃：這個範圍沒有找到明顯變化。', 'ha: no clear change found in this area.') : `${t(HERO_SAY[m.id][0], HERO_SAY[m.id][1])}${t('，是這裡最大的變化。', ', the largest change here.')}`}</p>
+      <div class="hero-actions">${btn('see', t('看前後對照', 'See before and after'))}${btn('close', REGION === 'hk' ? t('回到香港', 'Back to Hong Kong') : t('回到全台', 'Back to all'), true)}</div>`;
+    return;
+  }
+  el.innerHTML = `${head}<p class="job-say">${esc(job.say)}</p><div class="hero-actions">${btn('retry', t('再試一次', 'Try again'))}${btn('close', t('關閉', 'Close'), true)}</div>`;
+}
+$('job').addEventListener('click', (e) => {
+  const a = e.target.closest('[data-job]')?.dataset.job;
+  if (a === 'stop') state.ctrl?.abort();
+  if (a === 'retry') start();
+  if (a === 'close') { setJob(null); if (REGION) { const b = regionBounds(); if (state.last) reducedMotion() ? map.fitBounds(b, fitPad()) : map.flyToBounds(b, { ...fitPad(), duration: 1.1 }); } }
+  if (a === 'see') { showPane('result'); $('result').scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' }); }
+});
+
+// Browser network errors are in English and say nothing useful ("Failed to fetch").
+function plainError(err) {
+  if (!navigator.onLine) return t('目前沒有網路。連上後再試一次。', 'You are offline. Connect and try again.');
+  if (err instanceof TypeError || /fetch|network|load failed|\b[45]\d\d\b/i.test(err.message || '')) {
+    return t('連不上衛星影像資料庫。可能是網路不穩或對方正在忙，等一下再試。', 'Could not reach the satellite image archive. The connection may be unstable or the archive busy. Try again shortly.');
+  }
+  return err.message || t('發生錯誤，請再試一次。', 'Something went wrong. Please try again.');
+}
+
+async function start({ reuse = false } = {}) {
   const P = periods();
   if (P.A[0] > P.A[1] || P.B[0] > P.B[1]) { status(t('開始日期要早於結束日期。', 'The start date must be before the end date.'), true); return; }
   if (P.A[1] >= P.B[0]) { status(t('「之前」的時段要早於「之後」。', 'The “before” period must end before the “after” period starts.'), true); return; }
@@ -1265,28 +1361,55 @@ async function start() {
   lapse.ctrl?.abort(); stopLapse(); $('lapse').hidden = true;
   const ctrl = new AbortController();
   state.ctrl = ctrl;
-  const grid = core.makeGrid(state.lat, state.lon, state.size);
+  const grid = core.makeGrid(state.lat, state.lon, state.size), key = resultKey(P);
+  if (reuse) {
+    const x = await results.get(key);
+    if (state.ctrl !== ctrl) return; // another place was opened meanwhile
+    if (x) {
+      state.last = x.last;
+      state.hidden.clear();
+      render();
+      setJob({ fresh: true, state: 'done', P });
+      const day = new Date(x.at).toLocaleDateString(lang === 'en' ? 'en-GB' : 'zh-TW');
+      const msg = () => t(`這是 ${day} 在這台裝置算過的結果。按「開始比對」會重新計算。`, `Computed on this device on ${day}. “Run comparison” computes it again.`) + (x.weak ? ' ' + weakNote() : '');
+      status(msg(), x.weak, msg);
+      return;
+    }
+  }
   $('run').disabled = true; $('stop').hidden = false;
-  const prog = { A: '', B: '' };
+  let last = 0;
+  try { last = +localStorage.getItem('earth-diff-secs') || 0; } catch { /* storage blocked */ }
+  setJob({ fresh: true, state: 'run', P, pct: 3, say: '' });
+  $('job').replaceChildren();
+  const tell = (pct, msg) => {
+    if (state.ctrl !== ctrl || !job) return;
+    status(msg);
+    setJob({ pct: Math.max(job?.pct || 0, pct), say: msg + (last ? t(`（上次花了 ${last} 秒）`, ` (last one took ${last} s)`) : '') });
+  };
+  const prog = { A: 0, B: 0 };
   const side = (k) => (k === 'A' ? t('之前', 'Before') : t('之後', 'After'));
-  const show = () => status(`${side('A')}：${prog.A || t('等待中', 'waiting')}\n${side('B')}：${prog.B || t('等待中', 'waiting')}`);
+  const both = (msg) => tell((prog.A + prog.B) / 2, msg);
   const t0 = performance.now();
   try {
-    const one = async (key, [s, e]) => {
-      prog[key] = t('搜尋衛星目錄…', 'Searching the satellite catalogue…'); show();
+    const one = async (k, [s, e]) => {
+      prog[k] = 8; both(t('搜尋衛星影像…', 'Searching for satellite images…'));
       const items = await core.searchScenes(grid, s, e, { signal: ctrl.signal });
-      if (!items.length) throw new Error(`${side(key)}${t('的時段沒有可用影像，試著把時段拉長。', ' period has no usable imagery. Try a longer period.')}`);
+      if (!items.length) throw new Error(`${side(k)}${t('的時段沒有可用影像，試著把時段拉長。', ' period has no usable imagery. Try a longer period.')}`);
       const comp = await core.buildComposite(items, grid, {
-        signal: ctrl.signal, onProgress: (m) => { prog[key] = m; show(); } });
-      if (!comp) throw new Error(`${side(key)}${t('的時段雲太多，試著換一段時間。', ' period is too cloudy. Try another time.')}`);
-      prog[key] = t(`完成（${comp.dates.length} 張）`, `Done (${comp.dates.length} scenes)`); show();
+        signal: ctrl.signal, onProgress: (m) => { prog[k] = prog[k] < 20 ? 20 : 45; both(`${side(k)}${t('：', ': ')}${m}`); } });
+      if (!comp) throw new Error(`${side(k)}${t('的時段雲太多，試著換一段時間。', ' period is too cloudy. Try another time.')}`);
+      prog[k] = 98; both(t(`${side(k)}的影像完成，等另一段…`, `${side(k)} images ready, waiting for the other period…`));
       return comp;
     };
     // Same season in different years: compare images matched by date, exactly as the weekly screening does.
-    const pair = await pairedComposites(grid, P.A, P.B, { signal: ctrl.signal, onStage: (s, n) => status(s === 'search'
-      ? t('尋找兩年日期相近的影像…', 'Looking for images taken on similar dates in both years…')
-      : t(`下載 ${n} 組同季節影像…`, `Downloading ${n} same-season image pairs…`)) });
+    const pair = await pairedComposites(grid, P.A, P.B, { signal: ctrl.signal, onStage: (s, n, all) => {
+      if (s === 'search') tell(5, t('尋找兩年日期相近的影像…', 'Looking for images taken on similar dates in both years…'));
+      if (s === 'check') tell(10 + 45 * (n / all), t(`檢查雲量 ${n}／${all} 張…`, `Checking clouds, ${n} of ${all} images…`));
+      if (s === 'load') tell(58, t(`下載 ${n} 組同季節影像…`, `Downloading ${n} same-season image pairs…`));
+      if (s === 'got') tell(58 + 40 * (n / all), t(`下載同季節影像 ${n}／${all} 組…`, `Downloading same-season pairs, ${n} of ${all}…`));
+    } });
     const [A, B] = pair || await Promise.all([one('A', P.A), one('B', P.B)]);
+    if (state.ctrl !== ctrl || !job) return;
     const change = core.detectChange(A, B, grid);
     state.last = { rgbaA: core.rgbaTrueColor(A, grid), rgbaB: core.rgbaTrueColor(B, grid),
       datesA: A.dates, datesB: B.dates, change, grid, P, paired: !!pair };
@@ -1295,10 +1418,17 @@ async function start() {
     account.addHistory(currentEntry());
     const secs = Math.round((performance.now() - t0) / 1000);
     const weak = !A.reliable || !B.reliable;
+    setJob({ state: 'done' });
     status(t(`完成，花了 ${secs} 秒。`, `Done in ${secs} s.`) + (weak ? ' ' + weakNote() : ''), weak);
+    results.put(key, state.last, weak);
+    try { localStorage.setItem('earth-diff-secs', String(Math.max(1, secs))); } catch { /* storage blocked */ }
   } catch (err) {
-    if (ctrl.signal.aborted) status(t('已停止。', 'Stopped.'));
-    else { console.error(err); status(err.message || t('發生錯誤，請再試一次。', 'Something went wrong. Please try again.'), true); }
+    if (state.ctrl !== ctrl || !job) return; // stopped because another place was opened
+    const msg = ctrl.signal.aborted ? t('已停止。', 'Stopped.') : plainError(err);
+    if (!ctrl.signal.aborted) console.error(err);
+    status(msg, !ctrl.signal.aborted);
+    setJob({ state: 'fail', say: msg });
+    $('paneEmpty').hidden = true; // the message says what happened; "nothing open yet" would contradict it
   } finally {
     if (state.ctrl === ctrl) { $('run').disabled = false; $('stop').hidden = true; }
   }
@@ -1908,6 +2038,7 @@ function refreshLabels() {
   labelMosaic(); labelDebris(); renderHere();
   if (!$('splash').hidden) { if (!$('splash').classList.contains('has-globe')) splashShow(splashIdx); window.splashFact?.(); }
   window.splashWeek?.();
+  if (job) { $('job').replaceChildren(); drawJob(); }
   fillCounties();
   restyle();
   updateTourBar();
@@ -1961,7 +2092,7 @@ function route() {
   if (i >= 0) { applyPreset(i, true); return true; }
   const tw = TOWNS.find((x) => `#${townHash(x)}` === location.hash);
   if (tw) { openTown(tw); return true; }
-  if (readHash()) { clearPreset(); drawBox(true); start(); return true; }
+  if (readHash()) { clearPreset(); drawBox(true); start({ reuse: true }); return true; }
   return false;
 }
 function openEntry(e) {
@@ -2193,7 +2324,7 @@ function closeSplash(then, region = 'tw', dive = true) {
     let landed = false;
     const land = () => { if (landed) return; landed = true; delete sp.dataset.diving; const g = globe; globe = null; closeSplash(then); setTimeout(() => g?.dispose(), 400); };
     globe.dive(land, DIVE_TO[region]);
-    setTimeout(land, 4000); // if the 3D view stops drawing (lost WebGL context), still open the map
+    setTimeout(land, 3000); // if the 3D view stops drawing (lost WebGL context), still open the map
     return;
   }
   try { sessionStorage.setItem('earth-diff-splash', '1'); } catch { /* ignore */ }
@@ -2297,7 +2428,7 @@ async function switchRegion(code) {
   } finally { mapBusy(false); }
 }
 async function switchRegionInner(code) {
-  stopTour();
+  stopTour(); setJob(null);
   REGION = code;
   // The user's choice wins over a result loaded from a shared link in another region.
   if (state.last) { state.last = null; $('result').hidden = true; clearOverlay(); clearTownLine(); }

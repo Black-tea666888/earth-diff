@@ -39,10 +39,13 @@ export async function pairedComposites(grid, A, B, { signal, onStage } = {}) {
   const years = yearsApart(A, B);
   if (!years) return null;
   onStage?.('search');
+  let seen = 0, all = 0; // clouds checked so far, both periods together
   const clear = async ([start, end]) => {
     const found = await core.searchScenes(grid, start, end, { signal });
     const list = [...found.filter((it) => !isLandsat(it)).slice(0, 30), ...found.filter(isLandsat).slice(0, 10)];
-    const bad = await Promise.all(list.map((it) => core.localCloud(it, grid, signal).catch((e) => { if (signal?.aborted) throw e; return 1; })));
+    all += list.length;
+    const bad = await Promise.all(list.map((it) => core.localCloud(it, grid, signal).catch((e) => { if (signal?.aborted) throw e; return 1; })
+      .then((v) => { onStage?.('check', ++seen, all); return v; })));
     return list.map((it, i) => ({ it, bad: bad[i], t: Date.parse(it.properties.datetime) })).filter((x) => x.bad < 0.4);
   };
   const [a, b] = await Promise.all([clear(A), clear(B)]);
@@ -53,8 +56,9 @@ export async function pairedComposites(grid, A, B, { signal, onStage } = {}) {
   if (pairs.length < 3) { const mixed = choosePairs(a, b, years); if (mixed.length > pairs.length) pairs = mixed; }
   if (!pairs.length) return null;
   onStage?.('load', pairs.length);
+  let done = 0;
   const got = (await Promise.all(pairs.map((p) => Promise.all([core.loadScene(p.x.it, grid, signal), core.loadScene(p.y.it, grid, signal)])
-    .catch((e) => { if (signal?.aborted) throw e; return null; })))).filter(Boolean);
+    .catch((e) => { if (signal?.aborted) throw e; return null; }).then((v) => { onStage?.('got', ++done, pairs.length); return v; })))).filter(Boolean);
   if (!got.length) return null;
   // Seasons match by construction, so the number of pairs is what decides reliability.
   return [0, 1].map((k) => ({ ...core.composite(got.map((g) => g[k]), grid), paired: true, reliable: got.length >= 3 }));

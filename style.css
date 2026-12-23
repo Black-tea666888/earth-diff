@@ -1178,3 +1178,20 @@ html, body { overflow-x: hidden; overflow-x: clip; max-width: 100%; }
 @view-transition { navigation: auto; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .18s; }
 @media (prefers-reduced-motion: reduce) { ::view-transition-old(root), ::view-transition-new(root) { animation: none; } }
+
+/* The block under the map while a comparison runs, and what it found (app.js setJob). */
+.job[hidden] { display: none; }
+.hero.has-job > :not(.job) { display: none !important; }
+.job-say { margin: 4px 0 0; font-size: 15px; line-height: 1.5; min-height: 3em; color: #eef3ef; font-variant-numeric: tabular-nums; }
+.job-bar { height: 4px; margin-top: 10px; border-radius: 2px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
+.job-bar i { display: block; height: 100%; width: 0; background: var(--scan); border-radius: 2px; transition: width 0.4s ease-out; }
+@media (prefers-reduced-motion: reduce) { .job-bar i { transition: none; } }
+
+/* Phones: finger-sized controls, and map credits on one line until tapped. */
+@media (max-width: 860px) {
+  .csel-btn { min-height: 44px; }
+  .cat, .wb-toggle, .coach button, .hero-btn { min-height: 40px; }
+  .rank-list button, .town-list button { min-height: 44px; }
+  .csel-list button { min-height: 44px; }
+  .leaflet-control-attribution:not(.open) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 46vw; }
+}

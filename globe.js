@@ -342,7 +342,7 @@ export async function createGlobe(host, { outline, hiRes = false, onStatus, redu
       if (veil) { veil.className = 'dive-veil'; document.body.appendChild(veil); }
       // The camera drops from orbit, passes the satellite on its way, then glides down to the region.
       const via = sat.getWorldPosition(new THREE.Vector3());
-      dive = { from: camera.position.clone(), via, to: world.localToWorld(vec(target.lat, target.lon, 1.22)), t0: performance.now(), ms: reduced ? 1 : 3400, done, veil };
+      dive = { from: camera.position.clone(), via, to: world.localToWorld(vec(target.lat, target.lon, 1.22)), t0: performance.now(), ms: reduced ? 1 : 2300, done, veil };
     },
     dispose() {
       running = false; ro.disconnect(); controls.dispose();
