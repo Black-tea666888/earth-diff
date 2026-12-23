@@ -988,7 +988,8 @@ html, body { overflow-x: hidden; overflow-x: clip; max-width: 100%; }
 
 /* ---------- interaction feedback (fx.js) ---------- */
 #fxProgress { position: fixed; left: 0; right: 0; top: 0; height: 2px; z-index: 900; background: var(--scan); transform-origin: 0 50%; transform: scaleX(0); pointer-events: none; }
-.fx-host { position: relative; overflow: hidden; }
+.fx-host { overflow: hidden; }
+.fx-host.fx-rel { position: relative; }
 .fx-ripple { position: absolute; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, rgba(124, 196, 255, 0.45) 0%, rgba(124, 196, 255, 0) 70%); transform: scale(0); animation: fx-ripple 0.55s ease-out forwards; }
 @keyframes fx-ripple { to { transform: scale(1); opacity: 0; } }
 .fx-magnet { transition: translate 0.25s ease-out; }
@@ -1112,7 +1113,7 @@ html, body { overflow-x: hidden; overflow-x: clip; max-width: 100%; }
 .sw-n { font-weight: 700; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .sw-t { font-weight: 600; }
 .sw-v { font-variant-numeric: tabular-nums; font-weight: 700; color: #e05252; }
-.sw-more { display: inline-block; margin-top: 6px; font-size: 13.5px; color: var(--scan); }
+.sw-more { display: flex; align-items: center; min-height: 40px; font-size: 13.5px; color: var(--scan); }
 .sw-mine { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--rule); }
 .sw-v.calm { color: var(--ink-2); }
 @media (max-width: 720px) { .tools-menu { display: none; } }
@@ -1172,3 +1173,8 @@ html, body { overflow-x: hidden; overflow-x: clip; max-width: 100%; }
 /* Before a region is chosen there is no figure or legend to show. */
 .choro-legend:empty { display: none; }
 .hero:has(.hero-num:empty) .hero-fig { display: none; }
+
+/* The same soft change between pages as the other pages (nav.js), so the map does not flash in. */
+@view-transition { navigation: auto; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .18s; }
+@media (prefers-reduced-motion: reduce) { ::view-transition-old(root), ::view-transition-new(root) { animation: none; } }

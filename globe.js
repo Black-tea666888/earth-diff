@@ -256,9 +256,22 @@ export async function createGlobe(host, { outline, hiRes = false, onStatus, redu
   resize();
 
   let th = -0.9, last = performance.now(), running = true, dive = null, overTw = false;
+  // Slow devices: when frames take too long, draw fewer pixels first, then fewer frames, so scrolling and taps stay quick.
+  let ratio = renderer.getPixelRatio(), slow = 0, seen = 0, gap = 0, drawn = 0;
+  const lighten = () => {
+    if (ratio > 0.75) { ratio = ratio > 1 ? 1 : 0.75; renderer.setPixelRatio(ratio); resizeKeepingView(); } else gap = Math.min(100, gap + 33);
+  };
+  // Changing the drawing size must not move a camera the visitor has already turned.
+  function resizeKeepingView() { renderer.setSize(host.clientWidth, host.clientHeight, false); }
   function frame(now) {
     if (!running) return;
-    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    requestAnimationFrame(frame);
+    if (gap && !dive && now - drawn < gap) return;
+    const ms = now - last;
+    // 45 frames at a time, skipping long pauses such as a hidden tab.
+    if (!dive && ms < 1000) { seen++; if (ms > gap + 30) slow++; if (seen === 45) { if (slow > 30) lighten(); seen = slow = 0; } }
+    drawn = now;
+    const dt = Math.min(0.05, ms / 1000); last = now;
     const sunNow = sunVector(new Date());
     earthMat.uniforms.sun.value.copy(sunNow); // the terminator moves with real time
     // The Earth turns 15° an hour from the moment the page opened; the sun stays put on screen.
@@ -317,7 +330,6 @@ export async function createGlobe(host, { outline, hiRes = false, onStatus, redu
       controls.update();
     }
     renderer.render(scene, camera);
-    requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
 

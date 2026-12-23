@@ -13,6 +13,8 @@ if (!reduce) {
     const b = e.target.closest?.(PRESS);
     if (!b || b.disabled) return;
     const r = b.getBoundingClientRect();
+    // Buttons that are already placed (the × on the intro) must keep their place: making them relative threw them down the page mid-tap.
+    if (!b.classList.contains('fx-rel') && getComputedStyle(b).position === 'static') b.classList.add('fx-rel');
     b.classList.add('fx-host');
     const s = document.createElement('span');
     s.className = 'fx-ripple';

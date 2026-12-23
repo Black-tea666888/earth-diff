@@ -2184,10 +2184,10 @@ function syncRegionPick() {
 }
 // Where the opening globe dives to for each region.
 const DIVE_TO = { tw: { lat: 23.7, lon: 121.0 }, hk: { lat: 22.32, lon: 114.17 } };
-function closeSplash(then, region = 'tw') {
+function closeSplash(then, region = 'tw', dive = true) {
   const sp = $('splash');
   if (sp.hidden) { then?.(); return; }
-  if (globe && !reducedMotion() && !sp.dataset.diving) {
+  if (dive && globe && !reducedMotion() && !sp.dataset.diving) {
     // Fly down to Taiwan first, then open the map.
     sp.dataset.diving = '1';
     let landed = false;
@@ -2212,6 +2212,8 @@ function closeSplash(then, region = 'tw') {
   const sp = $('splash');
   let seen = false;
   try { seen = !!sessionStorage.getItem('earth-diff-splash'); } catch { /* ignore */ }
+  // Coming from another page of this site to a certain place: show that place, not the intro.
+  if (location.hash.length > 1 && document.referrer.startsWith(new URL('.', location.href).href)) seen = true;
   // Always open on the globe first, even for shared links: the linked place loads underneath and shows once the intro closes.
   // The before/after picture (1.5 MB) loads only when the globe cannot run.
   if (!seen) { sp.hidden = false; startGlobe(); }
@@ -2231,9 +2233,10 @@ function closeSplash(then, region = 'tw') {
     el.style.setProperty('--mx', (e.clientX / innerWidth * 2 - 1).toFixed(3));
     el.style.setProperty('--my', (e.clientY / innerHeight * 2 - 1).toFixed(3));
   }, { passive: true });
-  $('splashSkip').addEventListener('click', () => closeSplash());
+  // Closing (× or Escape) is immediate; only choosing a place flies down to it.
+  $('splashSkip').addEventListener('click', () => closeSplash(undefined, 'tw', false));
   $('enterTour').addEventListener('click', () => closeSplash(() => Promise.resolve(switchRegion('tw')).then(startTour), 'tw'));
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !sp.hidden) closeSplash(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !sp.hidden) closeSplash(undefined, 'tw', false); });
   window.splashFact = () => {
     if (!TOWNS.length) { $('splashFact').textContent = t('先選台灣或香港，再看各地的變化。', 'Pick Taiwan or Hong Kong to see where the land changed.'); return; }
     const ok = TOWNS.filter(reliable);
@@ -2419,7 +2422,7 @@ Promise.all([fetch('data/weekly.json', { cache: 'no-cache' }).then((r) => r.json
   let watched = [];
   try { watched = JSON.parse(localStorage.getItem('earth-diff-watch')) || []; } catch { /* storage blocked */ }
   const byC = new Map(w.all.map((a) => [String(a.c), a]));
-  const thr = w.thresholdHa || 8;
+  const thr = w.thresholdHa || 8, pics = w.all.filter((a) => a.img).length;
   const mine = watched.slice(0, 4).map((x) => byC.get(String(x.c))).filter(Boolean);
   const evFor = (a) => events.find((e) => (e.counties.includes(a.k) || e.towns.includes(a.k + a.n)) && e.date >= w.windowA.start && e.date <= w.windowB.end);
   // Latest typhoon crop-damage event: farmland newly damaged compared with the same dates last year.
@@ -2435,6 +2438,7 @@ Promise.all([fetch('data/weekly.json', { cache: 'no-cache' }).then((r) => r.json
   el.innerHTML = `<div class="sw-head"><b>${t('本週變化最大', 'Most change this week')}</b><span>${t(`${w.generated.slice(0, 10)} 更新`, `Updated ${w.generated.slice(0, 10)}`)}</span></div>`
     + `<ol>${top.map((a, i) => row(a, i + 1, true)).join('')}</ol>`
     + (mine.length ? `<div class="sw-head sw-mine"><b>${t('我關注的地點', 'My places')}</b></div><ol>${mine.map((a) => row(a, isFlag(a) ? '●' : '○', isFlag(a))).join('')}</ol>` : '')
+    + (pics > 1 ? `<a class="sw-more" href="weekly.html#tour">${t(`逐一看 ${pics} 處前後變化`, `See ${pics} places before and after`)}</a>` : '')
     + `<a class="sw-more" href="weekly.html">${t('看完整本週變化榜', 'Full weekly ranking')}</a>`
     + agriCard(agriIdx[0]);
   el.hidden = false; el.classList.remove('wait');

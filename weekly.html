@@ -52,7 +52,7 @@
   <button class="btn ghost more" id="more" hidden data-en="Show more">顯示更多</button>
 </main>
 <script src="vendor/leaflet/leaflet.js?v=1.9.4"></script>
-<script src="events.js?v=8"></script>
+<script src="events.js?v=9"></script>
 <script src="edlib.js?v=6"></script>
 <script>
 (() => {
@@ -148,6 +148,8 @@
       ? T(`近 120 天和一年前比，${j.generated.slice(0, 10)} 更新`, `Last 120 days vs a year earlier, updated ${j.generated.slice(0, 10)}`)
       : T('第一次更新尚未完成，請稍後再來。', 'The first update has not finished yet. Please come back later.');
     draw();
+    // #tour (linked from the home page) opens the pictures straight away.
+    if (location.hash === '#tour') { history.replaceState(null, '', location.pathname + location.search); (EN ? ED.load() : Promise.resolve()).then(() => setTimeout(() => $('tour').click())); }
     EDEvents.load().then((ev) => { events = ev; draw(); });
     fetch('data/weekly-history/index.json', { cache: 'no-cache' }).then((r) => r.json()).then((idx) => {
       const day = j.generated && j.generated.slice(0, 10), older = idx.filter((x) => x < day);
