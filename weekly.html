@@ -52,7 +52,7 @@
   <button class="btn ghost more" id="more" hidden data-en="Show more">顯示更多</button>
 </main>
 <script src="vendor/leaflet/leaflet.js?v=1.9.4"></script>
-<script src="events.js?v=9"></script>
+<script src="events.js?v=10"></script>
 <script src="edlib.js?v=6"></script>
 <script>
 (() => {
@@ -93,7 +93,7 @@
     l.slice().reverse().forEach((r) => {
       const v = Math.max(0, score(r)), f = Math.sqrt(v / top);
       L.circleMarker([r.lat, r.lon], { radius: 3 + f * 16, color: col, weight: r.c === sel ? 3 : 1, fillColor: col, fillOpacity: 0.15 + f * 0.6 })
-        .bindPopup(`<b>${esc(nm(r))}</b>${T(`（第 ${r._rank} 名）`, ` (#${r._rank})`)}<br>${mode === 'gain' ? T(`植被增加 ${r.haGain} 公頃`, `Vegetation gain ${r.haGain} ha`) : T(`${mode === 'net' ? '集中變化' : '裸露與減少'} ${score(r).toFixed(1)}・新裸露地 ${r.haBare}・植被減少 ${r.haLoss}・植被增加 ${r.haGain} 公頃`, `${mode === 'net' ? 'Concentrated' : 'Bare + loss'} ${score(r).toFixed(1)} · bare ${r.haBare} · loss ${r.haLoss} · gain ${r.haGain} ha`)}<br><a href="town.html?c=${r.c}">${T('鄉鎮報告', 'Report')}</a>・<a href="${link(r)}">${T('看這段變化', 'This period')}</a>${r.spots && mode !== 'gain' ? `・<a href="${spotLink(r, r.spots[0])}">${T('最集中處', 'Hotspot')}</a>` : ''}`)
+        .bindPopup(`<b>${esc(nm(r))}</b>${T(`（第 ${r._rank} 名）`, ` (#${r._rank})`)}<br>${mode === 'gain' ? T(`植被增加 ${r.haGain} 公頃`, `Vegetation gain ${r.haGain} ha`) : T(`${mode === 'net' ? '集中變化' : '裸露與減少'} ${score(r).toFixed(1)}・新裸露地 ${r.haBare}・植被減少 ${r.haLoss}・植被增加 ${r.haGain} 公頃`, `${mode === 'net' ? 'Concentrated' : 'Bare + loss'} ${score(r).toFixed(1)} · bare ${r.haBare} · loss ${r.haLoss} · gain ${r.haGain} ha`)}<br><a href="town.html?c=${r.c}#week">${T('鄉鎮報告', 'Report')}</a>・<a href="${link(r)}">${T('看這段變化', 'This period')}</a>${r.spots && mode !== 'gain' ? `・<a href="${spotLink(r, r.spots[0])}">${T('最集中處', 'Hotspot')}</a>` : ''}`)
         .on('click', () => { sel = r.c; const el = document.querySelector(`li[data-c="${r.c}"]`); document.querySelectorAll('li.sel').forEach((x) => x.classList.remove('sel')); if (el) { el.classList.add('sel'); el.querySelector('details').open = true; } })
         .addTo(dots);
     });
@@ -118,7 +118,7 @@
         <span class="name"><b>${esc(nm(r))}</b>${ev ? `<span class="rel">${T('有可能相關的事件', 'Possibly related event')}</span>` : ''}${mode === 'gain' ? '' : EDEvents.farmTag(r)}<span class="bar ${mode === 'gain' ? 'gain' : ''}" style="display:block"><i style="width:${(v / top * 100).toFixed(1)}%"></i></span></span>
         <span class="val">${Math.abs(score(r)) < 10 ? score(r).toFixed(1) : Math.round(score(r))}<small>${T('公頃', 'ha')}</small></span></summary>
         <div class="body">${mode === 'gain' ? '' : EDEvents.spotPics(r, 'weekly', d && d.generated)}${part(T('新裸露地', 'New bare'), r.haBare, '#dc2626')}${part(T('植被減少', 'Veg. loss'), r.haLoss, '#ca8a04')}${part(T('植被增加', 'Veg. gain'), r.haGain, '#16a34a')}${mode === 'gain' ? '' : EDEvents.farmLine(r)}${delta(r)}${ev}
-        <div class="acts"><a class="btn" href="town.html?c=${r.c}">${T('看報告', 'Report')}</a><a class="btn ghost" href="${link(r)}">${T('前後影像', 'Before and after')}</a>${r.spots && mode !== 'gain' ? `<a class="btn ghost" href="${spotLink(r, r.spots[0])}">${T('最集中處', 'Hotspot')}</a>` : ''}</div></div></details></li>`;
+        <div class="acts"><a class="btn" href="town.html?c=${r.c}#week">${T('看報告', 'Report')}</a><a class="btn ghost" href="${link(r)}">${T('前後影像', 'Before and after')}</a>${r.spots && mode !== 'gain' ? `<a class="btn ghost" href="${spotLink(r, r.spots[0])}">${T('最集中處', 'Hotspot')}</a>` : ''}</div></div></details></li>`;
     }).join('') : `<p class="empty">${T('找不到符合的鄉鎮。', 'No matching township.')}</p>`;
     $('more').hidden = l.length <= shown;
   }

@@ -48,7 +48,7 @@
   <ol class="rows" id="list"></ol>
 </main>
 <script src="vendor/leaflet/leaflet.js?v=1.9.4"></script>
-<script src="events.js?v=9"></script>
+<script src="events.js?v=10"></script>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -78,7 +78,7 @@
     all.slice().sort((a, b) => (a.haBare + a.haLoss) - (b.haBare + b.haLoss)).forEach((a) => {
       const hot = flagged.has(String(a.c)), f = Math.sqrt((a.haBare + a.haLoss) / top);
       L.circleMarker([a.lat, a.lon], { radius: 4 + f * 16, color: hot ? '#fff' : '#cbd5e1', weight: hot ? 2 : 1, fillColor: hot ? '#dc2626' : '#8a96a3', fillOpacity: hot ? 0.85 : 0.55 })
-        .bindPopup(`<b>${esc(nm(a))}</b>${hot ? T('（超過門檻）', ' (flagged)') : ''}<br>${T(`新裸露地 ${a.haBare}・植被減少 ${a.haLoss} 公頃`, `New bare ${a.haBare} · veg. loss ${a.haLoss} ha`)}<br><a href="town.html?c=${a.c}">${T('鄉鎮報告', 'Report')}</a>・<a href="${range(a)}">${T('看這段變化', 'This period')}</a>`)
+        .bindPopup(`<b>${esc(nm(a))}</b>${hot ? T('（超過門檻）', ' (flagged)') : ''}<br>${T(`新裸露地 ${a.haBare}・植被減少 ${a.haLoss} 公頃`, `New bare ${a.haBare} · veg. loss ${a.haLoss} ha`)}<br><a href="town.html?c=${a.c}#week">${T('鄉鎮報告', 'Report')}</a>・<a href="${range(a)}">${T('看這段變化', 'This period')}</a>`)
         .addTo(map);
     });
     // Hotspots of flagged townships: small numbered markers at the exact spots.
@@ -95,7 +95,7 @@
       <span class="name"><b>${esc(nm(it))}</b></span><span class="val">${Math.round(net)}<small>${ha}</small></span></summary>
       <div class="body">${EDEvents.spotPics(it, 'alerts', d.generated)}${part(T('新裸露地', 'New bare'), it.haBare, '#dc2626')}${part(T('植被減少', 'Veg. loss'), it.haLoss, '#ca8a04')}${part(T('植被增加', 'Veg. gain'), it.haGain || 0, '#16a34a')}${EDEvents.farmLine(it)}
       ${EDEvents.line(EDEvents.match(events, it.k, it.n, d.windowA.start, d.windowB.end))}<div class="facts">${spotsLine(it)}</div>
-      <div class="acts"><a class="btn" href="${range(it)}">${T('前後影像', 'Before and after')}</a><a class="btn ghost" href="town.html?c=${it.c}">${T('看報告', 'Report')}</a><a class="btn ghost" href="${hazard(it)}">${T('附近土石流', 'Debris flows nearby')}</a></div></div></details></li>`;
+      <div class="acts"><a class="btn" href="${range(it)}">${T('前後影像', 'Before and after')}</a><a class="btn ghost" href="town.html?c=${it.c}#week">${T('看報告', 'Report')}</a><a class="btn ghost" href="${hazard(it)}">${T('附近土石流', 'Debris flows nearby')}</a></div></div></details></li>`;
     }).join('')
       : `<li class="card">${T('本次沒有超過門檻的地區。', 'Nothing above the threshold this time.')}</li>`;
   }).catch(() => { $('meta').textContent = T('無法讀取清單。', 'Could not load the list.'); });

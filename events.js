@@ -59,7 +59,7 @@
     $('.pics-n').textContent = `${i + 1} / ${set.length}`;
     $('.pics-nav').hidden = set.length < 2;
     $('.prev').disabled = !i; $('.next').disabled = i === set.length - 1;
-    $('.report').href = `town.html?c=${x.c}`;
+    $('.report').href = `town.html?c=${x.c}#week`;
     $('.ba').classList.add('busy');
     $('.mark').hidden = !x.m;
     await Promise.all([load1(x.a), load1(x.b), x.m && load1(x.m)]); // swap both at once, never a mixed pair

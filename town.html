@@ -78,7 +78,7 @@
 <script src="nav.js?v=23"></script>
 <script src="edlib.js?v=6"></script>
 <script src="edview.js?v=1"></script>
-<script src="events.js?v=9"></script>
+<script src="events.js?v=10"></script>
 <script>
 (async () => {
   const { METRICS, esc, km, load, value, fmt, mapLink, townLink, isWatched, toggleWatch, share } = ED;
@@ -164,6 +164,7 @@
     ${(() => { const i = county.findIndex((x) => x.c === tw.c), pv = county[(i - 1 + county.length) % county.length], nx = county[(i + 1) % county.length]; return county.length > 1 ? `<nav class="sib" aria-label="${T('同縣市其他鄉鎮', 'Other townships in this county')}"><a href="town.html?c=${pv.c}" rel="prev" aria-keyshortcuts="ArrowLeft">‹ ${esc(EN ? pv.en || pv.n : pv.n)}</a><span>${esc(cty(tw.k))} ${i + 1} / ${county.length}</span><a href="town.html?c=${nx.c}" rel="next" aria-keyshortcuts="ArrowRight">${esc(EN ? nx.en || nx.n : nx.n)} ›</a></nav>` : ''; })()}
     <nav class="jump" aria-label="${T('跳到段落', 'Jump to section')}"><a href="#sec-ba">${T('前後對照', 'Before/after')}</a><a href="#sec-met">${T('六項變化', 'Six changes')}</a><a href="#sec-hist">${T('每週紀錄', 'Weekly')}</a><a href="#sec-cmp">${T('比較', 'Compare')}</a><a href="#sec-near">${T('附近', 'Nearby')}</a></nav>
     <h2 id="sec-ba" class="sr">${T('衛星前後對照', 'Before and after from space')}</h2>
+    ${wk && wk.img ? `<div class="seg full" role="group" aria-label="${T('比較哪段時間', 'Which period to compare')}" style="margin-bottom:8px"><button type="button" id="vYear" aria-pressed="true">${ED.YA} → ${ED.YB}</button><button type="button" id="vWeek" aria-pressed="false">${T('一年前 → 現在', 'A year ago → now')}</button></div>` : ''}
     <div class="ba" id="ba" style="--x:50%">
       <img src="cache/towns/${tw.c}/a.jpg" alt="${esc(label(tw))} ${ED.YA} ${T('年衛星影像', 'satellite image')}">
       <img class="after" src="cache/towns/${tw.c}/b.jpg" alt="${esc(label(tw))} ${ED.YB} ${T('年衛星影像', 'satellite image')}">
@@ -198,7 +199,7 @@
     <p class="note" style="margin-top:10px"><a href="rank.html?k=${encodeURIComponent(tw.k)}">${T(`看${esc(tw.k)}所有鄉鎮的排行`, `All townships in ${esc(cty(tw.k))}`)}</a>・<a href="rank.html?m=built">${T('全台新開發排行', 'Taiwan new-development ranking')}</a></p>
     <h2 id="sec-hist">${T('每週衛星篩選紀錄', 'Weekly screening history')}</h2>
     ${wk && wk.spots && weekly.windowA ? `<p class="note" style="margin:0 0 8px">${T('本週變化最集中的地方（500 公尺範圍）：', 'This week, the change is concentrated at (500 m cells): ')}${wk.spots.map((s, i) => `<a href="index.html#${s.lat.toFixed(5)},${s.lon.toFixed(5)},2,range,${weekly.windowA.start},${weekly.windowA.end},${weekly.windowB.start},${weekly.windowB.end}">${'①②③'[i]} ${s.ha} ${T('公頃', 'ha')}</a>`).join('　')}</p>` : ''}
-    ${wk ? EDEvents.spotPics(wk, 'weekly', weekly.generated) + EDEvents.farmLine(wk) : ''}
+    ${wk ? EDEvents.farmLine(wk) : ''}
     <div class="card" id="hist"><p class="note" style="margin:0">${T('讀取中…', 'Loading…')}</p></div>
     <h2 id="sec-cmp">${T('和其他鄉鎮比較', 'Compare with another township')}</h2>
     <form class="cmp" id="cmpForm"><input id="cmpIn" placeholder="${T('輸入另一個鄉鎮', 'Type another township')}" value="${vs ? esc(label(vs)) : ''}"><button class="btn">${T('比較', 'Compare')}</button></form>
@@ -246,10 +247,35 @@
     im.onerror = () => res();
     im.src = `cache/towns/${tw.c}/cls.png`;
   });
-  const setCls = async (on) => { await loadCls(); drawCls(); ba.classList.toggle('show-cls', on); $('clsBtn').setAttribute('aria-pressed', on); $('clsBtn').textContent = on ? T('隱藏變化', 'Hide changes') : T('標出變化', 'Show changes'); };
+  // The main picture shows the whole township over the years, or this week's most-changed spot against a year earlier.
+  let week = false;
+  const spot = wk && wk.img ? EDEvents.spotEntry(wk, 'weekly', weekly.generated) : null;
+  const drawSpot = () => new Promise((res) => {
+    const cv = $('clsCv'), ctx = cv.getContext('2d'); ctx.clearRect(0, 0, cv.width, cv.height);
+    const im = new Image(); im.onload = () => { if (week) { ctx.imageSmoothingEnabled = false; ctx.drawImage(im, 0, 0, cv.width, cv.height); } res(); }; im.onerror = () => res(); im.src = spot.m;
+  });
+  const setWeek = async (on) => {
+    if (!spot || on === week) return;
+    week = on;
+    $('vYear').setAttribute('aria-pressed', String(!on)); $('vWeek').setAttribute('aria-pressed', String(on));
+    const src = on ? [spot.a, spot.b] : [`cache/towns/${tw.c}/a.jpg`, `cache/towns/${tw.c}/b.jpg`], labs = on ? [T('一年前', 'A year ago'), T('現在', 'Now')] : [ED.YA, ED.YB];
+    ba.classList.remove('show-cls'); $('clsBtn').hidden = on && !spot.m;
+    await Promise.all(src.map((u) => new Promise((ok) => { const m = new Image(); m.onload = m.onerror = ok; m.src = u; }))); // both at once, never a mixed pair
+    if (on !== week) return;
+    ba.querySelectorAll('img').forEach((m, i) => { m.src = src[i]; m.alt = `${label(tw)} ${labs[i]}`; });
+    ba.querySelectorAll('.lab').forEach((x, i) => { x.textContent = labs[i]; });
+    $('clsHint').textContent = on ? T('這週變化最集中的 1.4 公里', 'The 1.4 km with the most change this week') : T('左右拖曳比較', 'Drag to compare');
+    setCls($('clsBtn').getAttribute('aria-pressed') === 'true');
+  };
+  if (spot) {
+    $('vYear').onclick = () => setWeek(false); $('vWeek').onclick = () => setWeek(true);
+    if (location.hash === '#week') setWeek(true);
+  }
+  async function setCls(on) { if (week) await drawSpot(); else { await loadCls(); drawCls(); } ba.classList.toggle('show-cls', on); $('clsBtn').setAttribute('aria-pressed', on); $('clsBtn').textContent = on ? T('隱藏變化', 'Hide changes') : T('標出變化', 'Show changes'); }
   $('clsBtn').onclick = () => { only = null; document.querySelectorAll('.met').forEach((x) => x.setAttribute('aria-pressed', 'false')); setCls(!ba.classList.contains('show-cls')); };
   document.querySelectorAll('.met[data-m]').forEach((el) => {
     const pick = () => {
+      setWeek(false); // the cards count the multi-year change
       const id = el.dataset.m;
       if (id === 'green') { setCls(false); return; }
       only = only === id ? null : id;

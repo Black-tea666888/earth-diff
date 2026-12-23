@@ -275,7 +275,7 @@
     const chips = (l) => `<div class="chips">${l.map((t) => `<button type="button" data-c="${t.c}">${esc(ED.label(t))}</button>`).join('')}</div>`;
     const seen = lastSeen().map((c) => towns.find((t) => String(t.c) === String(c))).filter(Boolean);
     $('ideas').innerHTML = (seen.length ? `<div class="card ideas"><h2>${T('最近看過', 'Recently viewed')}</h2>${chips(seen)}</div>` : '') + `<div class="card ideas"><h2>${T('試試這些地方', 'Try one of these')}</h2>${chips(ex.filter((t) => !seen.includes(t)))}</div>`
-      + (wk.length ? `<div class="card ideas"><h2>${T('本週變化最大', 'Most change this week')}</h2><div style="margin-top:8px">${wk.map((a) => { const t = towns.find((x) => String(x.c) === String(a.c)); return t ? `<a class="wk" href="town.html?c=${t.c}">${esc(ED.label(t))}<span>${Math.round(net(a))} ${T('公頃', 'ha')}</span></a>` : ''; }).join('')}</div></div>` : '');
+      + (wk.length ? `<div class="card ideas"><h2>${T('本週變化最大', 'Most change this week')}</h2><div style="margin-top:8px">${wk.map((a) => { const t = towns.find((x) => String(x.c) === String(a.c)); return t ? `<a class="wk" href="town.html?c=${t.c}#week">${esc(ED.label(t))}<span>${Math.round(net(a))} ${T('公頃', 'ha')}</span></a>` : ''; }).join('')}</div></div>` : '');
     $('ideas').querySelectorAll('[data-c]').forEach((b) => { b.onclick = () => showTown(b.dataset.c); });
   }).catch(() => {});
   Promise.all([
