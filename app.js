@@ -850,17 +850,27 @@ const mosaic = { layer: L.layerGroup().addTo(map), shown: new Map(), data: new M
 const townGridOf = (tw) => core.makeGrid(tw.lat, tw.lon, TOWN_SIZE);
 const gridBounds = (g) => L.latLngBounds([[g.south, g.west], [g.north, g.east]]);
 const settled = new Map(); // code -> resolved data, for synchronous hover lookups
+// One turn at a time, each in a quiet moment between frames.
+let lastTurn = Promise.resolve();
+const turn = () => (lastTurn = lastTurn.then(() => new Promise((ok) => (window.requestIdleCallback ? requestIdleCallback(ok, { timeout: 250 }) : setTimeout(ok, 16)))));
 function townCls(tw) {
   if (mosaic.data.has(tw.c)) return mosaic.data.get(tw.c);
   const job = (async () => {
     const grid = townGridOf(tw);
-    const px = await loadRgba(`${cacheBase()}/${tw.c}/cls.png`, grid);
-    const cls = new Uint8Array(grid.w * grid.h);
-    for (let i = 0; i < cls.length; i++) cls[i] = Math.min(5, Math.round(px[i * 4] / 40));
+    const img = new Image();
+    img.src = `${cacheBase()}/${tw.c}/cls.png`;
+    await img.decode();
+    await turn(); // the pictures download together, but are worked through one at a time so the map keeps moving
     const c = document.createElement('canvas');
     c.width = grid.w; c.height = grid.h;
-    c.getContext('2d').putImageData(new ImageData(core.rgbaChange({ cls }, grid, 215), grid.w, grid.h), 0, 0);
-    const d = { grid, cls, url: c.toDataURL() };
+    const x = c.getContext('2d', { willReadFrequently: true });
+    x.drawImage(img, 0, 0);
+    const px = x.getImageData(0, 0, grid.w, grid.h).data;
+    const cls = new Uint8Array(grid.w * grid.h);
+    for (let i = 0; i < cls.length; i++) cls[i] = Math.min(5, Math.round(px[i * 4] / 40));
+    x.putImageData(new ImageData(core.rgbaChange({ cls }, grid, 215), grid.w, grid.h), 0, 0);
+    const blob = await new Promise((ok) => c.toBlob(ok)); // encoded off the main thread, unlike toDataURL
+    const d = { grid, cls, url: URL.createObjectURL(blob) };
     settled.set(tw.c, d);
     return d;
   })();
@@ -869,6 +879,7 @@ function townCls(tw) {
   return job;
 }
 function updateMosaic() {
+  if (flying) { map.once('moveend', () => setTimeout(updateMosaic)); return; } // wait until the camera has landed
   const off = !mosaic.on || map.getZoom() < 11 || !TOWNS.length;
   const view = map.getBounds().pad(0.25);
   const cur = state.last?.town?.c; // the open result already draws its own layer
