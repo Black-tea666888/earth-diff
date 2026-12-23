@@ -1,12 +1,12 @@
 {
-  "generated": "2026-12-22T18:08:23.272Z",
+  "generated": "2026-12-23T02:44:37.984Z",
   "windowB": {
-    "start": "2026-08-24",
-    "end": "2026-12-22"
+    "start": "2026-08-25",
+    "end": "2026-12-23"
   },
   "windowA": {
-    "start": "2025-08-24",
-    "end": "2025-12-22"
+    "start": "2025-08-25",
+    "end": "2025-12-23"
   },
   "thresholdHa": 8,
   "spotMinHa": 3,
@@ -35,7 +35,7 @@
       "haConc": 122.8,
       "datesA": 5,
       "datesB": 5,
-      "img": 1,
+      "img": 2,
       "spots": [
         {
           "lat": 23.67587,
@@ -71,7 +71,7 @@
       "haConc": 109,
       "datesA": 5,
       "datesB": 5,
-      "img": 1,
+      "img": 2,
       "spots": [
         {
           "lat": 23.69918,
@@ -446,7 +446,7 @@
       "datesB": 5,
       "top": 14.5,
       "flag": true,
-      "img": 1,
+      "img": 2,
       "spots": [
         {
           "lat": 23.67587,
@@ -555,7 +555,7 @@
       "datesB": 5,
       "top": 23,
       "flag": true,
-      "img": 1,
+      "img": 2,
       "spots": [
         {
           "lat": 23.69918,
