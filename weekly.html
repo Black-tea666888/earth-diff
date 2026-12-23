@@ -47,11 +47,12 @@
     <select id="k" aria-label="縣市" data-en-aria="County"><option value="" data-en="All counties">全部縣市</option></select>
   </div>
   <label class="check"><input type="checkbox" id="noFarm"><span data-en="Hide places that are mostly farmland">隱藏多在農地的鄉鎮</span></label>
+  <button class="btn more" id="tour" hidden></button>
   <ol id="list" class="rows"><li class="skel" style="height:56px;margin-bottom:9px;list-style:none"></li><li class="skel" style="height:56px;margin-bottom:9px;list-style:none"></li><li class="skel" style="height:56px;margin-bottom:9px;list-style:none"></li><li class="skel" style="height:56px;margin-bottom:9px;list-style:none"></li><li class="skel" style="height:56px;margin-bottom:9px;list-style:none"></li></ol>
   <button class="btn ghost more" id="more" hidden data-en="Show more">顯示更多</button>
 </main>
 <script src="vendor/leaflet/leaflet.js?v=1.9.4"></script>
-<script src="events.js?v=7"></script>
+<script src="events.js?v=8"></script>
 <script src="edlib.js?v=6"></script>
 <script>
 (() => {
@@ -99,8 +100,13 @@
   }
   const opened = new Set(); // rows the reader opened, kept when the list is redrawn
   $('list').addEventListener('toggle', (e) => { const c = e.target.closest('li')?.dataset.c; if (c) opened[e.target.open ? 'add' : 'delete'](c); }, true);
+  const spots = () => (mode === 'gain' ? [] : list().filter((r) => r.img).map((r) => EDEvents.spotEntry(r, 'weekly', d && d.generated)));
+  EDEvents.spotOrder = spots; EDEvents.spotName = nm;
+  $('tour').onclick = () => EDEvents.openSpots(spots());
   function draw() {
-    const l = list();
+    const l = list(), n = spots().length;
+    $('tour').hidden = n < 2;
+    $('tour').textContent = T(`逐一看 ${n} 處前後變化`, `See ${n} places before and after`);
     drawMap(l);
     const top = Math.max(1, ...l.map(score));
     $('list').innerHTML = l.length ? l.slice(0, shown).map((r) => {

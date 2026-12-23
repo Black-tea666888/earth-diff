@@ -11,7 +11,7 @@
   const line = (list) => (list.length ? `<span class="ev">${EN ? 'Possibly related: ' : '可能相關：'}${list.map((e) =>
     `<a href="${esc(e.url)}" rel="noopener" title="${esc(EN && e.detail_en || e.detail)}">${esc(e.date.slice(0, 7))} ${esc(EN && e.title_en || e.title)}</a>`).join(EN ? '; ' : '、')}</span>` : '');
   const css = document.createElement('style');
-  css.textContent = '.ev { display: block; margin-top: 3px; font-size: 12.5px; color: var(--warn-ink, #fcd34d); } .ev a { color: inherit; } .rows .name .farm { color: var(--ink-2); } .pics { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; width: 100%; max-width: 460px; margin: 4px 0 10px; padding: 0; border: 0; background: none; font: inherit; cursor: zoom-in; } .pics-dlg { width: min(94vw, 80vh, 640px); max-width: none; padding: 0; border: 0; border-radius: 14px; overflow: hidden; background: var(--surface); color: var(--ink); } .pics-dlg::backdrop { background: rgba(4, 12, 18, .82); } .pics-dlg .ba { border-radius: 0; } .pics-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 14px; font-size: 14px; color: var(--ink-2); } .pics .pic { position: relative; display: block; } .pics img { display: block; width: 100%; height: auto; border-radius: 6px; background: var(--track); } .pics .cap { position: absolute; left: 8px; bottom: 8px; font-size: 12px; font-weight: 600; color: #fff; background: rgba(10, 22, 31, .72); border-radius: 6px; padding: 2px 8px; }';
+  css.textContent = '.ev { display: block; margin-top: 3px; font-size: 12.5px; color: var(--warn-ink, #fcd34d); } .ev a { color: inherit; } .rows .name .farm { color: var(--ink-2); } .pics { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; width: 100%; max-width: 460px; margin: 4px 0 10px; padding: 0; border: 0; background: none; font: inherit; cursor: zoom-in; } .pics-dlg { width: min(94vw, 80vh, 640px); max-width: none; padding: 0; border: 0; border-radius: 14px; overflow: hidden; background: var(--surface); color: var(--ink); } .pics-dlg::backdrop { background: rgba(4, 12, 18, .82); } .pics-dlg .ba { border-radius: 0; } .pics-dlg .ba img { transition: opacity .2s; } .pics-dlg .ba.busy img { opacity: .35; } .pics-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 14px; padding: 12px 14px; font-size: 14px; color: var(--ink-2); } .pics-name { margin: 0; flex: 1 1 100%; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; } .pics-name b { font-size: 17px; color: var(--ink); } .pics-nav, .pics-end { display: flex; align-items: center; gap: 8px; flex: 1 1 260px; } .pics-nav .btn, .pics-end .btn { flex: 1; justify-content: center; text-align: center; } .btn[hidden] { display: none; } .pics-nav[hidden] { display: none; } .pics-n { min-width: 52px; text-align: center; font-variant-numeric: tabular-nums; } .pics-foot .btn { padding-inline: 12px; } .pics-foot .btn:disabled { opacity: .4; cursor: default; } @media (max-height: 520px) and (orientation: landscape) { .pics-dlg { width: min(96vw, 760px); } .pics-dlg[open] { display: grid; grid-template-columns: min(88vh, 56%) 1fr; } .pics-foot { flex-direction: column; justify-content: center; align-items: stretch; } .pics-name { flex: none; flex-direction: column; } .pics-nav, .pics-end { flex: none; } } .pics .pic { position: relative; display: block; } .pics img { display: block; width: 100%; height: auto; border-radius: 6px; background: var(--track); } .pics .cap { position: absolute; left: 8px; bottom: 8px; font-size: 12px; font-weight: 600; color: #fff; background: rgba(10, 22, 31, .72); border-radius: 6px; padding: 2px 8px; }';
   document.head.appendChild(css);
   const reportUrl = (k, n) => {
     const title = `回報事件：${k || ''}${n || ''}`;
@@ -29,34 +29,67 @@
     return p == null ? '' : `<p class="facts">${EN ? `On farmland <b>${p}%</b>` : `在農地上 <b>${p}%</b>`}${p >= MOSTLY ? (EN ? '. This may be fallow fields or harvest, but flooding and land clearing look the same.' : '，可能是休耕或收割，但淹水、整地看起來也一樣。') : ''}</p>`;
   };
   // Before and after pictures of the most-changed spot, saved by the screening for flagged townships.
+  const seen = new Map(); // township key -> its entry in the viewer
+  const entry = (a, dir, stamp) => {
+    const v = String(stamp || '').slice(0, 10), src = (k) => `cache/spots/${dir}/${a.c}-${k}.jpg?v=${v}`;
+    return { c: a.c, name: (window.EDEvents.spotName && window.EDEvents.spotName(a)) || (EN && a.en) || a.k + a.n, ha: Math.round(size(a)), a: src('a'), b: src('b') };
+  };
   const spotPics = (a, dir, stamp) => {
     if (!a.img) return '';
     const v = String(stamp || '').slice(0, 10), src = (k) => `cache/spots/${dir}/${a.c}-${k}.jpg?v=${v}`;
+    seen.set(`${dir}-${a.c}`, entry(a, dir, stamp));
     const before = EN ? 'A year earlier' : '一年前', now = EN ? 'Now' : '現在';
-    return `<button type="button" class="pics" data-a="${src('a')}" data-b="${src('b')}" aria-label="${EN ? 'Enlarge and compare the most-changed spot' : '放大比對變化最集中處'}">${[['a', before], ['b', now]].map(([k, l]) =>
+    return `<button type="button" class="pics" data-spot="${dir}-${a.c}" aria-label="${EN ? 'Enlarge and compare the most-changed spot' : '放大比對變化最集中處'}">${[['a', before], ['b', now]].map(([k, l]) =>
       `<span class="pic"><img src="${src(k)}" width="420" height="420" loading="lazy" alt="${l}"><span class="cap">${l}</span></span>`).join('')}</button>`;
   };
-  // Tap a pair to compare the two pictures full size with a slider.
-  let dlg = null;
-  document.addEventListener('click', (e) => {
-    const b = e.target.closest('button.pics');
-    if (!b) return;
+  // Full-size viewer: drag to compare one spot, step through the rest with the buttons.
+  let dlg = null, set = [], at = 0, turn = 0;
+  const load1 = (u) => new Promise((ok) => { const m = new Image(); m.onload = m.onerror = ok; m.src = u; });
+  const step = async (i) => {
+    at = i;
+    const x = set[i], t = ++turn, $ = (q) => dlg.querySelector(q);
+    $('.pics-name').innerHTML = `<b>${esc(x.name)}</b><span>${x.ha} ${EN ? 'ha of concentrated change' : '公頃集中變化'}</span>`;
+    $('.pics-n').textContent = `${i + 1} / ${set.length}`;
+    $('.pics-nav').hidden = set.length < 2;
+    $('.prev').disabled = !i; $('.next').disabled = i === set.length - 1;
+    $('.report').href = `town.html?c=${x.c}`;
+    $('.ba').classList.add('busy');
+    await Promise.all([load1(x.a), load1(x.b)]); // swap both at once, never a mixed pair
+    if (t !== turn) return;
+    $('.before').src = x.a; $('.after').src = x.b;
+    $('input').value = 50; $('.ba').style.setProperty('--x', '50%');
+    $('.ba').classList.remove('busy');
+    if (set[i + 1]) { load1(set[i + 1].a); load1(set[i + 1].b); }
+  };
+  const openSpots = (list, i = 0) => {
+    if (!list.length) return;
     if (!dlg) {
       dlg = document.createElement('dialog');
       dlg.className = 'pics-dlg';
       dlg.setAttribute('aria-label', EN ? 'Before and after' : '前後比對');
       dlg.innerHTML = `<div class="ba"><img class="before" alt=""><img class="after" alt=""><span class="handle"></span><span class="lab l">${EN ? 'A year earlier' : '一年前'}</span><span class="lab r">${EN ? 'Now' : '現在'}</span><input type="range" min="0" max="100" value="50" aria-label="${EN ? 'Drag to compare before and after' : '左右拖曳比較前後'}"></div>
-        <div class="pics-foot"><span>${EN ? 'About 1.4 km across. Drag to compare.' : '範圍約 1.4 公里，左右拖曳比較。'}</span><button type="button" class="btn">${EN ? 'Close' : '關閉'}</button></div>`;
+        <div class="pics-foot"><p class="pics-name" aria-live="polite"></p><div class="pics-nav"><button type="button" class="btn ghost prev">${EN ? 'Previous' : '上一個'}</button><span class="pics-n"></span><button type="button" class="btn next">${EN ? 'Next' : '下一個'}</button></div>
+        <div class="pics-end"><a class="btn ghost report">${EN ? 'Report' : '看報告'}</a><button type="button" class="btn ghost shut">${EN ? 'Close' : '關閉'}</button></div></div>`;
       document.body.append(dlg);
       const ba = dlg.querySelector('.ba');
       dlg.querySelector('input').addEventListener('input', (ev) => ba.style.setProperty('--x', `${ev.target.value}%`));
-      dlg.addEventListener('click', (ev) => { if (ev.target === dlg || ev.target.closest('.btn')) dlg.close(); });
+      dlg.querySelector('.prev').onclick = () => step(at - 1);
+      dlg.querySelector('.next').onclick = () => step(at + 1);
+      dlg.addEventListener('click', (ev) => { if (ev.target === dlg || ev.target.closest('.shut')) dlg.close(); });
     }
-    dlg.querySelector('.before').src = b.dataset.a;
-    dlg.querySelector('.after').src = b.dataset.b;
-    dlg.querySelector('input').value = 50;
-    dlg.querySelector('.ba').style.setProperty('--x', '50%');
+    set = list;
     dlg.showModal();
+    step(Math.max(0, i));
+  };
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('button.pics');
+    if (!b) return;
+    // The page may supply its full order; otherwise step through the pictures on the page.
+    const own = seen.get(b.dataset.spot), page = window.EDEvents.spotOrder && window.EDEvents.spotOrder();
+    let list = page && page.length ? page : [...document.querySelectorAll('button.pics')].map((x) => seen.get(x.dataset.spot));
+    let i = list.findIndex((x) => x.a === own.a);
+    if (i < 0) { list = [own]; i = 0; }
+    openSpots(list, i);
   });
-  window.EDEvents = { size, spotPics, load, match, line, reportUrl, farmShare, farmTag, farmLine };
+  window.EDEvents = { size, spotPics, spotEntry: entry, openSpots, load, match, line, reportUrl, farmShare, farmTag, farmLine };
 })();

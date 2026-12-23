@@ -82,7 +82,7 @@
 <div class="toast" id="toast" role="status"></div>
 <script src="vendor/leaflet/leaflet.js?v=1.9.4"></script>
 <script src="nav.js?v=21"></script>
-<script src="events.js?v=7"></script>
+<script src="events.js?v=8"></script>
 <script src="edlib.js?v=6"></script>
 <script>
 (async () => {
@@ -199,6 +199,8 @@
     ? `index.html#${(+t.lat).toFixed(4)},${(+t.lon).toFixed(4)},5,range,${weekly.windowA.start},${weekly.windowA.end},${weekly.windowB.start},${weekly.windowB.end}` : ED.mapLink(t);
   const counties = [...new Set(rows.map((r) => r.t.k))];
   $('wk').innerHTML += counties.map((k) => `<option value="${esc(k)}">${esc(ED.county(k))}</option>`).join('');
+  const byCode = new Map(rows.map((r) => [String(r.t.c), r.t]));
+  EDEvents.spotName = (a) => byCode.has(String(a.c)) && ED.label(byCode.get(String(a.c)));
   let shown = 10;
   const drawWatch = () => {
     const k = $('wk').value, only = $('wHot').checked;

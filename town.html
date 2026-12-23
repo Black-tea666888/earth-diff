@@ -78,7 +78,7 @@
 <script src="nav.js?v=21"></script>
 <script src="edlib.js?v=6"></script>
 <script src="edview.js?v=1"></script>
-<script src="events.js?v=7"></script>
+<script src="events.js?v=8"></script>
 <script>
 (async () => {
   const { METRICS, esc, km, load, value, fmt, mapLink, townLink, isWatched, toggleWatch, share } = ED;
@@ -134,6 +134,7 @@
   const dsRow = debris && debris.towns[tw.k + tw.n];
   const ds = { length: dsRow ? dsRow[0] : 0 }, dsHi = dsRow ? dsRow[1] : 0;
   const flag = alerts && (alerts.items || []).find((a) => String(a.c) === String(tw.c));
+  EDEvents.spotName = () => label(tw);
   const wk = weekly && (weekly.all || []).find((a) => String(a.c) === String(tw.c));
   const netOf = EDEvents.size;
   const wkRank = wk ? 1 + weekly.all.filter((a) => netOf(a) > netOf(wk)).length : null;
