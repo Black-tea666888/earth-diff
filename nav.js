@@ -235,5 +235,36 @@
     location.reload();
   }; });
 
+  // Before/after pictures: drag from anywhere on the picture. The range input stays for the keyboard and screen readers;
+  // on its own it only moves on iPhone when the finger starts exactly on its hidden thumb.
+  const slide = (box, e) => {
+    const input = box.querySelector('input[type=range]'), r = box.getBoundingClientRect();
+    input.step = '0.1';
+    input.value = Math.min(100, Math.max(0, ((e.clientX - r.left) / r.width) * 100));
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  let held = null;
+  document.addEventListener('pointerdown', (e) => {
+    const box = e.button === 0 && e.target.closest?.('.ba');
+    if (!box || !box.querySelector('input[type=range]')) return;
+    // A finger may be about to scroll the page: the line follows only once it moves sideways, or on a plain tap.
+    held = { box, x: e.clientX, y: e.clientY, on: e.pointerType === 'mouse' };
+    box.setPointerCapture(e.pointerId);
+    if (held.on) slide(box, e);
+  });
+  document.addEventListener('pointermove', (e) => {
+    if (!held) return;
+    const dx = Math.abs(e.clientX - held.x), dy = Math.abs(e.clientY - held.y);
+    if (!held.on && dx > 5 && dx > dy) held.on = true;
+    if (held.on) slide(held.box, e);
+  });
+  document.addEventListener('pointerup', (e) => {
+    if (!held) return;
+    const { box, x, y, on } = held; held = null;
+    if (on || Math.hypot(e.clientX - x, e.clientY - y) < 8) slide(box, e);
+    box.querySelector('input[type=range]').step = '1'; // arrow keys move a whole step
+  });
+  document.addEventListener('pointercancel', () => { held = null; }); // the page took the gesture for scrolling
+
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

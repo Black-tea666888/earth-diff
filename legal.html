@@ -103,7 +103,7 @@ try { if (localStorage.getItem('earth-diff-lang') === 'en') document.documentEle
   <h2 id="privacy">隱私</h2>
   <h3>不登入時</h3>
   <ul>
-    <li>收藏的地點、最近比對、語言、是否看過開場與教學，只存在你的瀏覽器（localStorage、sessionStorage），不會傳給本站。</li>
+    <li>收藏的地點、關注的鄉鎮、最近看過的鄉鎮、最近 12 次比對的影像與結果、語言、是否看過開場與教學，只存在你的瀏覽器（localStorage、sessionStorage、IndexedDB），不會傳給本站。在瀏覽器清除這個網站的資料就會全部刪除。</li>
     <li>本站沒有廣告、沒有追蹤或分析程式，也不使用追蹤型 Cookie。</li>
   </ul>
   <h3>用 Google 登入時</h3>
@@ -131,6 +131,6 @@ try {
 } catch (e) { /* storage blocked */ }
 document.documentElement.classList.remove('en-wait');
 </script>
-<script src="nav.js?v=21"></script>
+<script src="nav.js?v=22"></script>
 </body>
 </html>

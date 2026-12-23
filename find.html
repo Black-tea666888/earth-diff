@@ -11,7 +11,7 @@
 <meta name="description" content="輸入地址或用定位，看你住的鄉鎮這幾年的衛星地表變化。">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Earth Diff">
-<meta property="og:title" content="查我家附近這十年變了什麼｜Earth Diff">
+<meta property="og:title" content="查我家附近這幾年變了什麼｜Earth Diff">
 <meta property="og:description" content="輸入地址或用定位，看你住的鄉鎮這幾年的衛星地表變化。">
 <meta property="og:url" content="https://black-tea666888.github.io/earth-diff/find.html">
 <meta property="og:image" content="https://black-tea666888.github.io/earth-diff/og.jpg">
@@ -20,7 +20,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="alternate" type="application/atom+xml" title="Earth Diff：台灣地表變化" href="data/feed.xml">
 <link rel="icon" href="favicon.svg">
-<link rel="stylesheet" href="sub.css?v=10">
+<link rel="stylesheet" href="sub.css?v=11">
 <style>
   main { max-width: 640px; margin: 0 auto; padding: 32px 20px 60px; }
   h1 { font-size: 24px; margin: 0 0 16px; }
@@ -57,7 +57,7 @@
 </head>
 <body>
 <main>
-  <h1 data-en="What changed near me?">我家附近這十年變了什麼？</h1>
+  <h1 data-en="What changed near me?">我家附近這幾年變了什麼？</h1>
   <form id="f">
     <input id="addr" placeholder="例如：花蓮縣秀林鄉…" data-en-placeholder="e.g. Xiulin, Hualien" autocomplete="street-address" required>
     <button id="go" data-en="Search">查詢</button>
@@ -100,8 +100,12 @@
   };
   const shareLink = (tw) => `${location.origin}${location.pathname.replace(/find\.html$/, '')}index.html#${[tw.lat.toFixed(4), tw.lon.toFixed(4), 5, 'year', YA, YB].join(',')}`;
 
+  // Townships looked at on this device (codes only, never the address typed).
+  const LAST = 'earth-diff-last-towns';
+  const lastSeen = () => { try { return JSON.parse(localStorage.getItem(LAST)) || []; } catch (e) { return []; } };
   function render(place, tw) {
     $('ideas').hidden = true;
+    try { localStorage.setItem(LAST, JSON.stringify([tw.c, ...lastSeen().filter((c) => String(c) !== String(tw.c))].slice(0, 4))); } catch (e) { /* storage blocked */ }
     const s = stats[String(tw.c)];
     const d = km(place.lat, place.lon, tw.lat, tw.lon).toFixed(1);
     const h = s ? s.h : [0, 0, 0, 0, 0];
@@ -268,7 +272,9 @@
     const net = (a) => a.haConc ?? (a.haBare || 0) + (a.haLoss || 0) - (a.haGain || 0);
     const wk = (wkd?.all || []).filter((a) => a.flag).sort((a, b) => net(b) - net(a)).slice(0, 5);
     if ($('out').innerHTML) return;
-    $('ideas').innerHTML = `<div class="card ideas"><h2>${T('試試這些地方', 'Try one of these')}</h2><div class="chips">${ex.map((t) => `<button type="button" data-c="${t.c}">${esc(ED.label(t))}</button>`).join('')}</div></div>`
+    const chips = (l) => `<div class="chips">${l.map((t) => `<button type="button" data-c="${t.c}">${esc(ED.label(t))}</button>`).join('')}</div>`;
+    const seen = lastSeen().map((c) => towns.find((t) => String(t.c) === String(c))).filter(Boolean);
+    $('ideas').innerHTML = (seen.length ? `<div class="card ideas"><h2>${T('最近看過', 'Recently viewed')}</h2>${chips(seen)}</div>` : '') + `<div class="card ideas"><h2>${T('試試這些地方', 'Try one of these')}</h2>${chips(ex.filter((t) => !seen.includes(t)))}</div>`
       + (wk.length ? `<div class="card ideas"><h2>${T('本週變化最大', 'Most change this week')}</h2><div style="margin-top:8px">${wk.map((a) => { const t = towns.find((x) => String(x.c) === String(a.c)); return t ? `<a class="wk" href="town.html?c=${t.c}">${esc(ED.label(t))}<span>${Math.round(net(a))} ${T('公頃', 'ha')}</span></a>` : ''; }).join('')}</div></div>` : '');
     $('ideas').querySelectorAll('[data-c]').forEach((b) => { b.onclick = () => showTown(b.dataset.c); });
   }).catch(() => {});
@@ -319,6 +325,6 @@
     } finally { $('go').disabled = false; }
   });
 </script>
-<script src="nav.js?v=21"></script>
+<script src="nav.js?v=22"></script>
 </body>
 </html>
