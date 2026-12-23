@@ -86,8 +86,9 @@ button, input, select { font: inherit; color: inherit; }
   text-align: left; border: 1px solid var(--rule); background: var(--surface); color: inherit; font: inherit;
   border-radius: var(--r-sm); padding: 0 0 8px; cursor: pointer; line-height: 1.35; overflow: hidden;
 }
+.preset { display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; } /* pictures line up at the top even when one title is longer */
 .preset[hidden] { display: none; }
-.preset img { display: block; width: 100%; height: 96px; object-fit: cover; background: var(--rule); margin-bottom: 6px; }
+.preset img { display: block; flex: none; width: 100%; height: 96px; object-fit: cover; background: var(--rule); margin-bottom: 6px; }
 .preset b { display: block; font-size: 13.5px; padding: 0 9px; }
 .preset small { display: block; color: var(--ink-2); font-size: 12px; padding: 0 9px; }
 .preset:hover, .preset[aria-pressed="true"] { border-color: var(--ink); }
