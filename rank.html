@@ -26,6 +26,7 @@
   .split { display: grid; gap: 18px; }
   .split > * { min-width: 0; }
   .mapbox { --evm-h: 52vh; }
+  #map:empty { height: min(68vh, 560px); border-radius: 16px; background: #0a1f26; }
   #map:empty { aspect-ratio: 805 / 1200; max-height: calc(var(--evm-h) + 26px); width: 100%; }
   .mapbox .evm svg { aspect-ratio: 805 / 1108; }
   .picked { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 56px; margin-top: 8px; padding: 8px 12px; border: 1px solid var(--rule); border-radius: 12px; background: var(--surface); font-size: 14.5px; }
@@ -71,7 +72,7 @@
     </div>
     </div>
     <div class="split">
-    <div class="mapbox"><div id="map"></div><div class="picked" id="picked" aria-live="polite"><span data-en="Tap a township on the map.">點地圖上的鄉鎮看數字。</span></div></div>
+    <div class="mapbox"><div class="seg full" id="dim" role="group" aria-label="地圖樣式" data-en-aria="Map style" style="margin-bottom:8px"><button type="button" aria-pressed="true" data-d="3d" data-en="3D">立體</button><button type="button" aria-pressed="false" data-d="flat" data-en="Flat">平面</button></div><div id="map"></div><div class="picked" id="picked" aria-live="polite"><span data-en="Tap a township on the map.">點地圖上的鄉鎮看數字。</span></div></div>
     <div>
     <ol id="list"><li class="skel" style="height:64px;margin-bottom:8px;list-style:none"></li><li class="skel" style="height:64px;margin-bottom:8px;list-style:none"></li><li class="skel" style="height:64px;margin-bottom:8px;list-style:none"></li><li class="skel" style="height:64px;margin-bottom:8px;list-style:none"></li><li class="skel" style="height:64px;margin-bottom:8px;list-style:none"></li></ol>
     <button class="btn ghost more" id="more" hidden data-en="Show more">顯示更多</button>
@@ -103,10 +104,24 @@
   let order = 'desc', shown = 20, map = null, ranks = new Map(), focused = null;
   const by = new Map(towns.map((x) => [String(x.c), x]));
   // The map loads after the list; without it the page works as before.
-  fetch('data/shapes-tw.json').then((r) => r.json()).then((shapes) => {
-    map = EDView.map($('map'), { shapes, name: (c) => (by.has(c) ? ED.label(by.get(c)) : ''), onPick: pickTown, aria: T('全台鄉鎮變化地圖', 'Map of change by township') });
+  let solid = true, shapes = null;
+  try { solid = localStorage.getItem('earth-diff-rank-map') !== 'flat'; } catch (e) { /* storage blocked */ }
+  async function makeMap() {
+    const opts = { shapes, name: (c) => (by.has(c) ? ED.label(by.get(c)) : ''), onPick: pickTown, en: EN, aria: T('全台鄉鎮變化地圖', 'Map of change by township') };
+    map?.dispose?.(); map = null; focused = null;
+    if (solid) {
+      try { map = (await import('./skyline.js?v=1')).createSkyline($('map'), opts); } catch (e) { console.warn('3D map', e); solid = false; $('dim').style.display = 'none'; } // no WebGL2: the flat map
+    }
+    if (!solid) { $('map').className = ''; map = EDView.map($('map'), opts); }
+    $('dim').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.d === '3d') === solid)));
     drawMap();
-  }).catch(() => { document.querySelector('.mapbox').hidden = true; });
+  }
+  $('dim').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b || !shapes || (b.dataset.d === '3d') === solid) return;
+    solid = !solid; try { localStorage.setItem('earth-diff-rank-map', solid ? '3d' : 'flat'); } catch (x) { /* storage blocked */ }
+    makeMap();
+  });
+  fetch('data/shapes-tw.json').then((r) => r.json()).then((s) => { shapes = s; return makeMap(); }).catch(() => { document.querySelector('.mapbox').hidden = true; });
   function pickTown(c) {
     const x = by.get(String(c)), m = METRICS.find((y) => y.id === $('metric').value); if (!x) return;
     map?.select(c); picked = x;

@@ -20,7 +20,7 @@ out vec4 o;
 void main() {
   float edge = uTime * 1.02 - .01, now = step(vUv.x, edge);
   vec3 c = mix(texture(uA, vUv).rgb, texture(uB, vUv).rgb, now);
-  float light = .72 + .42 * max(dot(normalize(vN), normalize(vec3(-.55, .75, -.45))), 0.);
+  float light = .8 + .46 * max(dot(normalize(vN), normalize(vec3(-.55, .75, -.45))), 0.);
   c *= mix(1., light, 1. - vCut);
   vec4 m = texture(uM, vUv);
   c = mix(c, m.rgb, m.a * uMarks * (.6 + .16 * sin(uClock * 3.)) * (1. - vCut));
@@ -166,8 +166,10 @@ export async function createTerrain(host, opt) {
     gl.uniform1f(loc.uScan, st.time > .004 && st.time < .996 ? 1 : 0);
     gl.drawElements(gl.TRIANGLES, M.idx.length, gl.UNSIGNED_SHORT, 0);
     const [px, py] = project(m, (M.peak[0] - .5) * 2, M.peak[2] * M.scale * st.rise + .02, (M.peak[1] - .5) * 2), [nx, ny] = project(m, 0, M.north * M.scale * st.rise + .03, -1);
+    peak.classList.toggle('left', px > W - 84); // near the right edge the height is written on the other side
     peak.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px)`; north.style.transform = `translate(${nx.toFixed(1)}px, ${ny.toFixed(1)}px)`;
     peak.style.opacity = st.rise > .9 ? 1 : 0;
+    north.style.opacity = Math.abs(nx - px - 25) < 55 && Math.abs(ny - py) < 26 ? 0 : ''; // never over the height
   }
   const resize = () => {
     W = host.clientWidth; H = host.clientHeight; if (!W || !H) return;
@@ -236,10 +238,10 @@ export async function createTerrain(host, opt) {
 
 // ---------- the stage: picture, timeline and buttons, used by the township report and the map ----------
 const CSS = `.tr { position: relative; border-radius: 16px; overflow: hidden; color: #eaf6f3; background: radial-gradient(120% 90% at 50% 18%, #17424a 0%, #0b2229 48%, #061318 100%); isolation: isolate; }
-.tr-view { position: relative; aspect-ratio: 1; } .tr-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; cursor: grab; animation: tr-in .5s ease-out; } .tr-view canvas:active { cursor: grabbing; } .tr-view canvas:focus-visible { outline: 2px solid #5eead4; outline-offset: -3px; border-radius: 16px; }
+.tr-view { position: relative; aspect-ratio: 1; max-height: min(64vh, 560px); width: 100%; } .tr-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; cursor: grab; animation: tr-in .5s ease-out; } .tr-view canvas:active { cursor: grabbing; } .tr-view canvas:focus-visible { outline: 2px solid #5eead4; outline-offset: -3px; border-radius: 16px; }
 @keyframes tr-in { from { opacity: 0; } }
 .tr-tags { position: absolute; inset: 0; pointer-events: none; overflow: hidden; } .tr-tags span { position: absolute; left: 0; top: 0; will-change: transform; }
-.tr-peak { transition: opacity .4s; opacity: 0; } .tr-peak, .tr-north { font-size: 12px; line-height: 1; font-weight: 600; text-shadow: 0 1px 4px #000c; white-space: nowrap; } .tr-peak { margin: -34px 0 0 -1px; padding: 0 0 22px 7px; border-left: 1px solid #ffffffb0; } .tr-north { margin: -20px 0 0 -.5px; padding: 0 0 8px 5px; border-left: 1px solid #ffffff80; opacity: .85; }
+.tr-peak { transition: opacity .4s; opacity: 0; } .tr-peak, .tr-north { font-size: 12px; line-height: 1; font-weight: 600; text-shadow: 0 1px 4px #000c; white-space: nowrap; } .tr-peak { margin: -34px 0 0 -1px; padding: 0 0 22px 7px; border-left: 1px solid #ffffffb0; } .tr-peak.left { margin-left: 0; padding: 0 7px 22px 0; border-left: 0; border-right: 1px solid #ffffffb0; translate: -100% 0; } .tr-north { margin: -20px 0 0 -.5px; padding: 0 0 8px 5px; border-left: 1px solid #ffffff80; opacity: .85; }
 .tr-wait { position: absolute; inset: 0; display: grid; place-content: center; font-size: 14px; } .tr-wait[hidden] { display: none; }
 .tr-top { position: absolute; z-index: 2; inset: 10px 10px auto; display: flex; justify-content: flex-end; gap: 8px; pointer-events: none; } .tr-top button { pointer-events: auto; }
 .tr button { font: inherit; font-size: 14px; font-weight: 600; min-height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid #ffffff2e; background: #04141ab8; color: #eaf6f3; cursor: pointer; } .tr button:hover { background: #0c2c35; } .tr button[aria-pressed=true] { background: #eaf6f3; color: #0b2229; } .tr button:focus-visible, .tr input:focus-visible { outline: 2px solid #5eead4; outline-offset: 2px; }
@@ -247,7 +249,7 @@ const CSS = `.tr { position: relative; border-radius: 16px; overflow: hidden; co
 .tr input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 40px; min-height: 0; margin: 0; padding: 0; border: 0; box-shadow: none; background: none; cursor: pointer; } .tr input::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, #5eead4 var(--v, 0%), #ffffff33 var(--v, 0%)); } .tr input::-moz-range-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, #5eead4 var(--v, 0%), #ffffff33 var(--v, 0%)); }
 .tr input::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -10px; border-radius: 50%; background: #fff; box-shadow: 0 1px 6px #0009; } .tr input::-moz-range-thumb { width: 24px; height: 24px; border: 0; border-radius: 50%; background: #fff; }
 .tr-acts { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .tr-note { flex: 1 1 160px; margin: 0; font-size: 12.5px; line-height: 1.5; color: #b9d0cd; }
-.tr-big { position: fixed; inset: 0; z-index: 9999; border-radius: 0; display: flex; flex-direction: column; } .tr-big .tr-view { flex: 1; aspect-ratio: auto; min-height: 0; } .tr-big canvas { touch-action: none; } .tr-big .tr-bar { padding-bottom: calc(14px + env(safe-area-inset-bottom)); width: min(100%, 720px); margin: 0 auto; box-sizing: border-box; } .tr-big .tr-top { top: calc(10px + env(safe-area-inset-top)); }
+.tr-big { position: fixed; inset: 0; z-index: 9999; border-radius: 0; display: flex; flex-direction: column; } .tr-big .tr-view { max-height: none; flex: 1; aspect-ratio: auto; min-height: 0; } .tr-big canvas { touch-action: none; } .tr-big .tr-bar { padding-bottom: calc(14px + env(safe-area-inset-bottom)); width: min(100%, 720px); margin: 0 auto; box-sizing: border-box; } .tr-big .tr-top { top: calc(10px + env(safe-area-inset-top)); }
 @media (prefers-reduced-motion: reduce) { .tr-view canvas { animation: none; } }`;
 
 // load(): resolves to { heights, a, b, marks, sizeKm, name, labels: [before, after] }. Returns { el, reload, close }.

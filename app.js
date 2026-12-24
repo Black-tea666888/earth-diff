@@ -1463,6 +1463,33 @@ async function start({ reuse = false } = {}) {
   }
 }
 
+// ---------- 3D ground view (terrain.js, loaded only when asked for) ----------
+let ground = null;
+async function groundData() {
+  const { rgbaA, rgbaB, change, grid, P, town } = state.last;
+  const pic = (rgba, sharp = true) => {
+    const c = document.createElement('canvas'); c.width = grid.w; c.height = grid.h;
+    c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(sharp ? sharpened(rgba, grid.w, grid.h) : rgba), grid.w, grid.h), 0, 0);
+    return c;
+  };
+  const T3 = await import('./terrain.js?v=1');
+  // Townships have their heights prepared; anywhere else they are fetched for the box on screen.
+  const heights = town ? await T3.loadHeights(`${cacheBase()}/${town.c}/dem.png`) : await (await import('./heights.js?v=1')).fetchHeights(grid);
+  return { heights, a: pic(rgbaA), b: pic(rgbaB), marks: pic(core.rgbaChange(change, grid, 235), false), sizeKm: grid.sizeKm, name: town ? townName(town) : '', labels: [P.labA, P.labB] };
+}
+$('view3d').addEventListener('click', async () => {
+  const btn = $('view3d'), flat = [$('compare'), btn, document.querySelector('.zoom-hint'), document.querySelector('.toggles')];
+  btn.disabled = true;
+  try {
+    const { mountStage } = await import('./terrain.js?v=1');
+    const home = document.createElement('div'), hide = (on) => flat.forEach((x) => { x.style.display = on ? 'none' : ''; });
+    $('compare').before(home); hide(true);
+    ground = mountStage(home, { en: lang === 'en', load: groundData, onClose: () => { ground = null; hide(false); home.remove(); btn.focus({ preventScroll: true }); } });
+    home.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
+  } catch (e) { console.warn('3D view', e); status(t('立體地形載入失敗，請再試一次。', 'The 3D view could not load. Please try again.'), true); }
+  btn.disabled = false;
+});
+
 // ---------- render ----------
 function paint(canvas, rgba, grid) {
   canvas.width = grid.w; canvas.height = grid.h;
@@ -1523,6 +1550,7 @@ function render() {
   repaintChange();
   $('labA').textContent = `${t('之前', 'Before')} ${P.labA}`;
   $('labB').textContent = `${t('之後', 'After')} ${P.labB}`;
+  ground?.reload(); // the 3D view follows the place
   // Which place, then what was compared.
   const where = state.last.town ? townName(state.last.town) : state.last.cache ? state.place : jobPlace();
   $('rTitle').textContent = t(`${where}，${P.labA} 對比 ${P.labB}`, `${where}, ${P.labA} vs ${P.labB}`);

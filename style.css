@@ -1199,3 +1199,8 @@ html, body { overflow-x: hidden; overflow-x: clip; max-width: 100%; }
 
 /* Opened results start below the sticky tabs, not under them. */
 #result { scroll-margin-top: 62px; }
+
+/* Opens the 3D ground view of the result. */
+.btn-3d { display: block; width: 100%; min-height: 46px; margin: 10px 0 4px; border: 0; border-radius: 12px; background: #0b2229; color: #eaf6f3; font: inherit; font-weight: 700; cursor: pointer; }
+.btn-3d:hover { background: #123a44; }
+:root[data-theme=dark] .btn-3d { background: #eaf6f3; color: #0b2229; }
