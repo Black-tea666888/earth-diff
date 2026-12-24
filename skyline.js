@@ -68,7 +68,7 @@ function triangles(p) {
 
 const CSS = `.sky { position: relative; height: min(68vh, 560px); border-radius: 16px; overflow: hidden; color: #eaf6f3; background: radial-gradient(110% 80% at 50% 30%, #143c45 0%, #0a1f26 55%, #061318 100%); }
 .sky canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; cursor: grab; } .sky canvas:active { cursor: grabbing; } .sky canvas:focus-visible { outline: 2px solid #5eead4; outline-offset: -3px; border-radius: 16px; }
-.sky-tags { position: absolute; inset: 0; pointer-events: none; overflow: hidden; } .sky-tags span { position: absolute; left: 0; top: 0; margin: -36px 0 0 -1px; padding: 0 0 18px 6px; border-left: 1px solid #ffffff90; font-size: 12px; line-height: 1.25; white-space: nowrap; text-shadow: 0 1px 4px #000d; will-change: transform; } .sky-tags b { display: block; font-weight: 700; } .sky-tags span.on { z-index: 2; border-color: #fff; }
+.sky-tags { position: absolute; inset: 0; pointer-events: none; overflow: hidden; } .sky-tags span { position: absolute; left: 0; top: 0; margin: -36px 0 0 -1px; padding: 0 0 18px 6px; border-left: 1px solid #ffffff90; font-size: 12px; line-height: 1.25; white-space: nowrap; text-shadow: 0 1px 4px #000d; will-change: transform; } .sky-tags b { display: block; font-weight: 700; } .sky-tags span.l { margin-left: 1px; padding: 0 6px 18px 0; border-left: 0; border-right: 1px solid #ffffff90; text-align: right; } .sky-tags span.on { z-index: 2; border-color: #fff; }
 .sky-note { position: absolute; left: 14px; right: 14px; bottom: 10px; margin: 0; font-size: 12.5px; color: #b9d0cd; pointer-events: none; }`;
 
 export function createSkyline(el, { shapes, name, onPick, aria = '', en = false }) {
@@ -153,16 +153,23 @@ export function createSkyline(el, { shapes, name, onPick, aria = '', en = false 
       const [, cx, cy] = shapes.shapes[codes[i]], b = boxes[i], [x, z] = world(cx ?? (b[0] + b[2]) / 2, cy ?? (b[1] + b[3]) / 2), y = height(i), m = mvp;
       const w = m[3] * x + m[7] * y + m[11] * z + m[15], sx = ((m[0] * x + m[4] * y + m[8] * z + m[12]) / w * .5 + .5) * W, sy = (.5 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / w * .5) * H;
       // Names that would sit on top of a more important one wait until there is room.
-      const wd = node.offsetWidth, hit = used.some((u) => sx < u[0] + u[2] + 4 && u[0] < sx + wd + 4 && Math.abs(sy - u[1]) < 34) || sx + wd > W || sx < 0 || sy < 36;
-      node.style.visibility = hit && i !== picked ? 'hidden' : ''; if (!hit) used.push([sx, sy, wd]);
-      node.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px)`;
+      // A name that does not fit on the right of its column goes on the left.
+      const wd = node.offsetWidth, left = sx + wd > W && sx - wd >= 0, x0 = left ? sx - wd : sx;
+      const hit = used.some((u) => x0 < u[0] + u[2] + 4 && u[0] < x0 + wd + 4 && Math.abs(sy - u[1]) < 34) || x0 + wd > W || x0 < 0 || sy < 36;
+      node.classList.toggle('l', left);
+      node.style.visibility = hit && i !== picked ? 'hidden' : ''; if (!hit) used.push([x0, sy, wd]);
+      node.style.transform = `translate(${x0.toFixed(1)}px, ${sy.toFixed(1)}px)`;
     }
   }
   function label() {
     if (!st) return;
     const vals = codes.map((c, i) => ({ i, v: st.value(c) })).filter((x) => x.v != null && (!st.only || st.only(codes[x.i]))).sort((a, b) => Math.abs(b.v) - Math.abs(a.v)).slice(0, 5).map((x) => x.i);
     if (picked >= 0) { const at = vals.indexOf(picked); if (at >= 0) vals.splice(at, 1); vals.unshift(picked); }
-    tags.innerHTML = vals.map((i) => `<span class="${i === picked ? 'on' : ''}"><b>${esc(name(codes[i]))}</b>${st.value(codes[i]) == null ? '' : esc(st.fmt(st.value(codes[i])))}</span>`).join('');
+    // "Dapu Township, Chiayi County": the county goes on the second line, so long English names take less width.
+    tags.innerHTML = vals.map((i) => {
+      const [town, county] = name(codes[i]).split(', '), v = st.value(codes[i]);
+      return `<span class="${i === picked ? 'on' : ''}"><b>${esc(town)}</b>${esc([county, v == null ? '' : st.fmt(v)].filter(Boolean).join(' · '))}</span>`;
+    }).join('');
     tagged = vals.map((i, k) => ({ i, node: tags.children[k] }));
   }
 

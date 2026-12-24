@@ -50,9 +50,10 @@
   .chip img { width: 40px; height: 40px; border-radius: 8px; object-fit: cover; flex: none; }
   .cmp { display: flex; gap: 8px; margin-top: 8px; }
   .sib { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13.5px; margin: 4px 0 10px; }
-  .sib a { text-decoration: none; padding: 6px 10px; border: 1px solid var(--rule); border-radius: 999px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 38%; }
+  .sib a { text-decoration: none; padding: 6px 10px; border: 1px solid var(--rule); border-radius: 999px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .sib a:hover { border-color: var(--scan); }
-  .sib span { color: var(--ink-2); white-space: nowrap; }
+  .sib > span { color: var(--ink-2); white-space: nowrap; flex: none; }
+  @media (max-width: 520px) { .sib { gap: 6px; } .sib a { padding-inline: 8px; } .sib > span span { display: none; } } /* the title already names the county */
   .jump { position: sticky; top: 49px; z-index: 40; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 18px -16px 0; padding: 8px 16px; background: color-mix(in srgb, var(--ground) 90%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
   .jump::-webkit-scrollbar { display: none; }
   .jump a { flex: none; font-size: 13.5px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--rule); color: var(--ink-2); text-decoration: none; background: var(--surface); }
@@ -161,7 +162,7 @@
   $('app').innerHTML = `
     <h1>${esc(label(tw))}</h1>
     <p class="sub">${T(`${esc(tw.en || '')}，${ED.YA} → ${ED.YB}`, `${ED.YA} → ${ED.YB}`)}</p>
-    ${(() => { const i = county.findIndex((x) => x.c === tw.c), pv = county[(i - 1 + county.length) % county.length], nx = county[(i + 1) % county.length]; return county.length > 1 ? `<nav class="sib" aria-label="${T('同縣市其他鄉鎮', 'Other townships in this county')}"><a href="town.html?c=${pv.c}" rel="prev" aria-keyshortcuts="ArrowLeft">‹ ${esc(EN ? pv.en || pv.n : pv.n)}</a><span>${esc(cty(tw.k))} ${i + 1} / ${county.length}</span><a href="town.html?c=${nx.c}" rel="next" aria-keyshortcuts="ArrowRight">${esc(EN ? nx.en || nx.n : nx.n)} ›</a></nav>` : ''; })()}
+    ${(() => { const i = county.findIndex((x) => x.c === tw.c), pv = county[(i - 1 + county.length) % county.length], nx = county[(i + 1) % county.length]; return county.length > 1 ? `<nav class="sib" aria-label="${T('同縣市其他鄉鎮', 'Other townships in this county')}"><a href="town.html?c=${pv.c}" rel="prev" aria-keyshortcuts="ArrowLeft">‹ ${esc(EN ? pv.en || pv.n : pv.n)}</a><span><span>${esc(cty(tw.k))} </span>${i + 1} / ${county.length}</span><a href="town.html?c=${nx.c}" rel="next" aria-keyshortcuts="ArrowRight">${esc(EN ? nx.en || nx.n : nx.n)} ›</a></nav>` : ''; })()}
     <nav class="jump" aria-label="${T('跳到段落', 'Jump to section')}"><a href="#sec-ba">${T('前後對照', 'Before/after')}</a><a href="#sec-met">${T('六項變化', 'Six changes')}</a><a href="#sec-hist">${T('每週紀錄', 'Weekly')}</a><a href="#sec-cmp">${T('比較', 'Compare')}</a><a href="#sec-near">${T('附近', 'Nearby')}</a></nav>
     <h2 id="sec-ba" class="sr">${T('衛星前後對照', 'Before and after from space')}</h2>
     ${wk && wk.img ? `<div class="seg full" role="group" aria-label="${T('比較哪段時間', 'Which period to compare')}" style="margin-bottom:8px"><button type="button" id="vYear" aria-pressed="true">${ED.YA} → ${ED.YB}</button><button type="button" id="vWeek" aria-pressed="false">${T('一年前 → 現在', 'A year ago → now')}</button></div>` : ''}
