@@ -174,6 +174,7 @@
       <input type="range" id="baRange" min="0" max="100" value="50" aria-label="${T(`左右拖曳比較 ${ED.YA} 和 ${ED.YB} 年`, `Drag to compare ${ED.YA} and ${ED.YB}`)}">
     </div>
     <div class="row" style="margin-top:10px">
+      <button class="btn" id="tr3d">${T('立體看', 'View in 3D')}</button>
       <button class="btn ghost" id="clsBtn" aria-pressed="false">${T('標出變化', 'Show changes')}</button>
       <span class="note" id="clsHint">${T('左右拖曳比較', 'Drag to compare')}</span>
     </div>
@@ -248,7 +249,7 @@
     im.src = `cache/towns/${tw.c}/cls.png`;
   });
   // The main picture shows the whole township over the years, or this week's most-changed spot against a year earlier.
-  let week = false;
+  let week = false, stage = null;
   const spot = wk && wk.img ? EDEvents.spotEntry(wk, 'weekly', weekly.generated) : null;
   const drawSpot = () => new Promise((res) => {
     const cv = $('clsCv'), ctx = cv.getContext('2d'); ctx.clearRect(0, 0, cv.width, cv.height);
@@ -256,7 +257,7 @@
   });
   const setWeek = async (on) => {
     if (!spot || on === week) return;
-    week = on; ba.classList.toggle('week', on);
+    week = on; ba.classList.toggle('week', on); stage?.reload();
     $('vYear').setAttribute('aria-pressed', String(!on)); $('vWeek').setAttribute('aria-pressed', String(on));
     const src = on ? [spot.a, spot.b] : [`cache/towns/${tw.c}/a.jpg`, `cache/towns/${tw.c}/b.jpg`], labs = on ? [T('一年前', 'A year ago'), T('現在', 'Now')] : [ED.YA, ED.YB];
     ba.classList.remove('show-cls'); $('clsBtn').hidden = on && !spot.m;
@@ -271,6 +272,35 @@
     $('vYear').onclick = () => setWeek(false); $('vWeek').onclick = () => setWeek(true);
     if (location.hash === '#week') setWeek(true);
   }
+  // The same pictures on the real relief (terrain.js, loaded only when asked for).
+  const clsAll = async () => { // every change class in its colour, as in the flat view with nothing singled out
+    await loadCls();
+    const cv = document.createElement('canvas'), was = only, main = $('clsCv'); cv.width = cv.height = 500;
+    only = 0; drawCls(); cv.getContext('2d').drawImage(main, 0, 0); only = was; if (week) await drawSpot(); else drawCls();
+    return cv;
+  };
+  $('tr3d').onclick = async () => {
+    const btn = $('tr3d'), flat = [ba, btn.parentElement];
+    btn.disabled = true;
+    try {
+      const T3 = await import('./terrain.js?v=1');
+      const hide = (on) => flat.forEach((x) => { x.hidden = on; x.style.display = on ? 'none' : ''; });
+      const home = document.createElement('div'); ba.before(home); hide(true);
+      stage = T3.mountStage(home, { en: EN,
+        load: async () => {
+          const all = await T3.loadHeights(`cache/towns/${tw.c}/dem.png`);
+          if (!week) return { heights: all, a: `cache/towns/${tw.c}/a.jpg`, b: `cache/towns/${tw.c}/b.jpg`, marks: await clsAll(), sizeKm: 5, name: label(tw), labels: [String(ED.YA), String(ED.YB)] };
+          // The weekly picture is a 1.4 km window around the spot, kept inside the 5 km box (tools/alerts.mjs spotImages).
+          const s = wk.spots[0], km = 111.32, size = .28;
+          const at = (v) => Math.min(1 - size, Math.max(0, v - size / 2));
+          const left = at(.5 + (s.lon - tw.lon) * km * Math.cos(tw.lat * Math.PI / 180) / 5), top = at(.5 - (s.lat - tw.lat) * km / 5);
+          return { heights: T3.cropHeights(all, left, top, size), a: spot.a, b: spot.b, marks: spot.m, sizeKm: 1.4, name: label(tw), labels: [T('一年前', 'A year ago'), T('現在', 'Now')] };
+        },
+        onClose: () => { stage = null; hide(false); home.remove(); btn.focus(); } });
+      stage.el.querySelector('[data-k=play]').focus({ preventScroll: true });
+    } catch (e) { $('clsHint').textContent = T('立體地形載入失敗，請再試一次。', 'The 3D view could not load. Please try again.'); }
+    btn.disabled = false;
+  };
   async function setCls(on) { if (week) await drawSpot(); else { await loadCls(); drawCls(); } ba.classList.toggle('show-cls', on); $('clsBtn').setAttribute('aria-pressed', on); $('clsBtn').textContent = on ? T('隱藏變化', 'Hide changes') : T('標出變化', 'Show changes'); }
   $('clsBtn').onclick = () => { only = null; document.querySelectorAll('.met').forEach((x) => x.setAttribute('aria-pressed', 'false')); setCls(!ba.classList.contains('show-cls')); };
   document.querySelectorAll('.met[data-m]').forEach((el) => {
