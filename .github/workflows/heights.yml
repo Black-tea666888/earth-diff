@@ -1,0 +1,35 @@
+name: Prepare ground heights
+
+# Heights for the 3D view (cache/towns and cache/hk, dem.png). Terrain hardly changes, so this runs by hand,
+# or by itself when the tool or this file changes. Existing files are kept.
+on:
+  workflow_dispatch:
+  push:
+    paths: [tools/heights.mjs, heights.js, .github/workflows/heights.yml]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: heights
+  cancel-in-progress: false
+
+jobs:
+  heights:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: node tools/heights.mjs
+      - name: Commit results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add cache/towns cache/hk
+          git diff --cached --quiet && exit 0
+          git commit -m "Add ground heights for the 3D view"
+          bash tools/push.sh
