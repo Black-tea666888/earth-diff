@@ -253,7 +253,7 @@ const CSS = `.tr { position: relative; border-radius: 16px; overflow: hidden; co
 @media (prefers-reduced-motion: reduce) { .tr-view canvas { animation: none; } }`;
 
 // load(): resolves to { heights, a, b, marks, sizeKm, name, labels: [before, after] }. Returns { el, reload, close }.
-export function mountStage(place, { load, en = false, onClose }) {
+export function mountStage(place, { load, en = false, auto = false, onClose }) {
   const T = (zh, e) => (en ? e : zh), reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (!document.getElementById('tr-css')) document.head.insertAdjacentHTML('beforeend', `<style id="tr-css">${CSS}</style>`);
   const el = document.createElement('section');
@@ -266,8 +266,9 @@ export function mountStage(place, { load, en = false, onClose }) {
   const $ = (q) => el.querySelector(q), wait = $('.tr-wait'), range = $('input'), [la, lb] = el.querySelectorAll('.tr-time span');
   let view = null, gone = false, turn = 0;
   const show = (v) => { range.value = v * 100; range.style.setProperty('--v', `${v * 100}%`); la.classList.toggle('on', v < .5); lb.classList.toggle('on', v >= .5); };
-  const fail = () => { wait.hidden = false; wait.textContent = T('這台裝置或目前的網路無法顯示立體地形。', 'The 3D view cannot be shown on this device or connection.'); };
-  const close = () => { gone = true; if (el.classList.contains('tr-big')) enlarge(false); view?.dispose(); el.remove(); onClose?.(); };
+  // Opened by itself: fall back to the flat pictures without a message.
+  const fail = () => { if (auto) { close(); return; } wait.hidden = false; wait.textContent = T('這台裝置或目前的網路無法顯示立體地形。', 'The 3D view cannot be shown on this device or connection.'); };
+  const close = (user = false) => { if (gone) return; gone = true; if (el.classList.contains('tr-big')) enlarge(false); view?.dispose(); el.remove(); onClose?.(user); };
   const enlarge = (on) => {
     el.classList.toggle('tr-big', on); document.documentElement.style.overflow = on ? 'hidden' : '';
     $('[data-k=big]').textContent = on ? T('縮小', 'Shrink') : T('放大', 'Enlarge'); $('[data-k=close]').hidden = on;
@@ -276,7 +277,7 @@ export function mountStage(place, { load, en = false, onClose }) {
   };
   el.addEventListener('click', (e) => {
     const k = e.target.closest('[data-k]')?.dataset.k;
-    if (k === 'close') close();
+    if (k === 'close') close(true);
     if (k === 'big') enlarge(!el.classList.contains('tr-big'));
     if (k === 'play') view?.play({ rise: false });
     if (k === 'mark') { const on = e.target.getAttribute('aria-pressed') !== 'true'; e.target.setAttribute('aria-pressed', String(on)); view?.setMarks(on); }

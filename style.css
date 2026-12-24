@@ -1204,3 +1204,14 @@ html, body { overflow-x: hidden; overflow-x: clip; max-width: 100%; }
 .btn-3d { display: block; width: 100%; min-height: 46px; margin: 10px 0 4px; border: 0; border-radius: 12px; background: #0b2229; color: #eaf6f3; font: inherit; font-weight: 700; cursor: pointer; }
 .btn-3d:hover { background: #123a44; }
 :root[data-theme=dark] .btn-3d { background: #eaf6f3; color: #0b2229; }
+
+/* The 3D overview covers the flat map until a place is opened (app.js updateSky). */
+.sky-wrap { position: absolute; left: 0; right: 0; z-index: 700; opacity: 0; transition: opacity .45s; background: #061318; } .sky-wrap[hidden] { display: none; } .sky-wrap.in { opacity: 1; } .sky-wrap:not(.in) { pointer-events: none; }
+#sky.sky { height: 100%; border-radius: 0; } #sky .sky-note { bottom: auto; top: 14px; left: 16px; right: 130px; }
+.sky-flat { position: absolute; top: 10px; right: 10px; z-index: 2; min-height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid #ffffff2e; background: #04141ab8; color: #eaf6f3; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; } .sky-flat:hover { background: #0c2c35; } .sky-flat[hidden] { display: none; }
+.sky-on { z-index: 1001; top: auto; right: 12px; bottom: 34px; } @media (max-width: 860px) { .sky-on { bottom: auto; top: calc(58vh - 74px); } }
+.sky-chips { position: absolute; left: 0; right: 0; bottom: 0; display: flex; gap: 8px; padding: 10px 14px 14px; overflow-x: auto; scrollbar-width: none; } .sky-chips::-webkit-scrollbar { display: none; }
+.sky-chips button { flex: none; min-height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid #ffffff2e; background: #04141ab8; color: #eaf6f3; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; } .sky-chips button[aria-pressed=true] { background: #eaf6f3; color: #0b2229; }
+@media (min-width: 861px) { .sky-chips { justify-content: center; } #sky .sky-note { top: auto; bottom: 66px; left: 0; right: 0; text-align: center; } }
+@media (max-width: 860px) { #map { min-height: 62vh; height: 62vh; } .sky-on { top: calc(62vh - 74px); } }
+@media (prefers-reduced-motion: reduce) { .sky-wrap { transition: none; } }

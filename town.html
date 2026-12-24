@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<script src="theme.js?v=1"></script>
+<script src="theme.js?v=2"></script>
 <meta name="en-title" content="Township land-change report · Earth Diff">
 <meta name="en-ready" content="1">
 <script src="lang.js?v=2"></script>
@@ -280,14 +280,15 @@
     only = 0; drawCls(); cv.getContext('2d').drawImage(main, 0, 0); only = was; if (week) await drawSpot(); else drawCls();
     return cv;
   };
-  $('tr3d').onclick = async () => {
+  const KEEP3D = 'earth-diff-ground', keep = (v) => { try { localStorage.setItem(KEEP3D, v); } catch (e) { /* storage blocked */ } };
+  const open3d = async (auto) => {
     const btn = $('tr3d'), flat = [ba, btn.parentElement];
     btn.disabled = true;
     try {
-      const T3 = await import('./terrain.js?v=1');
+      const T3 = await import('./terrain.js?v=2');
       const hide = (on) => flat.forEach((x) => { x.hidden = on; x.style.display = on ? 'none' : ''; });
       const home = document.createElement('div'); ba.before(home); hide(true);
-      stage = T3.mountStage(home, { en: EN,
+      stage = T3.mountStage(home, { en: EN, auto,
         load: async () => {
           const all = await T3.loadHeights(`cache/towns/${tw.c}/dem.png`);
           if (!week) return { heights: all, a: `cache/towns/${tw.c}/a.jpg`, b: `cache/towns/${tw.c}/b.jpg`, marks: await clsAll(), sizeKm: 5, name: label(tw), labels: [String(ED.YA), String(ED.YB)] };
@@ -297,11 +298,15 @@
           const left = at(.5 + (s.lon - tw.lon) * km * Math.cos(tw.lat * Math.PI / 180) / 5), top = at(.5 - (s.lat - tw.lat) * km / 5);
           return { heights: T3.cropHeights(all, left, top, size), a: spot.a, b: spot.b, marks: spot.m, sizeKm: 1.4, name: label(tw), labels: [T('一年前', 'A year ago'), T('現在', 'Now')] };
         },
-        onClose: () => { stage = null; hide(false); home.remove(); btn.focus(); } });
-      stage.el.querySelector('[data-k=play]').focus({ preventScroll: true });
+        onClose: (user) => { if (user) keep('flat'); stage = null; hide(false); home.remove(); if (user) btn.focus(); } });
+      if (!auto) stage.el.querySelector('[data-k=play]').focus({ preventScroll: true });
     } catch (e) { $('clsHint').textContent = T('立體地形載入失敗，請再試一次。', 'The 3D view could not load. Please try again.'); }
     btn.disabled = false;
   };
+  $('tr3d').onclick = () => { keep('3d'); open3d(false); };
+  // The report opens in 3D unless the visitor went back to the flat pictures before.
+  let flat3d = false; try { flat3d = localStorage.getItem(KEEP3D) === 'flat'; } catch (e) { /* storage blocked */ }
+  if (!flat3d && !navigator.connection?.saveData) setTimeout(() => open3d(true));
   async function setCls(on) { if (week) await drawSpot(); else { await loadCls(); drawCls(); } ba.classList.toggle('show-cls', on); $('clsBtn').setAttribute('aria-pressed', on); $('clsBtn').textContent = on ? T('隱藏變化', 'Hide changes') : T('標出變化', 'Show changes'); }
   $('clsBtn').onclick = () => { only = null; document.querySelectorAll('.met').forEach((x) => x.setAttribute('aria-pressed', 'false')); setCls(!ba.classList.contains('show-cls')); };
   document.querySelectorAll('.met[data-m]').forEach((el) => {

@@ -257,6 +257,7 @@ function loadRgba(url, grid) {
 }
 
 async function showCached(i) {
+  setOverview(false);
   setJob(null);
   const p = PRESETS[i], base = `cache/${p.id}/`;
   state.ctrl?.abort();
@@ -354,6 +355,7 @@ function showPane(id) {
   document.querySelectorAll('.pane').forEach((p) => { p.hidden = p.dataset.pane !== id; });
   $('paneEmpty').hidden = !!state.last || !!job;
   moveTabInk();
+  updateSky();
 }
 // A bar under the tabs that slides to the chosen one.
 function moveTabInk() {
@@ -624,7 +626,7 @@ function styleFor(f) {
     fillColor: fillColor(tw && reliable(tw) ? value(tw) : null),
     fillOpacity: zoomOpacity() * (other ? 0.35 : 1), bubblingMouseEvents: false };
 }
-function restyle() { if (choro) { computeBreaks(); choro.setStyle(styleFor); renderLegend(); } }
+function restyle() { paintSky(); if (choro) { computeBreaks(); choro.setStyle(styleFor); renderLegend(); } }
 map.on('zoomend', () => choro && choro.setStyle(styleFor));
 
 const hoverCard = L.control({ position: 'topright' });
@@ -744,13 +746,14 @@ window.addEventListener('popstate', (e) => {
   state.last = null; $('result').hidden = true; $('lapse').hidden = true;
   clearOverlay(); clearTownLine(); clearPreset();
   $('town').value = ''; $('county').value = '';
-  fillTowns(); renderArea(); restyle(); showPane('explore'); updateMosaic();
+  fillTowns(); renderArea(); restyle(); overview = true; showPane('explore'); updateMosaic();
   const b = regionBounds();
   reducedMotion() ? map.fitBounds(b, fitPad()) : map.flyToBounds(b, { ...fitPad(), duration: 0.9 });
 });
 
 function openTown(tw, fromUser = false, { fly = true } = {}) {
   if (fromUser) markOpened();
+  setOverview(false);
   if (!fromUser) hidePeek();
   state.lat = tw.lat; state.lon = tw.lon; state.place = townName(tw);
   clearPreset(); setSize(TOWN_SIZE); setMode('year');
@@ -1368,7 +1371,7 @@ $('job').addEventListener('click', (e) => {
   const a = e.target.closest('[data-job]')?.dataset.job;
   if (a === 'stop') state.ctrl?.abort();
   if (a === 'retry') start();
-  if (a === 'close') { setJob(null); if (REGION) { const b = regionBounds(); if (state.last) reducedMotion() ? map.fitBounds(b, fitPad()) : map.flyToBounds(b, { ...fitPad(), duration: 1.1 }); } }
+  if (a === 'close') { setJob(null); setOverview(true); if (REGION) { const b = regionBounds(); if (state.last) reducedMotion() ? map.fitBounds(b, fitPad()) : map.flyToBounds(b, { ...fitPad(), duration: 1.1 }); } }
   if (a === 'see') { showPane('result'); $('result').scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' }); }
 });
 
@@ -1386,6 +1389,7 @@ async function start({ reuse = false } = {}) {
   if (P.A[0] > P.A[1] || P.B[0] > P.B[1]) { status(t('開始日期要早於結束日期。', 'The start date must be before the end date.'), true); return; }
   if (P.A[1] >= P.B[0]) { status(t('「之前」的時段要早於「之後」。', 'The “before” period must end before the “after” period starts.'), true); return; }
   showPane('result');
+  setOverview(false);
   state.ctrl?.abort();
   lapse.ctrl?.abort(); stopLapse(); $('lapse').hidden = true;
   const ctrl = new AbortController();
@@ -1463,6 +1467,52 @@ async function start({ reuse = false } = {}) {
   }
 }
 
+// ---------- 3D overview: the region as columns (skyline.js), shown until a place is opened ----------
+const sky = { on: null, region: null, busy: false, want: false };
+try { sky.off = localStorage.getItem('earth-diff-map-3d') === 'flat'; } catch { sky.off = false; }
+let overview = true; // false while a place is open
+function setOverview(v) { overview = v; updateSky(); }
+function skyBox() { const m = $('map'), w = $('skyWrap'); w.style.top = `${m.offsetTop}px`; w.style.height = `${m.offsetHeight}px`; }
+async function updateSky() {
+  const custom = document.querySelector('.ptabs [data-pane=custom]')?.getAttribute('aria-selected') === 'true';
+  const can = !!REGION && overview && !custom && !tour.on && !sky.broken;
+  sky.want = can && !sky.off && $('splash').hidden;
+  $('skyOn').hidden = !(can && sky.off);
+  const wrap = $('skyWrap');
+  if (!sky.want) { wrap.classList.remove('in'); if (!wrap.hidden) setTimeout(() => { if (!sky.want) wrap.hidden = true; }, reducedMotion() ? 0 : 450); return; }
+  wrap.hidden = false; skyBox();
+  if (sky.busy) return;
+  sky.busy = true;
+  try {
+    if (!sky.on || sky.region !== REGION) {
+      const region = REGION, [{ createSkyline }, shapes] = await Promise.all([import('./skyline.js?v=3'), fetch(`data/shapes-${region}.json`).then((x) => x.json())]);
+      await townsReady;
+      sky.on?.dispose(); sky.region = region;
+      const by = new Map(TOWNS.map((tw) => [String(tw.c), tw]));
+      sky.by = by;
+      sky.on = createSkyline($('sky'), { shapes, en: lang === 'en', name: (c) => (by.has(c) ? townName(by.get(c)) : ''),
+        aria: t('各鄉鎮變化量', 'Change by township'),
+        onPick: (c) => { const tw = by.get(String(c)); if (!tw) return; sky.on.select(c); sky.on.focus([c]); setTimeout(() => { sky.on?.select(null); openTown(tw, true); }, reducedMotion() ? 0 : 520); } });
+    }
+    requestAnimationFrame(() => wrap.classList.add('in'));
+    paintSky();
+  } catch (e) { console.warn('3D map', e); sky.broken = true; wrap.hidden = true; $('skyOn').hidden = true; }
+  sky.busy = false;
+  if (sky.region !== REGION) updateSky();
+}
+function paintSky() {
+  if (!sky.on || sky.region !== REGION || !sky.want) return;
+  const m = metricNow(), k = $('county').value, hex = (c) => `#${c.map((x) => Math.round(x).toString(16).padStart(2, '0')).join('')}`;
+  $('skyChips').innerHTML = METRICS.map((x) => `<button type="button" data-m="${x.id}" aria-pressed="${x === m}">${esc(t(x.zh, x.en))}</button>`).join('');
+  sky.on.paint({ value: (c) => { const tw = sky.by.get(c); return tw && reliable(tw) ? value(tw, m) : null; }, fmt: (v) => fmtVal(v, m), color: hex(m.color), diverging: m.id === 'green', only: k ? (c) => sky.by.get(c)?.k === k : null });
+  sky.on.focus(k ? TOWNS.filter((tw) => tw.k === k).map((tw) => tw.c) : null);
+}
+const setFlat = (v) => { sky.off = v; try { localStorage.setItem('earth-diff-map-3d', v ? 'flat' : '3d'); } catch { /* storage blocked */ } updateSky(); };
+$('skyFlat').addEventListener('click', () => setFlat(true));
+$('skyOn').addEventListener('click', () => setFlat(false));
+$('skyChips').addEventListener('click', (e) => { const b = e.target.closest('[data-m]'); if (!b) return; const at = $('skyChips').scrollLeft; $('metric').value = b.dataset.m; $('metric').dispatchEvent(new Event('change', { bubbles: true })); $('skyChips').scrollLeft = at; $('skyChips').querySelector('[aria-pressed=true]')?.focus({ preventScroll: true }); });
+new ResizeObserver(() => { if (!$('skyWrap').hidden) skyBox(); }).observe($('map'));
+
 // ---------- 3D ground view (terrain.js, loaded only when asked for) ----------
 let ground = null;
 async function groundData() {
@@ -1472,23 +1522,27 @@ async function groundData() {
     c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(sharp ? sharpened(rgba, grid.w, grid.h) : rgba), grid.w, grid.h), 0, 0);
     return c;
   };
-  const T3 = await import('./terrain.js?v=1');
+  const T3 = await import('./terrain.js?v=2');
   // Townships have their heights prepared; anywhere else they are fetched for the box on screen.
   const heights = town ? await T3.loadHeights(`${cacheBase()}/${town.c}/dem.png`) : await (await import('./heights.js?v=1')).fetchHeights(grid);
   return { heights, a: pic(rgbaA), b: pic(rgbaB), marks: pic(core.rgbaChange(change, grid, 235), false), sizeKm: grid.sizeKm, name: town ? townName(town) : '', labels: [P.labA, P.labB] };
 }
-$('view3d').addEventListener('click', async () => {
+let flatResult = false; // the visitor's choice for results, shared with the township report
+try { flatResult = localStorage.getItem('earth-diff-ground') === 'flat'; } catch { /* storage blocked */ }
+const keepFlat = (v) => { flatResult = v; try { localStorage.setItem('earth-diff-ground', v ? 'flat' : '3d'); } catch { /* storage blocked */ } };
+$('view3d').addEventListener('click', () => { keepFlat(false); openGround(false); });
+async function openGround(auto) {
   const btn = $('view3d'), flat = [$('compare'), btn, document.querySelector('.zoom-hint'), document.querySelector('.toggles')];
   btn.disabled = true;
   try {
-    const { mountStage } = await import('./terrain.js?v=1');
+    const { mountStage } = await import('./terrain.js?v=2');
     const home = document.createElement('div'), hide = (on) => flat.forEach((x) => { x.style.display = on ? 'none' : ''; });
     $('compare').before(home); hide(true);
-    ground = mountStage(home, { en: lang === 'en', load: groundData, onClose: () => { ground = null; hide(false); home.remove(); btn.focus({ preventScroll: true }); } });
-    home.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
+    ground = mountStage(home, { en: lang === 'en', auto, load: groundData, onClose: (user) => { if (user) keepFlat(true); ground = null; hide(false); home.remove(); if (user) btn.focus({ preventScroll: true }); } });
+    if (!auto) home.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
   } catch (e) { console.warn('3D view', e); status(t('立體地形載入失敗，請再試一次。', 'The 3D view could not load. Please try again.'), true); }
   btn.disabled = false;
-});
+}
 
 // ---------- render ----------
 function paint(canvas, rgba, grid) {
@@ -1550,7 +1604,7 @@ function render() {
   repaintChange();
   $('labA').textContent = `${t('之前', 'Before')} ${P.labA}`;
   $('labB').textContent = `${t('之後', 'After')} ${P.labB}`;
-  ground?.reload(); // the 3D view follows the place
+  if (ground) ground.reload(); else if (!flatResult && !tour.on) openGround(true); // the 3D view follows the place
   // Which place, then what was compared.
   const where = state.last.town ? townName(state.last.town) : state.last.cache ? state.place : jobPlace();
   $('rTitle').textContent = t(`${where}，${P.labA} 對比 ${P.labB}`, `${where}, ${P.labA} vs ${P.labB}`);
@@ -2398,8 +2452,9 @@ function closeSplash(then, region = 'tw', dive = true) {
     else if (!REGION) {
       let before = null; // closed without choosing: go back to the region used last time, if any
       try { before = localStorage.getItem('earth-diff-region'); } catch { /* storage blocked */ }
-      if (REGIONS[before]) switchRegion(before);
+      switchRegion(REGIONS[before] ? before : 'tw');
     }
+    updateSky();
   }, reducedMotion() ? 0 : 300);
 }
 {
@@ -2498,7 +2553,7 @@ async function switchRegionInner(code) {
   if (state.last) { state.last = null; $('result').hidden = true; clearOverlay(); clearTownLine(); }
   if (location.hash) history.replaceState(history.state, '', location.pathname + location.search);
   await loadRegion(code);
-  clearGate();
+  clearGate(); overview = true;
   syncPresets();
   if (choro) { choro.remove(); choro = null; }
   layerByCode.clear();
@@ -2506,7 +2561,7 @@ async function switchRegionInner(code) {
   $('county').value = '';
   fillCounties();
   await initChoro();
-  restyle();
+  restyle(); updateSky();
   const b = regionBounds();
   reducedMotion() ? map.fitBounds(b, fitPad()) : map.flyToBounds(b, { ...fitPad(), duration: 1.1 });
 }
@@ -2514,11 +2569,11 @@ $('region').addEventListener('change', (e) => switchRegion(e.target.value));
 townsReady.then(() => {
   if (REGION) initChoro(); else drawGate();
   if (!route()) {
-    // First visit: open on both regions; the visitor picks one before the menus unlock. After that, reopen the last one.
+    // Open on the region used last time, Taiwan at first.
     map.fitBounds(regionBounds(), fitPad());
     let before = null;
     try { before = localStorage.getItem('earth-diff-region'); } catch { /* storage blocked */ }
-    if (REGIONS[before] && $('splash').hidden) switchRegion(before);
+    if ($('splash').hidden) switchRegion(REGIONS[before] ? before : 'tw');
     const mouse = matchMedia('(hover: hover)').matches;
     const hint = () => (mouse
       ? t(`地圖上每個鄉鎮市區依 ${TOWN_A} → ${TOWN_B} 的變化上色。滑鼠移到地圖上看數據，點一下看衛星影像；也可以從右邊選縣市。`,

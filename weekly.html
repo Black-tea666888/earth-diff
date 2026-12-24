@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<script src="theme.js?v=1"></script>
+<script src="theme.js?v=2"></script>
 <meta name="en-title" content="This week’s land change in Taiwan · Earth Diff">
 <meta name="en-ready" content="1">
 <script src="lang.js?v=2"></script>
@@ -23,6 +23,7 @@
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=1.9.4">
 <link rel="stylesheet" href="sub.css?v=12">
 <style>
+  #sky:empty { height: min(62vh, 560px); border-radius: 16px; background: #0a1f26; } #sky { margin: 4px 0 10px; } #sky[hidden] { display: none; }
   #map { height: 46vh; min-height: 300px; border-radius: 14px; border: 1px solid var(--rule); margin: 4px 0 6px; background: var(--track); }
   .legend { font-size: 12.5px; color: var(--ink-2); margin: 0 0 14px; }
   .find { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-bottom: 12px; }
@@ -35,7 +36,8 @@
 <main>
   <h1 data-en="This week’s land change in Taiwan">本週台灣地表變化榜</h1>
   <p class="sub" id="meta" style="min-height:1.6em" data-en="Loading…">讀取中…</p>
-  <details class="info"><summary data-en="How to read this">說明</summary><p class="note" id="legend" data-en="Bigger, darker circles mean larger values. Tap a circle for the township.">圓越大、顏色越深，代表數值越大。點圓圈看鄉鎮。</p><p class="note" data-en-html="&lt;b&gt;Concentrated change&lt;/b&gt;: each 5 km box is split into 500 m cells, and only cells with a net loss (new bare ground + vegetation loss − vegetation gain) of at least 3 ha are added up. Scattered small changes do not count, and greening elsewhere cannot cancel it; &lt;a href=&quot;verify.html&quot;&gt;see the validation&lt;/a&gt;. This is satellite screening only: check on the ground. Know why a township changed? &lt;a href=&quot;https://github.com/Black-tea666888/earth-diff/issues/new?labels=event&quot; rel=&quot;noopener&quot;&gt;Report an event&lt;/a&gt; (needs a GitHub account). It compares the last 120 days with the same period a year earlier, matching images by calendar date (within 16 days), and updates every Monday. Figures before 22 December 2026 used another way of choosing images and cannot be compared with these. “Mostly farmland” means at least 70% of the change is on cropland in ESA WorldCover 2021. “This period” recomputes the same two windows on the map.">「集中變化」：把每個鄉鎮的 5 公里範圍分成 500 公尺小格，只加總淨損失（新裸露地 + 植被減少 − 植被增加）至少 3 公頃的格子。零星的小變化不算，別處變綠也不會把它抵銷，<a href="verify.html">看驗證</a>。衛星初篩，只代表可能有明顯變化，請以實地查證為準。知道某個鄉鎮為什麼變化大？<a href="https://github.com/Black-tea666888/earth-diff/issues/new?labels=event&title=%E5%9B%9E%E5%A0%B1%E4%BA%8B%E4%BB%B6" rel="noopener">回報事件</a>（需要 GitHub 帳號）。比較的是最近 120 天與一年前同期，前後影像依日期逐張配對（相差 16 天內），每週一更新。2026-12-22 之前選影像的方式不同，數字不能直接比較。「多在農地」表示七成以上的變化落在 ESA WorldCover 2021 的耕地上。「看這段變化」會用同樣的兩段日期在地圖上重新計算。</p><p class="note" data-en-html="Want weekly updates? &lt;a href=&quot;data/feed.xml&quot;&gt;Subscribe by RSS&lt;/a&gt; (Feedly, Inoreader, or forward to email with IFTTT).">想每週收到更新？<a href="data/feed.xml">訂閱 RSS</a>（可用 Feedly、Inoreader 等閱讀器，或用 IFTTT 轉寄到 Email）。</p></details>
+  <details class="info"><summary data-en="How to read this">說明</summary><p class="note" id="legend" data-en="Taller columns mean larger values. Tap one for the township.">柱子越高，代表變化越大。點柱子看鄉鎮。</p><p class="note" data-en-html="&lt;b&gt;Concentrated change&lt;/b&gt;: each 5 km box is split into 500 m cells, and only cells with a net loss (new bare ground + vegetation loss − vegetation gain) of at least 3 ha are added up. Scattered small changes do not count, and greening elsewhere cannot cancel it; &lt;a href=&quot;verify.html&quot;&gt;see the validation&lt;/a&gt;. This is satellite screening only: check on the ground. Know why a township changed? &lt;a href=&quot;https://github.com/Black-tea666888/earth-diff/issues/new?labels=event&quot; rel=&quot;noopener&quot;&gt;Report an event&lt;/a&gt; (needs a GitHub account). It compares the last 120 days with the same period a year earlier, matching images by calendar date (within 16 days), and updates every Monday. Figures before 22 December 2026 used another way of choosing images and cannot be compared with these. “Mostly farmland” means at least 70% of the change is on cropland in ESA WorldCover 2021. “This period” recomputes the same two windows on the map.">「集中變化」：把每個鄉鎮的 5 公里範圍分成 500 公尺小格，只加總淨損失（新裸露地 + 植被減少 − 植被增加）至少 3 公頃的格子。零星的小變化不算，別處變綠也不會把它抵銷，<a href="verify.html">看驗證</a>。衛星初篩，只代表可能有明顯變化，請以實地查證為準。知道某個鄉鎮為什麼變化大？<a href="https://github.com/Black-tea666888/earth-diff/issues/new?labels=event&title=%E5%9B%9E%E5%A0%B1%E4%BA%8B%E4%BB%B6" rel="noopener">回報事件</a>（需要 GitHub 帳號）。比較的是最近 120 天與一年前同期，前後影像依日期逐張配對（相差 16 天內），每週一更新。2026-12-22 之前選影像的方式不同，數字不能直接比較。「多在農地」表示七成以上的變化落在 ESA WorldCover 2021 的耕地上。「看這段變化」會用同樣的兩段日期在地圖上重新計算。</p><p class="note" data-en-html="Want weekly updates? &lt;a href=&quot;data/feed.xml&quot;&gt;Subscribe by RSS&lt;/a&gt; (Feedly, Inoreader, or forward to email with IFTTT).">想每週收到更新？<a href="data/feed.xml">訂閱 RSS</a>（可用 Feedly、Inoreader 等閱讀器，或用 IFTTT 轉寄到 Email）。</p></details>
+  <div id="sky"></div>
   <div id="map" role="region" aria-label="本週各鄉鎮變化地圖" data-en-aria="Map of this week’s change by township"></div>
   <div class="seg full" role="group" aria-label="排行項目" data-en-aria="Ranking">
     <button id="tNet" aria-pressed="true" data-en="Concentrated">集中變化</button>
@@ -86,7 +88,27 @@
     all.forEach((r, i) => { r._rank = i + 1; });
     return all.filter((r) => (!q || (r.k + r.n).includes(q) || nm(r).toLowerCase().includes(q.toLowerCase())) && (!k || r.k === k) && !($('noFarm').checked && mode !== 'gain' && EDEvents.farmShare(r) >= 70));
   }
+  const pickRow = (c) => { sel = c; const el = document.querySelector(`li[data-c="${c}"]`); document.querySelectorAll('li.sel').forEach((x) => x.classList.remove('sel')); if (el) { el.classList.add('sel'); el.querySelector('details').open = true; } return el; };
+  // The week as columns (skyline.js); the dot map below is only for browsers without WebGL2.
+  let sky = null, skyK = null;
+  $('map').style.display = 'none';
+  Promise.all([import('./skyline.js?v=3'), fetch('data/shapes-tw.json').then((r) => r.json())]).then(([{ createSkyline }, shapes]) => {
+    sky = createSkyline($('sky'), { shapes, en: EN, aria: T('本週各鄉鎮變化', 'This week’s change by township'), name: (c) => { const r = rows.find((x) => String(x.c) === c); return r ? nm(r) : ''; },
+      onPick: (c) => {
+        const r = rows.find((x) => String(x.c) === c); if (!r) return;
+        sky.select(c); let el = pickRow(r.c);
+        if (!el && list().includes(r)) { shown = 400; draw(); el = pickRow(r.c); }
+        el?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      } });
+    if (rows.length) drawMap(list());
+  }).catch((e) => { console.warn('3D map', e); $('sky').hidden = true; $('map').style.display = ''; map.invalidateSize(); if (rows.length) drawMap(list()); });
+  function drawSky(l) {
+    const on = new Map(l.map((r) => [String(r.c), Math.max(0, score(r))])), k = $('k').value;
+    sky.paint({ value: (c) => (on.has(c) ? on.get(c) : null), fmt: (v) => `${v < 10 ? v.toFixed(1) : Math.round(v)} ${T('公頃', 'ha')}`, color: mode === 'gain' ? '#22c55e' : '#ef4444', only: k ? (c) => on.has(c) : null });
+    if (k !== skyK) { skyK = k; sky.focus(k ? l.map((r) => r.c) : null); }
+  }
   function drawMap(l) {
+    if (sky) { drawSky(l); return; }
     dots.clearLayers();
     const top = Math.max(1, ...l.map(score));
     const col = mode === 'gain' ? '#22c55e' : '#ef4444';

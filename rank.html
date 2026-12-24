@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<script src="theme.js?v=1"></script>
+<script src="theme.js?v=2"></script>
 <meta name="en-title" content="Township land-change rankings · Earth Diff">
 <meta name="en-ready" content="1">
 <script src="lang.js?v=2"></script>
@@ -63,6 +63,9 @@
     <button aria-pressed="false" data-v="county" data-en="Counties">縣市總覽</button>
   </div>
   <section id="townView">
+    <div class="split">
+    <div class="mapbox"><div class="seg full" id="dim" role="group" aria-label="地圖樣式" data-en-aria="Map style" style="margin-bottom:8px"><button type="button" aria-pressed="true" data-d="3d" data-en="3D">立體</button><button type="button" aria-pressed="false" data-d="flat" data-en="Flat">平面</button></div><div id="map"></div><div class="picked" id="picked" aria-live="polite"><span data-en="Tap a township on the map.">點地圖上的鄉鎮看數字。</span></div></div>
+    <div>
     <div class="ctl">
       <select id="metric" aria-label="變化項目" data-en-aria="Change type"></select>
       <select id="county" aria-label="縣市" data-en-aria="County"><option value="" data-en="All counties">全部縣市</option></select>
@@ -72,9 +75,6 @@
       <button aria-pressed="false" data-o="asc" data-en="Least">最少</button>
     </div>
     </div>
-    <div class="split">
-    <div class="mapbox"><div class="seg full" id="dim" role="group" aria-label="地圖樣式" data-en-aria="Map style" style="margin-bottom:8px"><button type="button" aria-pressed="true" data-d="3d" data-en="3D">立體</button><button type="button" aria-pressed="false" data-d="flat" data-en="Flat">平面</button></div><div id="map"></div><div class="picked" id="picked" aria-live="polite"><span data-en="Tap a township on the map.">點地圖上的鄉鎮看數字。</span></div></div>
-    <div>
     <ol id="list"><li class="skel" style="height:64px;margin-bottom:8px;list-style:none"></li><li class="skel" style="height:64px;margin-bottom:8px;list-style:none"></li><li class="skel" style="height:64px;margin-bottom:8px;list-style:none"></li><li class="skel" style="height:64px;margin-bottom:8px;list-style:none"></li><li class="skel" style="height:64px;margin-bottom:8px;list-style:none"></li></ol>
     <button class="btn ghost more" id="more" hidden data-en="Show more">顯示更多</button>
     <p style="margin-top:12px"><button class="btn ghost" id="csv" data-en="Download all data (CSV)">下載全部資料（CSV）</button></p>
@@ -111,7 +111,7 @@
     const opts = { shapes, name: (c) => (by.has(c) ? ED.label(by.get(c)) : ''), onPick: pickTown, en: EN, aria: T('全台鄉鎮變化地圖', 'Map of change by township') };
     map?.dispose?.(); map = null; focused = null;
     if (solid) {
-      try { map = (await import('./skyline.js?v=2')).createSkyline($('map'), opts); } catch (e) { console.warn('3D map', e); solid = false; $('dim').style.display = 'none'; } // no WebGL2: the flat map
+      try { map = (await import('./skyline.js?v=3')).createSkyline($('map'), opts); } catch (e) { console.warn('3D map', e); solid = false; $('dim').style.display = 'none'; } // no WebGL2: the flat map
     }
     if (!solid) { $('map').className = ''; map = EDView.map($('map'), opts); }
     $('dim').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.d === '3d') === solid)));

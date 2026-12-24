@@ -118,7 +118,7 @@ export function createSkyline(el, { shapes, name, onPick, aria = '', en = false 
   put(0, from); put(1, to); gl.uniform1i(U.uFrom, 0); gl.uniform1i(U.uTo, 1); gl.uniform2f(U.uSize, shapes.w, shapes.h);
 
   const world = (x, y) => [(x - shapes.w / 2) / shapes.h * 2, (y - shapes.h / 2) / shapes.h * 2];
-  const cam = { az: -.5, el: .82, dist: 3.1, x: 0, z: 0, vaz: 0 }, goal = { dist: 3.1, x: 0, z: 0 };
+  const cam = { az: -.5, el: .82, dist: 3.42, x: 0, z: 0, vaz: 0 }, goal = { dist: 3.42, x: 0, z: 0 };
   let W = 0, H = 0, T = 1, t0 = null, st = null, picked = -1, tagged = [], alive = true, queued = false, seen = true, before = 0, touched = false, mvp = null;
   const kick = () => { if (!queued && alive && seen) { queued = true; requestAnimationFrame(frame); } };
   const wave = (i) => { const k = clamp(T * 1.7 - (boxes[i][1] + boxes[i][3]) / 2 / shapes.h * .7, 0, 1); return 1 - (1 - k) ** 3; };
@@ -130,8 +130,8 @@ export function createSkyline(el, { shapes, name, onPick, aria = '', en = false 
     if (mode === 0) { gl.uniform1f(U.uMode, 1); gl.depthFunc(gl.LEQUAL); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, lineB); gl.drawElements(gl.LINES, line.length, gl.UNSIGNED_INT, 0); gl.depthFunc(gl.LESS); }
   }
   function view() {
-    const d = cam.dist * Math.max(1, .74 / (W / H)), eye = [cam.x + Math.sin(cam.az) * Math.cos(cam.el) * d, Math.sin(cam.el) * d, cam.z + Math.cos(cam.az) * Math.cos(cam.el) * d];
-    mvp = mul(persp(.72, W / H, .05, 20), look(eye, [cam.x, .06, cam.z]));
+    const d = cam.dist * Math.max(1, shapes.w / shapes.h * 1.02 / (W / H)), eye = [cam.x + Math.sin(cam.az) * Math.cos(cam.el) * d, Math.sin(cam.el) * d, cam.z + Math.cos(cam.az) * Math.cos(cam.el) * d];
+    mvp = mul(persp(.72, W / H, .05, 20), look(eye, [cam.x, .13, cam.z]));
     gl.uniformMatrix4fv(U.uMvp, false, mvp); gl.uniform1f(U.uT, T); gl.uniform1f(U.uPicked, picked);
   }
   function frame(t) {
@@ -225,7 +225,7 @@ export function createSkyline(el, { shapes, name, onPick, aria = '', en = false 
     },
     focus(list) {
       const bs = (list || []).map((c) => boxes[num.get(String(c))]).filter(Boolean);
-      if (!bs.length) Object.assign(goal, { x: 0, z: 0, dist: 3.1 });
+      if (!bs.length) Object.assign(goal, { x: 0, z: 0, dist: 3.42 });
       else {
         const x0 = Math.min(...bs.map((b) => b[0])), y0 = Math.min(...bs.map((b) => b[1])), x1 = Math.max(...bs.map((b) => b[2])), y1 = Math.max(...bs.map((b) => b[3])), [x, z] = world((x0 + x1) / 2, (y0 + y1) / 2);
         Object.assign(goal, { x, z, dist: clamp(Math.max((x1 - x0) * 1.35, y1 - y0) / shapes.h * 3.3 + .45, .6, 3.1) });
