@@ -1485,12 +1485,12 @@ async function updateSky() {
   sky.busy = true;
   try {
     if (!sky.on || sky.region !== REGION) {
-      const region = REGION, [{ createSkyline }, shapes] = await Promise.all([import('./skyline.js?v=3'), fetch(`data/shapes-${region}.json`).then((x) => x.json())]);
+      const region = REGION, [{ createSkyline }, shapes] = await Promise.all([import('./skyline.js?v=4'), fetch(`data/shapes-${region}.json`).then((x) => x.json())]);
       await townsReady;
       sky.on?.dispose(); sky.region = region;
       const by = new Map(TOWNS.map((tw) => [String(tw.c), tw]));
       sky.by = by;
-      sky.on = createSkyline($('sky'), { shapes, en: lang === 'en', name: (c) => (by.has(c) ? townName(by.get(c)) : ''),
+      sky.on = createSkyline($('sky'), { shapes, en: lang === 'en', keepOut: [128, 104], name: (c) => (by.has(c) ? townName(by.get(c)) : ''),
         aria: t('各鄉鎮變化量', 'Change by township'),
         onPick: (c) => { const tw = by.get(String(c)); if (!tw) return; sky.on.select(c); sky.on.focus([c]); setTimeout(() => { sky.on?.select(null); openTown(tw, true); }, reducedMotion() ? 0 : 520); } });
     }
@@ -1522,7 +1522,7 @@ async function groundData() {
     c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(sharp ? sharpened(rgba, grid.w, grid.h) : rgba), grid.w, grid.h), 0, 0);
     return c;
   };
-  const T3 = await import('./terrain.js?v=2');
+  const T3 = await import('./terrain.js?v=3');
   // Townships have their heights prepared; anywhere else they are fetched for the box on screen.
   const heights = town ? await T3.loadHeights(`${cacheBase()}/${town.c}/dem.png`) : await (await import('./heights.js?v=1')).fetchHeights(grid);
   return { heights, a: pic(rgbaA), b: pic(rgbaB), marks: pic(core.rgbaChange(change, grid, 235), false), sizeKm: grid.sizeKm, name: town ? townName(town) : '', labels: [P.labA, P.labB] };
@@ -1535,7 +1535,7 @@ async function openGround(auto) {
   const btn = $('view3d'), flat = [$('compare'), btn, document.querySelector('.zoom-hint'), document.querySelector('.toggles')];
   btn.disabled = true;
   try {
-    const { mountStage } = await import('./terrain.js?v=2');
+    const { mountStage } = await import('./terrain.js?v=3');
     const home = document.createElement('div'), hide = (on) => flat.forEach((x) => { x.style.display = on ? 'none' : ''; });
     $('compare').before(home); hide(true);
     ground = mountStage(home, { en: lang === 'en', auto, load: groundData, onClose: (user) => { if (user) keepFlat(true); ground = null; hide(false); home.remove(); if (user) btn.focus({ preventScroll: true }); } });

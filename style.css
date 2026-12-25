@@ -1215,3 +1215,7 @@ html, body { overflow-x: hidden; overflow-x: clip; max-width: 100%; }
 @media (min-width: 861px) { .sky-chips { justify-content: center; } #sky .sky-note { top: auto; bottom: 66px; left: 0; right: 0; text-align: center; } }
 @media (max-width: 860px) { #map { min-height: 62vh; height: 62vh; } .sky-on { top: calc(62vh - 74px); } }
 @media (prefers-reduced-motion: reduce) { .sky-wrap { transition: none; } }
+
+#sky .sky-reset { top: 58px; }
+@media (max-width: 360px) { .bar { padding-inline: 10px !important; } .brand-en { font-size: 19px !important; } .bar .bar-actions { gap: 4px; } .bar .bar-actions .btn { padding: 0 8px !important; font-size: 13px; } #sky .sky-note { display: none; } }
+@media (max-height: 480px) and (orientation: landscape) { #map { height: calc(100vh - 60px); min-height: 300px; } .bar-clock { display: none; } .bar .bar-actions { width: auto; margin-left: auto; } .sky-on { top: calc(100vh - 130px); } }

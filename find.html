@@ -50,6 +50,11 @@
   .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
   .chips button { background: var(--track); color: var(--ink); border: 1px solid var(--rule); padding: 8px 12px; font-size: 14px; border-radius: 999px; }
   .chips button:hover { border-color: var(--scan); }
+  .pcs { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-top: 10px; }
+  .pcs button { position: relative; padding: 0; border: 0; border-radius: 12px; overflow: hidden; aspect-ratio: 4 / 3; background: #0a1f26; cursor: pointer; }
+  .pcs img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .5s; } .pcs button:hover img { transform: scale(1.06); }
+  .pcs span { position: absolute; inset: auto 0 0; padding: 26px 10px 9px; text-align: left; font-size: 14px; font-weight: 700; color: #fff; background: linear-gradient(transparent, #000c); }
+  @media (prefers-reduced-motion: reduce) { .pcs img { transition: none; } }
   .ideas h2 { font-size: 15px; margin: 0; color: var(--ink-2); font-weight: 600; }
   .ideas .wk { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-top: 1px solid var(--rule); color: var(--ink); text-decoration: none; }
   .ideas .wk span { color: var(--ink-2); white-space: nowrap; }
@@ -135,8 +140,23 @@
       <p class="debris" id="debrisLine"><span class="note">${T('查詢附近土石流潛勢溪流…', 'Checking debris-flow streams nearby…')}</span></p>
     </div>`;
     nearDebris(place);
+    ground($('ba'), tw);
     $('card').onclick = () => makeCard(tw, built, loss, gain, link);
     $('watch').onclick = () => { watch(tw); $('watch').textContent = T('已加入', 'Added'); renderWatch(); };
+  }
+
+  // The result opens on the real relief; "Back to flat" is remembered and shared with the other pages.
+  async function ground(ba, tw) {
+    let flat = false; try { flat = localStorage.getItem('earth-diff-ground') === 'flat'; } catch (e) { /* storage blocked */ }
+    if (flat || navigator.connection?.saveData) return;
+    try {
+      const T3 = await import('./terrain.js?v=3');
+      if (!ba.isConnected) return; // another place was searched meanwhile
+      const home = document.createElement('div'); home.style.marginTop = '12px'; ba.before(home); ba.style.display = 'none';
+      T3.mountStage(home, { en: EN, auto: true,
+        load: async () => ({ heights: await T3.loadHeights(`cache/towns/${tw.c}/dem.png`), a: `cache/towns/${tw.c}/a.jpg`, b: `cache/towns/${tw.c}/b.jpg`, marks: await T3.classMarks(`cache/towns/${tw.c}/cls.png`), sizeKm: 5, name: ED.label(tw), labels: [String(YA), String(YB)] }),
+        onClose: (user) => { if (user) try { localStorage.setItem('earth-diff-ground', 'flat'); } catch (e) { /* storage blocked */ } ba.style.display = ''; home.remove(); } });
+    } catch (e) { console.warn('3D view', e); ba.style.display = ''; }
   }
 
   // Debris-flow potential streams within 5 km of the searched point (nearest vertex; streams are densely drawn).
@@ -273,8 +293,9 @@
     const wk = (wkd?.all || []).filter((a) => a.flag).sort((a, b) => net(b) - net(a)).slice(0, 5);
     if ($('out').innerHTML) return;
     const chips = (l) => `<div class="chips">${l.map((t) => `<button type="button" data-c="${t.c}">${esc(ED.label(t))}</button>`).join('')}</div>`;
+    const cards = (l) => `<div class="pcs">${l.map((t) => `<button type="button" data-c="${t.c}"><img src="cache/towns/${t.c}/b.jpg" alt="" width="500" height="500" loading="lazy"><span>${esc(ED.label(t))}</span></button>`).join('')}</div>`;
     const seen = lastSeen().map((c) => towns.find((t) => String(t.c) === String(c))).filter(Boolean);
-    $('ideas').innerHTML = (seen.length ? `<div class="card ideas"><h2>${T('最近看過', 'Recently viewed')}</h2>${chips(seen)}</div>` : '') + `<div class="card ideas"><h2>${T('試試這些地方', 'Try one of these')}</h2>${chips(ex.filter((t) => !seen.includes(t)))}</div>`
+    $('ideas').innerHTML = (seen.length ? `<div class="card ideas"><h2>${T('最近看過', 'Recently viewed')}</h2>${chips(seen)}</div>` : '') + `<div class="card ideas"><h2>${T('試試這些地方', 'Try one of these')}</h2>${cards(ex.filter((t) => !seen.includes(t)))}</div>`
       + (wk.length ? `<div class="card ideas"><h2>${T('本週變化最大', 'Most change this week')}</h2><div style="margin-top:8px">${wk.map((a) => { const t = towns.find((x) => String(x.c) === String(a.c)); return t ? `<a class="wk" href="town.html?c=${t.c}#week">${esc(ED.label(t))}<span>${Math.round(net(a))} ${T('公頃', 'ha')}</span></a>` : ''; }).join('')}</div></div>` : '');
     $('ideas').querySelectorAll('[data-c]').forEach((b) => { b.onclick = () => showTown(b.dataset.c); });
   }).catch(() => {});

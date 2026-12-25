@@ -92,7 +92,7 @@
   // The week as columns (skyline.js); the dot map below is only for browsers without WebGL2.
   let sky = null, skyK = null;
   $('map').style.display = 'none';
-  Promise.all([import('./skyline.js?v=3'), fetch('data/shapes-tw.json').then((r) => r.json())]).then(([{ createSkyline }, shapes]) => {
+  Promise.all([import('./skyline.js?v=4'), fetch('data/shapes-tw.json').then((r) => r.json())]).then(([{ createSkyline }, shapes]) => {
     sky = createSkyline($('sky'), { shapes, en: EN, aria: T('本週各鄉鎮變化', 'This week’s change by township'), name: (c) => { const r = rows.find((x) => String(x.c) === c); return r ? nm(r) : ''; },
       onPick: (c) => {
         const r = rows.find((x) => String(x.c) === c); if (!r) return;

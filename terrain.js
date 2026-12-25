@@ -56,6 +56,15 @@ export async function loadHeights(url) {
   for (let i = 0; i < h.length; i++) h[i] = ((px[i * 4] << 8) | px[i * 4 + 1]) / 4 - 100;
   return { n: c.width, h };
 }
+// Change classes (cls.png: class × 40) as a coloured overlay.
+export async function classMarks(url) {
+  const im = new Image(); im.src = url; await im.decode();
+  const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+  const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0);
+  const d = x.getImageData(0, 0, c.width, c.height), P = [null, [239, 68, 68], [250, 204, 21], [34, 197, 94], [59, 130, 246], [217, 70, 239]];
+  for (let i = 0; i < d.data.length; i += 4) { const k = P[Math.min(5, Math.round(d.data[i] / 40))]; if (k) { d.data[i] = k[0]; d.data[i + 1] = k[1]; d.data[i + 2] = k[2]; d.data[i + 3] = 235; } else d.data[i + 3] = 0; }
+  x.putImageData(d, 0, 0); return c;
+}
 // Part of a box: left, top and size as fractions of it.
 export function cropHeights({ n, h }, left, top, size, m = 96) {
   const o = new Float32Array(m * m);
@@ -127,17 +136,23 @@ export async function createTerrain(host, opt) {
   };
 
   let M = null, W = 0, H = 0, alive = true, queued = false, seen = true;
-  const cam = { az: -.62, el: .72, dist: 4.05, vaz: 0 };
+  const HOME = { az: -.62, el: .72, dist: 4.05 }, cam = { ...HOME, vaz: 0 };
+  let settle = false, idleFrom = 0, pulseTo = 0, ratio = 0, slow = 0, still = 0;
   const st = { time: 0, marks: 0, wantMarks: 0, rise: 1, grid: 0, scan: 1 };
   let intro = null, sweep = null, touched = false, before = 0;
   const kick = () => { if (!queued && alive && seen) { queued = true; requestAnimationFrame(frame); } };
   const project = (m, x, y, z) => { const w = m[3] * x + m[7] * y + m[11] * z + m[15]; return [((m[0] * x + m[4] * y + m[8] * z + m[12]) / w * .5 + .5) * W, (.5 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / w * .5) * H]; };
   const peak = tags.querySelector('.tr-peak'), north = tags.querySelector('.tr-north');
 
+  const full = () => Math.min(2, devicePixelRatio || 1);
+  const size = (r) => { const w = Math.round(W * r), h = Math.round(H * r); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } };
   function frame(t) {
     queued = false;
     if (!alive || !M) return;
-    const dt = Math.min(.05, (t - before) / 1000 || 0); before = t;
+    const gapMs = t - before, dt = Math.min(.05, gapMs / 1000 || 0); before = t;
+    // Fewer pixels while moving if the device cannot keep up; full sharpness at rest.
+    if (gapMs < 400) { slow = slow * .85 + gapMs * .15; if (slow > 30 && ratio > .7) { ratio = Math.max(.7, ratio * .75); slow = 16; } }
+    size(ratio || (ratio = full()));
     let busy = false;
     if (intro) { // flat map → grid → relief
       intro.t0 ??= t; const k = clamp((t - intro.t0) / 1500, 0, 1);
@@ -150,11 +165,17 @@ export async function createTerrain(host, opt) {
       busy = true; if (k === 1) { const done = sweep.done; sweep = null; done?.(); }
     }
     if (Math.abs(cam.vaz) > .02) { cam.az += cam.vaz * dt; cam.vaz *= Math.exp(-4.5 * dt); busy = true; }
-    else if (!touched && !intro && !reduced) { cam.az += .07 * dt; busy = true; } // a slow turn until someone takes hold of it
+    else if (settle) {
+      const da = Math.atan2(Math.sin(HOME.az - cam.az), Math.cos(HOME.az - cam.az)), k = reduced ? 1 : Math.min(1, dt * 6);
+      cam.az += da * k; cam.el += (HOME.el - cam.el) * k; cam.dist += (HOME.dist - cam.dist) * k; if (Math.abs(da) + Math.abs(HOME.el - cam.el) + Math.abs(HOME.dist - cam.dist) < .006) settle = false; busy = true;
+    } else if (!touched && !intro && !reduced) { // a slow turn that comes to rest: an untouched view must not use the battery
+      if (sweep || !idleFrom) idleFrom = t; const k = clamp(1 - (t - idleFrom) / 4000, 0, 1); if (k > 0) { cam.az += .09 * k * dt; busy = true; }
+    }
     if (Math.abs(st.wantMarks - st.marks) > .01) { st.marks += (st.wantMarks - st.marks) * Math.min(1, dt * 8); busy = true; } else st.marks = st.wantMarks;
-    if (st.marks && !reduced) busy = true;
-    draw(t / 1000);
-    if (busy) kick();
+    if (st.marks && !reduced && t < pulseTo) busy = true; // glows for a few seconds, then stays lit
+    draw(t < pulseTo ? t / 1000 : 0);
+    clearTimeout(still);
+    if (busy) kick(); else if (ratio < full()) still = setTimeout(() => { if (alive && !queued && W) { size(full()); draw(0); } }, 160);
   }
   function draw(clock) {
     const mid = M.peak[2] * M.scale * st.rise * .35, d = cam.dist * Math.max(1, 1.02 / (W / H));
@@ -173,7 +194,7 @@ export async function createTerrain(host, opt) {
   }
   const resize = () => {
     W = host.clientWidth; H = host.clientHeight; if (!W || !H) return;
-    const r = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(W * r); cv.height = Math.round(H * r); kick();
+    kick();
   };
   const ro = new ResizeObserver(resize); ro.observe(host);
   const io = new IntersectionObserver(([e]) => { seen = e.isIntersecting; before = performance.now(); kick(); }); io.observe(host);
@@ -181,7 +202,7 @@ export async function createTerrain(host, opt) {
   // One finger sideways turns the block; up and down still scrolls the page, except in the large view.
   const fingers = new Map(); let gap = 0;
   const big = () => host.closest('.tr-big');
-  cv.addEventListener('pointerdown', (e) => { fingers.set(e.pointerId, [e.clientX, e.clientY]); cv.setPointerCapture(e.pointerId); touched = true; cam.vaz = 0; gap = 0; if (intro) { st.rise = 1; st.grid = 0; const d = intro.done; intro = null; d?.(); } });
+  cv.addEventListener('pointerdown', (e) => { fingers.set(e.pointerId, [e.clientX, e.clientY]); cv.setPointerCapture(e.pointerId); touched = true; settle = false; opt.onTouch?.(); cam.vaz = 0; gap = 0; if (intro) { st.rise = 1; st.grid = 0; const d = intro.done; intro = null; d?.(); } });
   cv.addEventListener('pointermove', (e) => {
     const p = fingers.get(e.pointerId); if (!p) return;
     const dx = e.clientX - p[0], dy = e.clientY - p[1];
@@ -227,7 +248,8 @@ export async function createTerrain(host, opt) {
     },
     stop() { sweep = null; },
     setTime(v) { sweep = null; st.time = clamp(v, 0, 1); kick(); },
-    setMarks(on) { st.wantMarks = on ? 1 : 0; before = performance.now(); if (reduced) st.marks = st.wantMarks; kick(); },
+    reset() { settle = true; cam.vaz = 0; kick(); },
+    setMarks(on) { st.wantMarks = on ? 1 : 0; pulseTo = performance.now() + 4200; before = performance.now(); if (reduced) st.marks = st.wantMarks; kick(); },
     state: () => ({ ...st, ...cam, touched, busy: queued }),
     dispose() { alive = false; ro.disconnect(); io.disconnect(); gl.getExtension('WEBGL_lose_context')?.loseContext(); cv.remove(); tags.remove(); },
   };
@@ -244,7 +266,7 @@ const CSS = `.tr { position: relative; border-radius: 16px; overflow: hidden; co
 .tr-peak { transition: opacity .4s; opacity: 0; } .tr-peak, .tr-north { font-size: 12px; line-height: 1; font-weight: 600; text-shadow: 0 1px 4px #000c; white-space: nowrap; } .tr-peak { margin: -34px 0 0 -1px; padding: 0 0 22px 7px; border-left: 1px solid #ffffffb0; } .tr-peak.left { margin-left: 0; padding: 0 7px 22px 0; border-left: 0; border-right: 1px solid #ffffffb0; translate: -100% 0; } .tr-north { margin: -20px 0 0 -.5px; padding: 0 0 8px 5px; border-left: 1px solid #ffffff80; opacity: .85; }
 .tr-wait { position: absolute; inset: 0; display: grid; place-content: center; font-size: 14px; } .tr-wait[hidden] { display: none; }
 .tr-top { position: absolute; z-index: 2; inset: 10px 10px auto; display: flex; justify-content: flex-end; gap: 8px; pointer-events: none; } .tr-top button { pointer-events: auto; }
-.tr button { font: inherit; font-size: 14px; font-weight: 600; min-height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid #ffffff2e; background: #04141ab8; color: #eaf6f3; cursor: pointer; } .tr button:hover { background: #0c2c35; } .tr button[aria-pressed=true] { background: #eaf6f3; color: #0b2229; } .tr button:focus-visible, .tr input:focus-visible { outline: 2px solid #5eead4; outline-offset: 2px; }
+.tr button { font: inherit; font-size: 14px; font-weight: 600; min-height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid #ffffff2e; background: #04141ab8; color: #eaf6f3; cursor: pointer; } .tr button[hidden] { display: none; } .tr button:hover { background: #0c2c35; } .tr button[aria-pressed=true] { background: #eaf6f3; color: #0b2229; } .tr button:focus-visible, .tr input:focus-visible { outline: 2px solid #5eead4; outline-offset: 2px; }
 .tr-bar { padding: 4px 14px 14px; } .tr-time { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; font-size: 13px; font-variant-numeric: tabular-nums; } .tr-time span { opacity: .6; transition: opacity .3s; } .tr-time span.on { opacity: 1; font-weight: 700; }
 .tr input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 40px; min-height: 0; margin: 0; padding: 0; border: 0; box-shadow: none; background: none; cursor: pointer; } .tr input::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, #5eead4 var(--v, 0%), #ffffff33 var(--v, 0%)); } .tr input::-moz-range-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, #5eead4 var(--v, 0%), #ffffff33 var(--v, 0%)); }
 .tr input::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -10px; border-radius: 50%; background: #fff; box-shadow: 0 1px 6px #0009; } .tr input::-moz-range-thumb { width: 24px; height: 24px; border: 0; border-radius: 50%; background: #fff; }
@@ -259,7 +281,7 @@ export function mountStage(place, { load, en = false, auto = false, onClose }) {
   const el = document.createElement('section');
   el.className = 'tr'; el.setAttribute('aria-label', T('立體地形', '3D ground view'));
   el.innerHTML = `<div class="tr-view"><p class="tr-wait" role="status">${T('正在立起地形…', 'Raising the ground…')}</p></div>
-    <div class="tr-top"><button type="button" data-k="big">${T('放大', 'Enlarge')}</button><button type="button" data-k="close">${T('回到平面', 'Back to flat')}</button></div>
+    <div class="tr-top"><button type="button" data-k="reset" hidden style="margin-right:auto">${T('重設視角', 'Reset view')}</button><button type="button" data-k="big">${T('放大', 'Enlarge')}</button><button type="button" data-k="close">${T('回到平面', 'Back to flat')}</button></div>
     <div class="tr-bar"><div class="tr-time"><span></span><input type="range" min="0" max="100" value="0" step="0.5" aria-label="${T('時間：從之前到之後', 'Time: from before to after')}"><span></span></div>
     <div class="tr-acts"><button type="button" data-k="play">${T('重播', 'Replay')}</button><button type="button" data-k="mark" aria-pressed="false">${T('標出變化', 'Highlight')}</button><p class="tr-note"></p></div></div>`;
   place.append(el);
@@ -279,6 +301,7 @@ export function mountStage(place, { load, en = false, auto = false, onClose }) {
     const k = e.target.closest('[data-k]')?.dataset.k;
     if (k === 'close') close(true);
     if (k === 'big') enlarge(!el.classList.contains('tr-big'));
+    if (k === 'reset') { view?.reset(); e.target.hidden = true; }
     if (k === 'play') view?.play({ rise: false });
     if (k === 'mark') { const on = e.target.getAttribute('aria-pressed') !== 'true'; e.target.setAttribute('aria-pressed', String(on)); view?.setMarks(on); }
   });
@@ -292,7 +315,7 @@ export function mountStage(place, { load, en = false, auto = false, onClose }) {
       la.textContent = d.labels[0]; lb.textContent = d.labels[1];
       if (view) await view.setImages(d);
       else {
-        const v = await createTerrain($('.tr-view'), { ...d, en, reduced, onTime: show, onLost: fail });
+        const v = await createTerrain($('.tr-view'), { ...d, en, reduced, onTime: show, onLost: fail, onTouch: () => { $('[data-k=reset]').hidden = false; } });
         if (gone) { v.dispose(); return; }
         view = v;
       }

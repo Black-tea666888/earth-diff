@@ -285,7 +285,7 @@
     const btn = $('tr3d'), flat = [ba, btn.parentElement];
     btn.disabled = true;
     try {
-      const T3 = await import('./terrain.js?v=2');
+      const T3 = await import('./terrain.js?v=3');
       const hide = (on) => flat.forEach((x) => { x.hidden = on; x.style.display = on ? 'none' : ''; });
       const home = document.createElement('div'); ba.before(home); hide(true);
       stage = T3.mountStage(home, { en: EN, auto,
