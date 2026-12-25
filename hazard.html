@@ -27,8 +27,9 @@
   #map { height: 62vh; min-height: 360px; border-radius: 14px; border: 1px solid var(--rule); margin-top: 12px; }
   .find { display: flex; gap: 8px; margin-top: 8px; }
   .find input { flex: 1; }
-  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 14px; }
-  .legend label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  .legend { display: flex; flex-wrap: wrap; gap: 0 14px; margin-top: 6px; font-size: 14px; }
+  .legend label { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; cursor: pointer; }
+  .legend input { width: 18px; height: 18px; margin: 0; }
   .legend i { width: 18px; height: 4px; border-radius: 2px; display: inline-block; }
   .near { list-style: none; padding: 0; margin: 0; }
   .near li { padding: 10px 0; border-bottom: 1px solid var(--track); display: flex; gap: 10px; align-items: flex-start; }
@@ -40,9 +41,11 @@
   #stage { scroll-margin-top: 64px; }
   #stage:empty { aspect-ratio: 1; max-height: min(64vh, 560px); width: 100%; border-radius: 16px; background: #0a1f26; }
   .picks { list-style: none; padding: 0; margin: 10px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 6px; }
+  .picks li { min-height: 63px; } /* room kept while loading, so nothing jumps */
   .picks button { width: 100%; min-height: 52px; display: grid; grid-template-columns: 5px 1fr auto; gap: 12px; align-items: center; text-align: left; font: inherit; font-size: 14px; color: inherit; padding: 8px 12px 8px 8px; border: 1px solid var(--rule); border-radius: 12px; background: var(--surface); cursor: pointer; }
   .picks i { align-self: stretch; border-radius: 3px; } .picks b { display: block; } .picks small { font-size: 13px; color: var(--ink-2); }
   .picks button[aria-pressed=true] { border-color: var(--scan); box-shadow: inset 0 0 0 1px var(--scan); }
+  .wait { min-height: 88px; } @media (min-width: 700px) { .wait { min-height: 44px; } }
   .risk { display: inline-block; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 999px; color: #fff; }
   table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
   th, td { padding: 8px 6px; border-bottom: 1px solid var(--track); text-align: right; }
@@ -61,13 +64,18 @@
   <button type="button" class="btn ghost" id="gps" style="margin-top:8px;width:100%" data-en="Use my current location">用我現在的位置</button>
   <div id="nearOut" aria-live="polite"></div>
 
-  <section id="solid" hidden>
+  <section id="solid">
     <div class="valley"><select id="tsel" aria-label="選擇鄉鎮" data-en-aria="Choose township"></select></div>
     <div id="stage"></div>
-    <ul class="picks" id="picks"></ul>
+    <ul class="picks" id="picks"><li></li><li></li><li></li><li></li><li></li><li></li></ul>
     <button class="btn ghost more" id="pMore" hidden data-en="Show more">顯示更多</button>
     <p class="note" data-en="Lines are official debris-flow streams; the light runs downhill. The picture covers 5 km at the township centre, all others are on the map below.">線是官方潛勢溪流，亮光往下坡流。畫面是鄉鎮中心 5 公里，其他溪流在下面的地圖。</p>
   </section>
+  <script>
+    // Keep the room these parts will need, so the page does not jump when the data arrives.
+    if (/[?&]lat=/.test(location.search)) { const o = document.getElementById('nearOut'); o.className = 'wait'; o.innerHTML = `<p class="summary" style="margin-top:12px">${T('讀取中…', 'Loading…')}</p>`; }
+    else if (navigator.connection?.saveData) document.getElementById('solid').hidden = true;
+  </script>
   <ul class="near" id="nearList"></ul>
 
   <h2 data-en="All streams in Taiwan">全台溪流地圖</h2>
@@ -103,12 +111,13 @@
   const { esc, load, townLink } = ED;
   const RISK_EN = { 高: 'High', 中: 'Medium', 低: 'Low', 持續觀察: 'Watch' };
   const rk = (r) => (EN ? RISK_EN[r] || r : r);
+  const homes = (h) => (EN ? (h === '無' ? 'none' : String(h).replace('戶以上', '+').replace('戶', '')) : h);
   const unnamed = () => T('未命名野溪', 'Unnamed stream');
   const $ = (id) => document.getElementById(id);
   const toast = (m) => { const t = $('toast'); t.textContent = m; t.classList.add('on'); setTimeout(() => t.classList.remove('on'), 1800); };
   const RISK = [['高', '#dc2626'], ['中', '#ea8a00'], ['低', '#d4b106'], ['持續觀察', '#8a96a3']];
   const color = (r) => (RISK.find((x) => x[0] === r) || RISK[3])[1];
-  const riskTag = (r) => `<span class="risk" style="background:${color(r)}">${esc(r ? rk(r) : T('未分級', 'Unrated'))}</span>`;
+  const riskTag = (r) => `<span class="risk" style="background:${color(r)}${r === '高' ? '' : ';color:#10202a'}">${esc(r ? rk(r) : T('未分級', 'Unrated'))}</span>`;
 
   const map = L.map('map', { preferCanvas: true, zoomControl: true }).setView([23.75, 121.0], 7);
   L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18, attribution: 'Imagery © Esri' }).addTo(map);
@@ -121,8 +130,10 @@
   ]);
   $('srcNote').textContent = T(`資料：${geo.source}，${geo.title}。點溪流看詳細資料。`, 'Data: debris-flow potential streams, Agency of Rural Development and Soil and Water Conservation (data.gov.tw). Tap a stream for details.');
 
+  const byName = new Map(towns.map((t) => [t.k + t.n, t]));
+  const where = (p) => (EN && byName.has(p.k + p.t) ? `${p.v}, ${ED.label(byName.get(p.k + p.t))}` : p.k + p.t + p.v);
   const on = new Set(RISK.map((x) => x[0]));
-  const popup = (p) => `<b>${esc(p.n && p.n !== '-' ? p.n : unnamed())}</b> ${riskTag(p.r)}<br>${esc(p.k + p.t + p.v)}<br>${T('編號', 'ID')} ${esc(p.id)}・${T('保全住戶', 'Households')} ${esc(p.h)}${p.m ? `<br>${T('地標', 'Landmark')}：${esc(p.m)}` : ''}${p.rd ? `<br>${T('鄰近道路', 'Road')}：${esc(p.rd)}` : ''}`;
+  const popup = (p) => `<b>${esc(p.n && p.n !== '-' ? p.n : unnamed())}</b> ${riskTag(p.r)}<br>${esc(where(p))}<br>${T('編號', 'ID')} ${esc(p.id)}・${T('保全住戶', 'Households')} ${esc(homes(p.h))}${p.m ? `<br>${T('地標', 'Landmark')}：${esc(p.m)}` : ''}${p.rd ? `<br>${T('鄰近道路', 'Road')}：${esc(p.rd)}` : ''}`;
   const layer = L.geoJSON(geo, {
     style: (f) => ({ color: color(f.properties.r), weight: f.properties.r === '高' ? 3 : 2, opacity: 0.95 }),
     filter: (f) => on.has(f.properties.r),
@@ -160,7 +171,7 @@
   const boxed = new Map(), half = 2.5; let T3 = null, stage = null, here = null, lines = [], all = false;
   const inBox = (t, lat, lon) => { const u = .5 + (lon - t.lon) * 111.32 * Math.cos(t.lat * Math.PI / 180) / (2 * half), v = .5 - (lat - t.lat) * 111.32 / (2 * half); return u > .02 && u < .98 && v > .02 && v < .98 ? { u, v } : null; };
   const drawPicks = (sel = -1) => {
-    $('picks').innerHTML = lines.map((l, i) => (all || i < 6 || i === sel ? `<li><button type="button" data-i="${i}" aria-pressed="${i === sel}"><i style="background:${l.color}"></i><span><b>${esc(l.name || unnamed())}</b><small>${esc(l.village)}${l.homes ? `${T('，保全住戶 ', ', households ')}${esc(EN ? l.homes.replace('戶以上', '+').replace('戶', '') : l.homes)}` : ''}</small></span><small>${T3.RISKS[l.risk][EN ? 1 : 0]}</small></button></li>` : '')).join('');
+    $('picks').innerHTML = lines.map((l, i) => (all || i < 6 || i === sel ? `<li><button type="button" data-i="${i}" aria-pressed="${i === sel}"><i style="background:${l.color}"></i><span><b>${esc(l.name || unnamed())}</b><small>${esc(l.village)}${l.homes ? `${T('，保全住戶 ', ', households ')}${esc(homes(l.homes))}` : ''}</small></span><small>${T3.RISKS[l.risk][EN ? 1 : 0]}</small></button></li>` : '')).join('');
     $('pMore').hidden = all || lines.length <= 6;
   };
   $('pMore').onclick = () => { all = true; drawPicks(); };
@@ -207,7 +218,7 @@
     $('nearOut').innerHTML = head;
     $('nearList').innerHTML = `${list.slice(0, 8).map(({ f, d }, i) => {
       const p = f.properties;
-      return `<li><span class="d">${d < 1 ? Math.round(d * 1000) + ' m' : d.toFixed(1) + ' km'}</span><span class="info">${riskTag(p.r)} <b>${esc(p.n && p.n !== '-' ? p.n : unnamed())}</b><br>${esc(p.k + p.t + p.v)}・${T('保全住戶', 'Households')} ${esc(p.h)}${p.m ? `・${esc(p.m)}` : ''}</span><button data-i="${i}">${T('看位置', 'Show')}</button></li>`;
+      return `<li><span class="d">${d < 1 ? Math.round(d * 1000) + ' m' : d.toFixed(1) + ' km'}</span><span class="info">${riskTag(p.r)} <b>${esc(p.n && p.n !== '-' ? p.n : unnamed())}</b><br>${esc(where(p))}・${T('保全住戶', 'Households')} ${esc(homes(p.h))}${p.m ? `・${esc(p.m)}` : ''}</span><button data-i="${i}">${T('看位置', 'Show')}</button></li>`;
     }).join('')}`;
     $('nearList').querySelectorAll('button[data-i]').forEach((b) => { b.onclick = () => {
       const f = list[+b.dataset.i].f, g = L.geoJSON(f); map.fitBounds(g.getBounds(), { maxZoom: 15, padding: [30, 30] });
@@ -275,8 +286,8 @@
   const p = new URLSearchParams(location.search);
   const lat = parseFloat(p.get('lat')), lon = parseFloat(p.get('lon'));
   if (lat > 20 && lat < 27 && lon > 117 && lon < 123) showNear(lat, lon, p.get('name') || ''); // ignore broken links
-  else valleys.then((l) => { if (!here && !navigator.connection?.saveData) openValley(l[0].t); }).catch(() => {});
-})().catch((e) => { console.error(e); document.getElementById('nearOut').innerHTML = `<p class="note">${T('資料讀取失敗，請重新整理。', 'Could not load the data. Please refresh.')}</p>`; });
+  else valleys.then((l) => { if (!here && !navigator.connection?.saveData) openValley(l[0].t); }).catch(() => { $('solid').hidden = true; });
+})().catch((e) => { console.error(e); document.getElementById('solid').hidden = true; document.getElementById('nearOut').innerHTML = `<p class="note">${T('資料讀取失敗，請重新整理。', 'Could not load the data. Please refresh.')}</p>`; });
 </script>
 </body>
 </html>
