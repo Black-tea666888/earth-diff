@@ -31,6 +31,39 @@
     ['verify.html', '驗證案例', '抓得到真的崩塌嗎', 'Does it catch real landslides?'],
     ['hk.html', '香港', '18 區地表變化', 'Change in all 18 districts'],
   ];
+  // Every feature as a card: a real picture of it, its name, and the question it answers. Live figures replace the question when loaded.
+  const CARDS = {
+    find: ['find.html', '查我家', '我家附近變了什麼？', 'What changed near my home?'],
+    hazard: ['hazard.html', '土石流', '家附近有潛勢溪流嗎？', 'Any debris-flow streams near me?'],
+    weekly: ['weekly.html', '本週變化', '最近哪裡變最多？', 'Where is changing most right now?'],
+    rank: ['rank.html', '全台排行', '哪裡開發最多？', 'Which places were built up most?'],
+    agri: ['agri.html', '颱風農損', '颱風傷了哪些農田？', 'Which farmland did storms hit?'],
+    town: ['town.html', '鄉鎮報告', '一個鄉鎮的完整變化', 'One township in full'],
+    alerts: ['alerts.html', '災害初篩', '花蓮、南投有疑似崩塌嗎？', 'Possible slides in Hualien or Nantou?'],
+    verify: ['verify.html', '驗證案例', '判讀準不準？', 'How well does it work?'],
+    hk: ['hk.html', '香港', '18 區哪裡變了？', 'What changed in the 18 districts?'],
+    custom: ['index.html#compare', '自己比對', '任選地點和兩個時間', 'Any place, any two dates'],
+  };
+  const card = (k) => { const [h, zh, q, qe] = CARDS[k]; return `<a class="ed-card" data-f="${k}" href="${h}"${h === here ? ' aria-current="page"' : ''}><img src="img/f-${k}.webp" alt="" width="360" height="225" loading="lazy" decoding="async"><b>${zh === '自己比對' && en ? 'Compare anywhere' : L(zh)}</b><span>${en ? qe : q}</span></a>`; };
+  let factsP = null;
+  const facts = () => {
+    const get = (u) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    factsP ||= Promise.all([get('data/weekly.json'), get('data/alerts.json'), get('data/agri/index.json')]).then(([w, al, ag]) => {
+      const f = {}, nm = (x) => (en ? (x.en || x.n).replace(/ (Township|District|City)$/, '') : x.n), top = (w?.items || []).slice().sort((a, b) => b.haConc - a.haConc)[0];
+      if (top) f.weekly = en ? `Most now: ${nm(top)}, ${Math.round(top.haConc)} ha` : `最多：${nm(top)} ${Math.round(top.haConc)} 公頃`;
+      if (al?.items) f.alerts = al.items.length ? (en ? `${al.items.length} flagged now` : `目前 ${al.items.length} 處疑似變化`) : (en ? 'Nothing flagged now' : '目前沒有疑似變化');
+      const a = (ag || []).slice().sort((x, y) => (x.start < y.start ? 1 : -1))[0];
+      if (a) f.agri = en ? `Latest: ${a.name_en || a.name}` : `最近：${a.name}`;
+      return f;
+    });
+    return factsP;
+  };
+  const cards = (box, keys) => {
+    box.classList.add('ed-cards'); box.innerHTML = keys.map(card).join('');
+    return () => facts().then((f) => box.querySelectorAll('[data-f]').forEach((a) => { const v = f[a.dataset.f]; if (v) a.querySelector('span').textContent = v; }));
+  };
+  window.EDCards = cards;
+
   const tabs = [['index.html', '地圖', 'map'], ['find.html', '查我家', 'home'], ['rank.html', '排行', 'rank'], ['hazard.html', '土石流', 'hazard']];
   const inTabs = tabs.some((t) => t[0] === here);
 
@@ -66,6 +99,14 @@
   .ed-lang:hover { color: var(--ink); border-color: var(--scan); }
   .ed-lang-sheet { display: none; }
   .ed-nav .here { display: none; color: var(--ink-2); font-size: 14px; margin-left: auto; white-space: nowrap; }
+  .ed-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 10px; }
+  .ed-card { display: grid; align-content: start; color: var(--ink); text-decoration: none; border-radius: 12px; -webkit-tap-highlight-color: transparent; }
+  .ed-card img { width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; display: block; border-radius: 12px; background: #0a1f26; margin-bottom: 7px; transition: transform .18s ease, box-shadow .18s ease; }
+  .ed-card b { font: 700 15.5px/1.3 var(--sans); } .ed-card span { font: 13px/1.4 var(--sans); color: var(--ink-2); }
+  .ed-card[aria-current="page"] img { box-shadow: 0 0 0 2px var(--scan); }
+  @media (hover: hover) { .ed-card:hover img { transform: translateY(-2px); box-shadow: 0 0 0 1px var(--scan), 0 8px 20px rgba(0,0,0,.3); } }
+  .ed-card:active img { transform: scale(.97); } .ed-card:focus-visible { outline: 2px solid var(--scan); outline-offset: 3px; }
+  @media (prefers-reduced-motion: reduce) { .ed-card img { transition: none; } }
   h1 { font-family: var(--wide, inherit); }
   .leaflet-container { isolation: isolate; }
   .ed-credit { max-width: 980px; margin: 32px auto 12px; padding: 12px 16px 0; border-top: 1px solid var(--rule, #25404f); color: var(--ink-2); font: 12px/1.6 var(--sans, system-ui); text-align: center; }
@@ -86,19 +127,14 @@
     .ed-tabs a:active, .ed-tabs button:active { background: var(--track); }
     .ed-scrim { display: block; position: fixed; inset: 0; z-index: 1001; background: rgba(0,0,0,.45); opacity: 0; pointer-events: none; transition: opacity .2s; }
     .ed-sheet { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 1002; background: var(--paper); border-radius: 18px 18px 0 0; border-top: 1px solid var(--rule);
-      padding: 8px 12px calc(16px + env(safe-area-inset-bottom)); transform: translateY(105%); visibility: hidden; transition: transform .24s cubic-bezier(.2,.8,.2,1), visibility 0s linear .24s; max-height: 80vh; overflow-y: auto; }
+      padding: 8px 12px calc(16px + env(safe-area-inset-bottom)); transform: translateY(105%); visibility: hidden; transition: transform .24s cubic-bezier(.2,.8,.2,1), visibility 0s linear .24s; max-height: 86vh; overflow-y: auto; overscroll-behavior: contain; }
     .ed-sheet::before { content: ""; display: block; width: 40px; height: 4px; border-radius: 2px; background: var(--rule); margin: 4px auto 10px; }
     .ed-open .ed-scrim { opacity: 1; pointer-events: auto; }
     .ed-open .ed-sheet { transform: none; visibility: visible; transition-delay: 0s; }
-    .ed-sheet a { display: flex; flex-direction: column; padding: 12px 10px; border-radius: 12px; color: var(--ink); text-decoration: none; }
-    .ed-sheet a b { font-size: 16px; }
-    .ed-sheet a span { font-size: 13px; color: var(--ink-2); }
-    .ed-sheet a[aria-current="page"] { background: var(--track); }
+    .ed-sheet .ed-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 12px; }
+    .ed-sheet .ed-row a, .ed-sheet .ed-row button { display: grid; place-content: center; min-height: 44px; padding: 6px; border: 1px solid var(--rule); border-radius: 12px; background: var(--surface); color: var(--ink); font: 600 14px/1.2 var(--sans); text-align: center; text-decoration: none; cursor: pointer; }
     .ed-nav .ed-lang, .ed-nav .ed-theme { display: none; }
-    .ed-sheet .ed-lang-sheet { display: flex; flex-direction: column; align-items: flex-start; width: 100%; margin: 0; padding: 12px 10px; border: 0; border-radius: 12px; background: none; color: var(--ink); text-align: left; font: inherit; cursor: pointer; }
-    .ed-sheet .ed-lang-sheet b { font-size: 16px; }
-    .ed-sheet .ed-lang-sheet span { font-size: 13px; color: var(--ink-2); }
-    .ed-sheet a:active { background: var(--track); }
+    .ed-sheet .ed-row :active { background: var(--track); }
     .toast { bottom: calc(76px + env(safe-area-inset-bottom)); }
     body:has(#splash:not([hidden])) .ed-tabs { display: none; }
     body:has(#splash:not([hidden])) { padding-bottom: 0; }
@@ -132,17 +168,15 @@
   const scrim = document.createElement('div'); scrim.className = 'ed-scrim';
   const sheet = document.createElement('div'); sheet.className = 'ed-sheet'; sheet.id = 'edSheet';
   sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-label', en ? 'All pages' : '所有功能');
-  sheet.innerHTML = `<button type="button" class="ed-lang-sheet ed-find-sheet"><b>${en ? 'Search' : '搜尋'}</b><span>${en ? 'Any township, county, page or event' : '任何鄉鎮、縣市、頁面或事件'}</span></button>` + links.map(([h, l, d, de]) => `<a href="${h}"${h === here ? ' aria-current="page"' : ''}><b>${L(l)}</b><span>${en ? de : d}</span></a>`).join('')
-    + `<button type="button" class="ed-lang ed-lang-sheet" lang="${en ? 'zh-Hant' : 'en'}"><b>${en ? '中文' : 'English'}</b><span>${en ? '切換成中文' : 'Switch to English'}</span></button>`
-    + `<button type="button" class="ed-lang-sheet ed-theme-sheet"><b></b><span></span></button>`
-    + `<a href="index.html"><b>${L('回到地圖')}</b><span>${en ? 'Pick any place and compare any two dates' : '自己選地點、任兩個時間比對'}</span></a>`;
+  sheet.innerHTML = `<div class="ed-row"><button type="button" class="ed-find-sheet">${en ? 'Search' : '搜尋'}</button><button type="button" class="ed-lang" lang="${en ? 'zh-Hant' : 'en'}">${en ? '中文' : 'English'}</button><button type="button" class="ed-theme-sheet"></button></div><div></div>`;
+  const fillSheet = cards(sheet.lastElementChild, ['find', 'hazard', 'weekly', 'rank', 'agri', 'town', 'custom', 'alerts', 'verify', 'hk']);
   document.body.append(bar, scrim, sheet);
   const btn = bar.querySelector('button');
   const setOpen = (on) => {
     document.documentElement.classList.toggle('ed-open', on);
     btn.setAttribute('aria-expanded', String(on));
     sheet.inert = !on;
-    if (on) sheet.querySelector('a')?.focus({ preventScroll: true });
+    if (on) { fillSheet(); sheet.querySelector('button, a')?.focus({ preventScroll: true }); }
   };
   sheet.inert = true;
   btn.onclick = () => setOpen(!document.documentElement.classList.contains('ed-open'));
@@ -172,7 +206,7 @@
     setOpen(false);
     if (window.EDPalette) return window.EDPalette.open();
     const sc = document.createElement('script');
-    sc.src = 'palette.js?v=2';
+    sc.src = 'palette.js?v=3';
     sc.onload = () => window.EDPalette?.open();
     document.head.appendChild(sc);
   };
@@ -190,7 +224,7 @@
     const m = window.EDTheme ? window.EDTheme.mode() : 'system', [zh, e, ic] = TH[m];
     const next = en ? 'tap to switch' : '點一下切換';
     document.querySelectorAll('.ed-theme').forEach((b) => { b.innerHTML = svg(ic); b.setAttribute('aria-label', en ? `Theme: ${e} (${next})` : `配色：${zh}（${next}）`); b.title = en ? `Theme: ${e}` : `配色：${zh}`; });
-    document.querySelectorAll('.ed-theme-sheet').forEach((b) => { b.querySelector('b').textContent = en ? `Theme: ${e}` : `配色：${zh}`; b.querySelector('span').textContent = en ? 'Light, dark or follow the system' : '淺色、深色或跟隨系統'; });
+    document.querySelectorAll('.ed-theme-sheet').forEach((b) => { b.textContent = en ? `${e} theme` : `配色：${zh}`; });
   };
   document.querySelectorAll('.ed-theme, .ed-theme-sheet').forEach((b) => { b.onclick = () => { window.EDTheme?.cycle(); paintTheme(); }; });
   addEventListener('ed-theme', paintTheme);

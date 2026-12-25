@@ -26,7 +26,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=1.9.4">
-<link rel="stylesheet" href="style.css?v=20261225C">
+<link rel="stylesheet" href="style.css?v=20261225E">
 <!-- Bump v on each release so returning visitors never mix old and new modules (GitHub Pages caches for 10 minutes). -->
 <script type="importmap">{"imports": {"three": "./vendor/three.module.min.js?v=20261208E", "./core.js": "./core.js?v=20261222A", "./pairs.js": "./pairs.js?v=20261223G", "./presets.js": "./presets.js?v=20261208E", "./gif.js": "./gif.js?v=20261208E", "./i18n.js": "./i18n.js?v=20261223E", "./districts.js": "./districts.js?v=20261208E", "./account.js": "./account.js?v=20261208E", "./wayback.js": "./wayback.js?v=20261208E", "./globe.js": "./globe.js?v=20261223G", "./fx.js": "./fx.js?v=20261223F"}}</script>
 </head>
@@ -37,7 +37,7 @@
     <span class="bar-clock" id="barClock" aria-live="off"></span>
     <button type="button" class="btn ghost" data-palette aria-label="搜尋" data-en-aria="Search" aria-keyshortcuts="Control+K Meta+K" title="Ctrl K"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="vertical-align:-3px;margin-right:4px"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span data-en="Search">搜尋</span></button>
     <button type="button" class="btn ghost ed-theme" style="width:auto;height:auto;border-radius:var(--r-sm,10px);margin:0"></button>
-    <details class="tools-menu"><summary class="btn ghost" data-en="Tools">更多功能</summary><div class="tools-pop"><a href="find.html" data-en="Near me">查我家附近</a><a href="rank.html" data-en="Rankings">全台排行</a><a href="weekly.html" data-en="This week">本週變化</a><a href="town.html" data-en="Township report">鄉鎮報告</a><a href="hazard.html" data-en="Debris flows">土石流與坡地</a><a href="hk.html" data-en="Hong Kong">香港 18 區</a><a href="agri.html" data-en="Crop damage">颱風農損</a><a href="alerts.html" data-en="Hazard screening">災害初篩</a><a href="verify.html" data-en="Validation">驗證案例</a></div></details>
+    <details class="tools-menu"><summary class="btn ghost" data-en="Tools">更多功能</summary><div class="tools-pop" id="toolsPop"></div></details>
     <button type="button" class="btn ghost acct-btn" id="acctBtn"><span class="avatar" id="acctAvatar" hidden></span><span id="acctLabel" data-en="My places">我的地點</span></button>
     <button type="button" class="btn ghost lang-btn" id="langBtn">English</button>
   </div>
@@ -61,6 +61,7 @@
     <div class="sky-wrap" id="skyWrap" hidden><div id="sky"></div><button type="button" class="sky-flat" id="skyFlat" data-en="Flat map">平面地圖</button><div class="sky-chips" id="skyChips" role="group" aria-label="變化類型" data-en-aria="Change type"></div></div>
     <button type="button" class="sky-flat sky-on" id="skyOn" data-en="3D map" hidden>立體地圖</button>
     <div class="hero" id="hero" aria-live="polite">
+      <div class="ask" id="ask"><button type="button" class="ask-in" data-palette><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span data-en="Your address or township">輸入你家地址或鄉鎮</span></button><a class="ask-gps" href="find.html?gps=1"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg><span data-en="Locate">定位</span></a></div>
       <p class="hero-scope" id="heroScope"></p>
       <p class="hero-fig"><span class="hero-num" id="heroNum"></span><span class="hero-unit" id="heroUnit"></span></p>
       <p class="hero-say" id="heroSay"></p>
@@ -92,10 +93,7 @@
     </nav>
 
     <div class="pane" data-pane="explore" role="tabpanel">
-      <div class="coach" id="coach" hidden>
-        <p data-en="Tap a column or area to open that township in 3D.">點一根柱子或一個區塊，就能立體看那個鄉鎮。</p>
-        <button type="button" class="link" id="coachClose" data-en="Got it">知道了</button>
-      </div>
+      <section id="feats" hidden aria-labelledby="featsH"><h2 id="featsH" data-en="What do you want to know?">你想知道什麼？</h2><div id="featCards"></div></section>
       <fieldset class="group">
         <legend id="regionLegend" data-en="Taiwan by county and township">全台縣市・鄉鎮市區</legend>
         <select id="region" aria-label="地區" data-en-aria="Region"></select>
@@ -297,7 +295,7 @@
 
 
 <script src="vendor/leaflet/leaflet.js?v=1.9.4"></script>
-<script type="module" src="app.js?v=20261225D"></script>
-<script src="nav.js?v=23" defer></script>
+<script type="module" src="app.js?v=20261225E"></script>
+<script src="nav.js?v=24" defer></script>
 </body>
 </html>

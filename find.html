@@ -345,7 +345,13 @@
       $('out').innerHTML = `<p class="note">${T('暫時查不到，請稍後再試。', 'Could not look that up. Please try again later.')}</p>`;
     } finally { $('go').disabled = false; }
   });
+  // From the home page and the search box: ?gps=1 locates at once, ?q= looks an address up. The address does not stay in the link.
+  const ask = new URLSearchParams(location.search);
+  if (ask.has('gps') || ask.get('q')) {
+    history.replaceState(null, '', location.pathname);
+    if (ask.get('q')) { $('addr').value = ask.get('q'); $('f').requestSubmit(); } else $('gps').click();
+  }
 </script>
-<script src="nav.js?v=23"></script>
+<script src="nav.js?v=24"></script>
 </body>
 </html>

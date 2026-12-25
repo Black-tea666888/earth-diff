@@ -24,22 +24,24 @@
     ['legal.html', '授權與隱私', 'Licences and privacy', '資料來源、授權、隱私', 'Data sources, licences, privacy', 'legal license'],
   ];
 
+  const county = (k) => (window.ED?.county || window.EDCounty || ((x) => x))(k);
   let data = null;
   async function load() {
     if (data) return data;
     const get = (u) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    const [towns, ev, agri] = await Promise.all([get('data/towns-index.json'), get('data/events.json'), get('data/agri/index.json')]);
+    const [towns, ev, agri, hk] = await Promise.all([get('data/towns-index.json'), get('data/events.json'), get('data/agri/index.json'), get('data/hk-index.json')]);
     const items = [];
     items.push({ kind: 'action', title: T('切換深色／淺色', 'Switch dark / light'), sub: T('再按一次回到跟隨系統', 'Again to follow the system'), key: norm('配色 深色 淺色 主題 夜間 dark light theme night mode'), run: () => { window.EDTheme?.cycle(); } });
     items.push({ kind: 'action', title: en ? '切換成中文' : 'Switch to English', sub: en ? 'Chinese' : 'English', key: norm('語言 中文 英文 english chinese language lang'), run: () => { try { localStorage.setItem('earth-diff-lang', en ? 'zh' : 'en'); } catch { /* ignore */ } location.reload(); } });
     for (const [h, zh, e, dz, de, kw] of PAGES) items.push({ kind: 'page', href: h, title: T(zh, e), sub: T(dz, de), key: norm(`${zh} ${e} ${kw}`) });
+    for (const t of hk || []) items.push({ kind: 'hk', href: `index.html#${t.lat.toFixed(4)},${t.lon.toFixed(4)},5,year,2018,2025`, title: en ? t.en : `${t.k}${t.n}`, sub: T('香港', 'Hong Kong'), key: norm(`${t.k}${t.n} ${t.n} ${t.en}`), pic: `cache/hk/${t.c}/thumb.jpg` });
     const counties = new Map();
     for (const t of towns || []) {
-      const ce = window.ED?.county ? window.ED.county(t.k) : t.k;
+      const ce = county(t.k);
       items.push({ kind: 'town', href: `town.html?c=${t.c}`, title: en ? `${t.en || t.n}` : `${t.k}${t.n}`, sub: en ? ce : T('鄉鎮報告', ''), key: norm(`${t.k}${t.n} ${t.n} ${t.en || ''}`), c: t.c });
       if (!counties.has(t.k)) counties.set(t.k, t);
     }
-    for (const [k] of counties) items.push({ kind: 'county', href: `rank.html?k=${encodeURIComponent(k)}`, title: en && window.ED?.county ? window.ED.county(k) : k, sub: T('縣市排行', 'County ranking'), key: norm(`${k} ${window.ED?.county ? window.ED.county(k) : ''}`) });
+    for (const [k] of counties) items.push({ kind: 'county', href: `rank.html?k=${encodeURIComponent(k)}`, title: en ? county(k) : k, sub: T('縣市排行', 'County ranking'), key: norm(`${k} ${county(k)}`) });
     for (const e of ev?.events || []) {
       const t = (towns || []).find((x) => (e.towns || []).includes(x.n) || (e.towns || []).includes(x.k + x.n));
       const k0 = (e.counties || [])[0];
@@ -50,7 +52,8 @@
     return items;
   }
 
-  const KIND = { action: ['操作', 'Action'], page: ['頁面', 'Page'], town: ['鄉鎮', 'Township'], county: ['縣市', 'County'], event: ['事件', 'Event'], agri: ['農損', 'Crop'] };
+  const HERE = { kind: 'near', href: 'find.html?gps=1', title: T('用我現在的位置', 'Use my current location'), sub: T('直接看你家附近', 'Straight to what changed around you') };
+  const KIND = { near: ['定位', 'Locate'], find: ['地址', 'Address'], hk: ['香港', 'Hong Kong'], action: ['操作', 'Action'], page: ['頁面', 'Page'], town: ['鄉鎮', 'Township'], county: ['縣市', 'County'], event: ['事件', 'Event'], agri: ['農損', 'Crop'] };
   function score(it, q) {
     if (!q) return 0;
     const i = it.key.indexOf(q);
@@ -86,6 +89,7 @@
   .edp-list li[aria-selected="true"] .k { background: var(--scan, #4fd1c5); color: var(--on-scan, #04141a); }
   .edp-list b { font-weight: 600; font-size: 15px; }
   .edp-list span.s { color: var(--ink-2, #9fb3bd); font-size: 13px; margin-left: auto; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 45%; }
+  @media (max-width: 560px) { .edp-list li:not(.edp-h):not(.edp-empty) { display: grid; grid-template-columns: auto 1fr; gap: 1px 12px; min-height: 52px; align-content: center; } .edp-list li .k { display: none; } .edp-list li img { grid-row: 1 / 3; } .edp-list li b, .edp-list span.s { grid-column: 2; margin: 0; text-align: left; max-width: none; } .edp-list li:not(:has(img)) b, .edp-list li:not(:has(img)) .s { grid-column: 1 / 3; } }
   .edp-list mark { background: none; color: var(--scan, #4fd1c5); font-weight: 700; }
   .edp-h { font-size: 12px; color: var(--ink-2, #9fb3bd); padding: 8px 10px 4px; }
   .edp-empty { padding: 18px 14px; color: var(--ink-2, #9fb3bd); font-size: 14px; }
@@ -115,7 +119,7 @@
     root.className = 'edp-scrim';
     root.innerHTML = `<div class="edp" role="dialog" aria-modal="true" aria-label="${T('搜尋與跳轉', 'Search and jump')}">
       <div class="edp-in"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input type="search" role="combobox" aria-expanded="true" aria-controls="edpList" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="${T('搜尋鄉鎮、縣市、頁面、事件…', 'Search townships, counties, pages, events…')}"><button type="button" class="edp-x"><kbd>Esc</kbd><span>${T('取消', 'Cancel')}</span></button></div>
+      <input type="search" role="combobox" aria-expanded="true" aria-controls="edpList" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="${T('地址、鄉鎮、颱風或功能…', 'Address, township, typhoon or page…')}"><button type="button" class="edp-x"><kbd>Esc</kbd><span>${T('取消', 'Cancel')}</span></button></div>
       <ul class="edp-list" id="edpList" role="listbox"></ul>
       <div class="edp-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> ${T('選擇', 'move')}</span><span><kbd>Enter</kbd> ${T('前往', 'open')}</span><span><kbd>Ctrl</kbd> <kbd>K</kbd> ${T('隨時開啟', 'open anytime')}</span></div></div>`;
     document.body.appendChild(root);
@@ -127,16 +131,18 @@
       let html = '';
       if (!q) {
         const r = recent();
-        shown = r.length ? r : (await load()).filter((x) => x.kind === 'page').slice(0, 8);
+        shown = [HERE, ...(r.length ? r : (await load()).filter((x) => x.kind === 'page').slice(0, 8))];
         html = `<li class="edp-h" role="presentation">${r.length ? T('最近', 'Recent') : T('頁面', 'Pages')}</li>`;
       } else {
         const items = await load();
         shown = items.map((it) => [it, score(it, q)]).filter(([, s]) => s >= 0).sort((a, b) => a[1] - b[1]).slice(0, 30).map(([it]) => it);
+        const raw = input.value.trim(); // anything else may be an address or a landmark
+        if (raw.length > 1) shown.splice(shown.some((it) => it.key.includes(q)) ? Math.min(shown.length, 5) : 0, 0, { kind: 'find', href: `find.html?q=${encodeURIComponent(raw)}`, title: T(`查「${raw}」附近`, `Look up “${raw}”`), sub: T('當成地址或地標找', 'As an address or landmark') });
       }
       if (q !== norm(input.value)) return; // typed on meanwhile
       sel = Math.min(sel, Math.max(0, shown.length - 1));
       const badge = q || recent().length;
-      list.innerHTML = html + (shown.length ? shown.map((it, i) => `<li role="option" id="edp-o${i}" data-i="${i}" aria-selected="${i === sel}">${badge ? `<span class="k">${T(...KIND[it.kind])}</span>` : ''}<b>${hilite(it.title, q)}</b><span class="s">${esc(it.sub)}</span></li>`).join('')
+      list.innerHTML = html + (shown.length ? shown.map((it, i) => `<li role="option" id="edp-o${i}" data-i="${i}" aria-selected="${i === sel}">${badge ? `<span class="k">${T(...KIND[it.kind])}</span>` : ''}${it.c || it.pic ? `<img src="${it.pic || `cache/towns/${it.c}/thumb.jpg`}" alt="" width="36" height="36" loading="lazy" style="border-radius:8px;object-fit:cover;flex:none">` : ''}<b>${hilite(it.title, q)}</b><span class="s">${esc(it.sub)}</span></li>`).join('')
         : `<li class="edp-empty" role="presentation">${T('找不到。試試鄉鎮名、縣市或「農損」。', 'Nothing found. Try a township, a county or "crop".')}</li>`);
       input.setAttribute('aria-activedescendant', shown.length ? `edp-o${sel}` : '');
     };
@@ -150,7 +156,7 @@
     const go = (it, newTab) => {
       if (!it) return;
       if (it.run) { close(); it.run(); return; }
-      remember(it);
+      if (it.kind !== 'near' && it.kind !== 'find') remember(it); // addresses are never stored
       if (newTab) { window.open(it.href, '_blank', 'noopener'); return; }
       close(false);
       location.href = it.href;

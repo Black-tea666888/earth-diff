@@ -336,13 +336,14 @@ async function loadRegion(code) {
   [TOWN_A, TOWN_B] = TOWN_STATS._y || [2018, 2025];
 }
 // Nothing is loaded up front: a shared link to a township still opens Taiwan.
-const townsReady = (location.hash ? loadRegion('tw').then(() => { REGION = 'tw'; }) : Promise.resolve())
+const townsReady = (location.hash.length > 1 ? loadRegion('tw').then(() => { REGION = 'tw'; }) : Promise.resolve())
   .then(fillCounties).catch((e) => console.warn('towns', e));
 const townHash = (tw) => [tw.lat.toFixed(4), tw.lon.toFixed(4), TOWN_SIZE, 'year', TOWN_A, TOWN_B].join(',');
 // Hong Kong district names stand alone (no "香港" prefix); Taiwan names keep their county.
 const countyLabel = (k) => t(k, COUNTY_EN[k] || k);
 const townName = (tw) => (counties().length === 1 ? t(tw.n, tw.en || tw.n)
   : t(`${tw.k}${tw.n}`, `${tw.en || tw.n}, ${COUNTY_EN[tw.k] || tw.k}`));
+window.EDCounty = (k) => countyLabel(k); // names for the search box
 const counties = () => [...new Set(TOWNS.map((x) => x.k))];
 
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -368,12 +369,22 @@ function moveTabInk() {
 addEventListener('resize', moveTabInk);
 requestAnimationFrame(moveTabInk);
 document.querySelectorAll('.ptabs [role=tab]').forEach((b) => b.addEventListener('click', () => showPane(b.dataset.pane)));
-try {
-  if (!localStorage.getItem('earth-diff-coach')) $('coach').hidden = false;
-} catch { /* storage blocked */ }
-$('coachClose').addEventListener('click', () => {
-  $('coach').hidden = true;
-  try { localStorage.setItem('earth-diff-coach', '1'); } catch { /* ignore */ }
+// Feature cards (nav.js): on the home panel, and in the menu of wide screens. "Compare anywhere" opens its panel here.
+const wantCompare = location.hash === '#compare';
+if (wantCompare) history.replaceState(history.state, '', location.pathname + location.search);
+function openCompare() {
+  showPane('custom');
+  if (matchMedia('(max-width: 860px)').matches) document.querySelector('.panel').scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth' });
+}
+addEventListener('load', () => {
+  if (wantCompare) openCompare();
+  if (!window.EDCards) return;
+  const fill = [window.EDCards($('featCards'), ['hazard', 'weekly', 'rank', 'agri', 'custom', 'alerts']), window.EDCards($('toolsPop'), ['find', 'hazard', 'weekly', 'rank', 'agri', 'town', 'alerts', 'verify', 'hk'])];
+  (window.requestIdleCallback || setTimeout)(() => fill.forEach((f) => f()));
+});
+document.addEventListener('click', (e) => {
+  if (e.metaKey || e.ctrlKey || !e.target.closest?.('[data-f=custom]')) return;
+  e.preventDefault(); document.documentElement.classList.remove('ed-open'); openCompare();
 });
 
 // ---------- county / township panel + colour-coded township map ----------
@@ -427,6 +438,7 @@ function fillCounties() {
   sel.add(new Option(REGION ? t(RG().allZh, RG().allEn) : t('請先選地區', 'Choose a region first'), ''));
   sel.disabled = !REGION;
   $('metric').disabled = !REGION;
+  $('feats').hidden = $('ask').hidden = REGION !== 'tw'; // both are about Taiwan
   $('tourBtn').disabled = !REGION;
   $('randomBtn').disabled = !REGION;
   // Hide the tour controls until a region is chosen (no empty buttons on the gate).
@@ -2463,6 +2475,7 @@ function closeSplash(then, region = 'tw', dive = true) {
   try { seen = !!sessionStorage.getItem('earth-diff-splash'); } catch { /* ignore */ }
   // Coming from another page of this site to a certain place: show that place, not the intro.
   if (location.hash.length > 1 && document.referrer.startsWith(new URL('.', location.href).href)) seen = true;
+  if (wantCompare) seen = true;
   // Always open on the globe first, even for shared links: the linked place loads underneath and shows once the intro closes.
   // The before/after picture (1.5 MB) loads only when the globe cannot run.
   if (!seen) { sp.hidden = false; startGlobe(); }
@@ -2544,6 +2557,7 @@ async function switchRegion(code) {
     REGION = null; loadFailed = true; $('region').value = '';
     fillCounties();
   } finally { mapBusy(false); }
+
 }
 async function switchRegionInner(code) {
   stopTour(); setJob(null);
