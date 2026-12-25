@@ -67,6 +67,7 @@
   #map { position: relative; }
   .leaflet-popup-content { font: 13.5px/1.5 system-ui, "Noto Sans TC", sans-serif; min-width: 210px; }
   .leaflet-popup-content table td { padding: 2px 4px; border: 0; }
+  #sky:empty { height: min(62vh, 560px); border-radius: 16px; background: #0a1f26; } #sky { margin: 14px 0 6px; } #sky[hidden] { display: none; }
 </style>
 </head>
 <body>
@@ -102,6 +103,8 @@
     <details id="moreK"><summary data-en="Image dates, official figures and more">影像日期、官方統計與更多數字</summary><div id="evmore"></div><div class="kpis" id="kpis2"></div></details>
   </div>
 
+  <div id="sky" hidden></div>
+  <p class="note" id="skyNote" hidden data-en="Taller means more farmland damaged. Tap a column for that township.">柱子越高，受損農地越多。點柱子看那個鄉鎮。</p>
   <div class="tools">
     <div class="seg" role="group" aria-label="圖層" data-en-aria="Layer" id="layers">
       <button type="button" aria-pressed="false" data-l="swipe" data-en="Swipe before/after">前後滑動</button>
@@ -137,6 +140,6 @@
 <script src="vendor/leaflet/leaflet.js?v=1.9.4"></script>
 <script src="nav.js?v=23"></script>
 <script src="edlib.js?v=6"></script>
-<script type="module" src="agri.js?v=16"></script>
+<script type="module" src="agri.js?v=17"></script>
 </body>
 </html>

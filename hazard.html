@@ -36,6 +36,13 @@
   .near .d { min-width: 64px; font-weight: 700; font-variant-numeric: tabular-nums; }
   .near .info { flex: 1; font-size: 14px; }
   .near button { font: inherit; font-size: 13px; padding: 6px 10px; border: 1px solid var(--rule); background: var(--surface); border-radius: 8px; cursor: pointer; white-space: nowrap; }
+  .valley { margin: 14px 0 8px; } .valley select { width: 100%; min-height: 44px; font-weight: 600; }
+  #stage { scroll-margin-top: 64px; }
+  #stage:empty { aspect-ratio: 1; max-height: min(64vh, 560px); width: 100%; border-radius: 16px; background: #0a1f26; }
+  .picks { list-style: none; padding: 0; margin: 10px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 6px; }
+  .picks button { width: 100%; min-height: 52px; display: grid; grid-template-columns: 5px 1fr auto; gap: 12px; align-items: center; text-align: left; font: inherit; font-size: 14px; color: inherit; padding: 8px 12px 8px 8px; border: 1px solid var(--rule); border-radius: 12px; background: var(--surface); cursor: pointer; }
+  .picks i { align-self: stretch; border-radius: 3px; } .picks b { display: block; } .picks small { font-size: 13px; color: var(--ink-2); }
+  .picks button[aria-pressed=true] { border-color: var(--scan); box-shadow: inset 0 0 0 1px var(--scan); }
   .risk { display: inline-block; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 999px; color: #fff; }
   table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
   th, td { padding: 8px 6px; border-bottom: 1px solid var(--track); text-align: right; }
@@ -50,13 +57,20 @@
   <h1 data-en="Debris flows and slope change">土石流與坡地變動</h1>
   <p class="sub" data-en="1,745 official debris-flow streams, plus new bare ground seen by satellite.">1,745 條官方潛勢溪流，加上衛星看到的新裸露地。</p>
 
-  <div class="card">
-    <b data-en="Are there debris-flow streams near me?">我家附近有土石流潛勢溪流嗎？</b>
-    <form class="find" id="f"><input id="addr" placeholder="輸入地址或地名，例如：南投縣信義鄉" data-en-placeholder="Address or place, e.g. Xinyi, Nantou" required><button class="btn" data-en="Search">查詢</button></form>
-    <button type="button" class="btn ghost" id="gps" style="margin-top:8px;width:100%" data-en="Use my current location">用我現在的位置</button>
-    <div id="nearOut"></div>
-  </div>
+  <form class="find" id="f"><input id="addr" aria-label="輸入地址或地名" data-en-aria="Address or place" placeholder="輸入地址，看附近的溪流" data-en-placeholder="Address: streams nearby" required><button class="btn" data-en="Search">查詢</button></form>
+  <button type="button" class="btn ghost" id="gps" style="margin-top:8px;width:100%" data-en="Use my current location">用我現在的位置</button>
+  <div id="nearOut" aria-live="polite"></div>
 
+  <section id="solid" hidden>
+    <div class="valley"><select id="tsel" aria-label="選擇鄉鎮" data-en-aria="Choose township"></select></div>
+    <div id="stage"></div>
+    <ul class="picks" id="picks"></ul>
+    <button class="btn ghost more" id="pMore" hidden data-en="Show more">顯示更多</button>
+    <p class="note" data-en="Lines are official debris-flow streams; the light runs downhill. The picture covers 5 km at the township centre, all others are on the map below.">線是官方潛勢溪流，亮光往下坡流。畫面是鄉鎮中心 5 公里，其他溪流在下面的地圖。</p>
+  </section>
+  <ul class="near" id="nearList"></ul>
+
+  <h2 data-en="All streams in Taiwan">全台溪流地圖</h2>
   <div id="map" role="region" aria-label="土石流潛勢溪流地圖" data-en-aria="Map of debris-flow potential streams"></div>
   <div class="legend" id="legend"></div>
   <p class="note" id="srcNote"></p>
@@ -142,23 +156,60 @@
     }
     return out.sort((a, b) => a.d - b.d);
   }
+  // The valley in 3D: a township's 5 km block with its official streams (terrain.js).
+  const boxed = new Map(), half = 2.5; let T3 = null, stage = null, here = null, lines = [], all = false;
+  const inBox = (t, lat, lon) => { const u = .5 + (lon - t.lon) * 111.32 * Math.cos(t.lat * Math.PI / 180) / (2 * half), v = .5 - (lat - t.lat) * 111.32 / (2 * half); return u > .02 && u < .98 && v > .02 && v < .98 ? { u, v } : null; };
+  const drawPicks = (sel = -1) => {
+    $('picks').innerHTML = lines.map((l, i) => (all || i < 6 || i === sel ? `<li><button type="button" data-i="${i}" aria-pressed="${i === sel}"><i style="background:${l.color}"></i><span><b>${esc(l.name || unnamed())}</b><small>${esc(l.village)}${l.homes ? `${T('，保全住戶 ', ', households ')}${esc(EN ? l.homes.replace('戶以上', '+').replace('戶', '') : l.homes)}` : ''}</small></span><small>${T3.RISKS[l.risk][EN ? 1 : 0]}</small></button></li>` : '')).join('');
+    $('pMore').hidden = all || lines.length <= 6;
+  };
+  $('pMore').onclick = () => { all = true; drawPicks(); };
+  $('picks').onclick = (e) => {
+    const b = e.target.closest('button'); if (!b || !stage?.view) return;
+    const off = b.getAttribute('aria-pressed') === 'true', i = off ? -1 : +b.dataset.i;
+    stage.view.select(i); $('picks').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(+x.dataset.i === i)));
+    if (!off) $('stage').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' });
+  };
+  // Opens a township, with a pin when a place was searched; hidden for good where 3D cannot run.
+  async function openValley(t, pin = null) {
+    here = { t, pin }; all = false;
+    try {
+      T3 ||= await import('./terrain.js?v=4');
+      const l = await T3.townStreams(t.c, EN); if (here.t !== t) return;
+      lines = l; $('solid').hidden = false; $('tsel').value = boxed.has(String(t.c)) ? String(t.c) : ''; drawPicks();
+      if (stage) { stage.reload(); return; }
+      stage = T3.mountStage($('stage'), { en: EN, auto: true, fixed: true, onPick: (i) => drawPicks(i), onClose: () => { stage = null; $('solid').hidden = true; },
+        load: async () => { const { t: w, pin: p } = here, d = `cache/towns/${w.c}/`; return { heights: await T3.loadHeights(`${d}dem.png`), a: `${d}a.jpg`, b: `${d}b.jpg`, marks: await T3.classMarks(`${d}cls.png`), lines: await T3.townStreams(w.c, EN), linesOn: true, pin: p, sizeKm: 5, name: ED.label(w), labels: [String(ED.YA), String(ED.YB)] }; } });
+    } catch (e) { console.warn('3D view', e); $('solid').hidden = true; }
+  }
+  const valleys = fetch('data/streams3d.json?v=1').then((r) => r.json()).then(({ towns: s }) => {
+    const l = towns.filter((t) => s[t.c]).map((t) => ({ t, n: s[t.c].length, hi: s[t.c].filter((x) => x[0] === 0).length })).sort((a, b) => b.hi - a.hi || b.n - a.n);
+    l.forEach((x) => boxed.set(String(x.t.c), x.t));
+    $('tsel').innerHTML = `<option value="" hidden>${T('選擇鄉鎮', 'Choose township')}</option>` + l.map(({ t, n, hi }) => `<option value="${t.c}">${esc(ED.label(t))}${T(`　${n} 條${hi ? `，高風險 ${hi}` : ''}`, `: ${n} streams${hi ? `, ${hi} high risk` : ''}`)}</option>`).join('');
+    return l;
+  });
+  $('tsel').onchange = (e) => { const t = boxed.get(e.target.value); if (t) openValley(t); };
   let marker = null;
   function showNear(lat, lon, label) {
     const list = nearest(lat, lon);
     if (marker) marker.remove();
     marker = L.circleMarker([lat, lon], { radius: 8, color: '#fff', weight: 3, fillColor: '#0b63c5', fillOpacity: 1 }).addTo(map).bindTooltip(label || T('你查的位置', 'Your place'));
     map.setView([lat, lon], 13);
+    // In 3D only when the place itself is inside a prepared picture.
+    const box = towns.map((t) => ({ t, at: inBox(t, lat, lon) })).filter((x) => x.at).sort((a, b) => Math.hypot(a.at.u - .5, a.at.v - .5) - Math.hypot(b.at.u - .5, b.at.v - .5))[0];
+    if (box) openValley(box.t, { ...box.at, text: label || T('你查的位置', 'Your place') }); else { $('solid').hidden = true; stage?.close(); }
     const hi = list.filter((x) => x.f.properties.r === '高').length;
     const head = list.length
       ? T(`<p class="summary" style="margin-top:12px">${esc(label || '這個位置')} 方圓 5 公里內有 <b>${list.length}</b> 條土石流潛勢溪流${hi ? `，其中 <b style="color:#dc2626">${hi}</b> 條高風險` : ''}。最近的一條約 <b>${list[0].d < 1 ? Math.round(list[0].d * 1000) + ' 公尺' : list[0].d.toFixed(1) + ' 公里'}</b>。</p>`,
         `<p class="summary" style="margin-top:12px">${esc(label || 'This place')}: <b>${list.length}</b> debris-flow potential streams within 5 km${hi ? `, <b style="color:#dc2626">${hi}</b> of them high risk` : ''}. The nearest is about <b>${list[0].d < 1 ? Math.round(list[0].d * 1000) + ' m' : list[0].d.toFixed(1) + ' km'}</b> away.</p>`)
       : T(`<p class="summary" style="margin-top:12px">${esc(label || '這個位置')} 方圓 5 公里內沒有公告的土石流潛勢溪流。</p><p class="note">沒有公告不代表完全沒有風險，山區野溪很多，豪雨時仍請留意。</p>`,
         `<p class="summary" style="margin-top:12px">${esc(label || 'This place')}: no listed debris-flow streams within 5 km.</p><p class="note">Not listed does not mean no risk: mountain streams are everywhere, so stay alert in heavy rain.</p>`);
-    $('nearOut').innerHTML = head + `<ul class="near">${list.slice(0, 8).map(({ f, d }, i) => {
+    $('nearOut').innerHTML = head;
+    $('nearList').innerHTML = `${list.slice(0, 8).map(({ f, d }, i) => {
       const p = f.properties;
       return `<li><span class="d">${d < 1 ? Math.round(d * 1000) + ' m' : d.toFixed(1) + ' km'}</span><span class="info">${riskTag(p.r)} <b>${esc(p.n && p.n !== '-' ? p.n : unnamed())}</b><br>${esc(p.k + p.t + p.v)}・${T('保全住戶', 'Households')} ${esc(p.h)}${p.m ? `・${esc(p.m)}` : ''}</span><button data-i="${i}">${T('看位置', 'Show')}</button></li>`;
-    }).join('')}</ul>`;
-    $('nearOut').querySelectorAll('button[data-i]').forEach((b) => { b.onclick = () => {
+    }).join('')}`;
+    $('nearList').querySelectorAll('button[data-i]').forEach((b) => { b.onclick = () => {
       const f = list[+b.dataset.i].f, g = L.geoJSON(f); map.fitBounds(g.getBounds(), { maxZoom: 15, padding: [30, 30] });
       L.popup().setLatLng(g.getBounds().getCenter()).setContent(popup(f.properties)).openOn(map);
       $('map').scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -224,6 +275,7 @@
   const p = new URLSearchParams(location.search);
   const lat = parseFloat(p.get('lat')), lon = parseFloat(p.get('lon'));
   if (lat > 20 && lat < 27 && lon > 117 && lon < 123) showNear(lat, lon, p.get('name') || ''); // ignore broken links
+  else valleys.then((l) => { if (!here && !navigator.connection?.saveData) openValley(l[0].t); }).catch(() => {});
 })().catch((e) => { console.error(e); document.getElementById('nearOut').innerHTML = `<p class="note">${T('資料讀取失敗，請重新整理。', 'Could not load the data. Please refresh.')}</p>`; });
 </script>
 </body>

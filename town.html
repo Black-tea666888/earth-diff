@@ -285,13 +285,13 @@
     const btn = $('tr3d'), flat = [ba, btn.parentElement];
     btn.disabled = true;
     try {
-      const T3 = await import('./terrain.js?v=3');
+      const T3 = await import('./terrain.js?v=4');
       const hide = (on) => flat.forEach((x) => { x.hidden = on; x.style.display = on ? 'none' : ''; });
       const home = document.createElement('div'); ba.before(home); hide(true);
       stage = T3.mountStage(home, { en: EN, auto,
         load: async () => {
           const all = await T3.loadHeights(`cache/towns/${tw.c}/dem.png`);
-          if (!week) return { heights: all, a: `cache/towns/${tw.c}/a.jpg`, b: `cache/towns/${tw.c}/b.jpg`, marks: await clsAll(), sizeKm: 5, name: label(tw), labels: [String(ED.YA), String(ED.YB)] };
+          if (!week) return { heights: all, a: `cache/towns/${tw.c}/a.jpg`, b: `cache/towns/${tw.c}/b.jpg`, marks: await clsAll(), lines: await T3.townStreams(tw.c, EN).catch(() => []), sizeKm: 5, name: label(tw), labels: [String(ED.YA), String(ED.YB)] };
           // The weekly picture is a 1.4 km window around the spot, kept inside the 5 km box (tools/alerts.mjs spotImages).
           const s = wk.spots[0], km = 111.32, size = .28;
           const at = (v) => Math.min(1 - size, Math.max(0, v - size / 2));

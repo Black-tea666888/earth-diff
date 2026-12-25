@@ -195,8 +195,28 @@ function rowList() {
 $('tlist').addEventListener('click', (e) => { if (e.target.closest('[data-map]')) selectTown(+e.target.closest('li').dataset.c, true); });
 $('tmore').addEventListener('click', () => { rowsShown += 60; rowList(); });
 
+// The event as columns, one per township (skyline.js); stays hidden without WebGL2.
+let sky = null, skyWait = null;
+const skyVal = () => { const byNew = ev.towns.some((t) => t.stats.newHa != null); return new Map(ev.towns.filter((t) => t.stats.cropAssessedHa).map((t) => [String(t.c), (byNew ? t.stats.newHa : t.stats.damagedHa) ?? 0])); };
+async function drawSky() {
+  $('sky').hidden = $('skyNote').hidden = !ev || ev.towns.length < 2;
+  if ($('sky').hidden) return;
+  try {
+    skyWait ||= Promise.all([import('./skyline.js?v=4'), fetch('data/shapes-tw.json').then((r) => r.json())]).then(([{ createSkyline }, shapes]) => {
+      sky = createSkyline($('sky'), { shapes, en: EN, aria: T('各鄉鎮受損農地', 'Damaged farmland by township'), name: (c) => { const t = ev?.towns.find((x) => String(x.c) === c); return t ? tname(t) : ''; },
+        onPick: (c) => { if (ev?.towns.some((x) => String(x.c) === c)) selectTown(+c, true); } });
+    });
+    await skyWait; if (!ev) return;
+    const v = skyVal();
+    sky.paint({ value: (c) => v.get(c) ?? null, fmt: (x) => `${fmt(x)} ${T('公頃', 'ha')}`, color: '#ef4444', only: (c) => v.has(c) });
+    let left = .7 * [...v.values()].reduce((a, b) => a + b, 0); // look at where most of the damage is, not at every township checked
+    sky.focus([...v].sort((a, b) => b[1] - a[1]).filter(([, x]) => { const on = left > 0; left -= x; return on; }).map(([c]) => c));
+    sky.select(null);
+  } catch (e) { console.warn('3D map', e); $('sky').hidden = $('skyNote').hidden = true; }
+}
+
 function selectTown(c, zoom) {
-  selected = c;
+  selected = c; sky?.select(String(c));
   const t = ev.towns.find((x) => x.c === c);
   table(); drawOutlines();
   if (t && zoom) { const [w, s, e, n] = t.bounds; map.fitBounds([[s, w], [n, e]]); document.getElementById('map').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
@@ -351,7 +371,7 @@ function show(e) {
   if (!hasNew && layer === 'new') layer = 'level';
   $('layers').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.l === layer)));
   centerLayerBtn();
-  info(); table(); drawOverlays(); drawOutlines(); drawLegend(); fit();
+  info(); table(); drawOverlays(); drawOutlines(); drawLegend(); fit(); drawSky();
 }
 async function loadEvent(id) {
   const r = await fetch(`data/agri/${id}.json`);
