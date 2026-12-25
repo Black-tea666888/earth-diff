@@ -4,24 +4,32 @@
 //   v.setTime(0..1)  how far the later picture has swept in from the west;  v.setMarks(on);  v.setImages({...});  v.dispose()
 const VS = `#version 300 es
 in vec3 aUvH; in vec3 aNormal; in vec2 aSide; // aSide: x = on a cut face, y = at its bottom
-uniform mat4 uMvp; uniform float uScale, uRise, uBase;
-out vec2 vUv; out vec3 vN; out float vCut, vDepth, vY;
+uniform mat4 uMvp; uniform float uScale, uRise, uBase, uFlip;
+out vec2 vUv; out vec3 vN; out float vCut, vGap, vY;
 void main() {
   float y = aUvH.z * uScale * uRise;
-  vDepth = aSide.y; vCut = aSide.x; vUv = aUvH.xy; vY = y;
+  vCut = aSide.x; vUv = aUvH.xy;
   vN = normalize(vec3(aNormal.x * uRise, aNormal.y, aNormal.z * uRise));
-  gl_Position = uMvp * vec4((aUvH.x - .5) * 2., mix(y, uBase, aSide.y), (aUvH.y - .5) * 2., 1.);
+  vY = mix(y, uBase, aSide.y); vGap = y - vY; // depth below the surface, on the cut faces
+  gl_Position = uMvp * vec4((aUvH.x - .5) * 2., uFlip > .5 ? 2. * uBase - vY : vY, (aUvH.y - .5) * 2., 1.);
 }`;
 const FS = `#version 300 es
 precision highp float;
-in vec2 vUv; in vec3 vN; in float vCut, vDepth, vY;
-uniform sampler2D uA, uB, uM; uniform float uTime, uMarks, uClock, uScan, uGrid;
+in vec2 vUv; in vec3 vN; in float vCut, vGap, vY;
+uniform sampler2D uA, uB, uM, uL; uniform highp float uRise, uBase, uFlip; uniform float uTime, uMarks, uClock, uScan, uGrid;
 out vec4 o;
 void main() {
+  if (vCut > 1.5) { // the floor: the block's soft shadow and a faint grid that fades out
+    vec2 p = (vUv - .5) * 2., q = max(abs(p - vec2(.07, .07)) - 1., 0.); float far = 1. - smoothstep(1.1, 2.7, length(p));
+    vec2 g = abs(fract(p * 2.5) - .5) / fwidth(p * 2.5); float line = (1. - min(min(g.x, g.y), 1.)) * .12 * far, dark = .62 * exp(-length(q) * 5.5);
+    o = vec4(vec3(.45, .9, .88) * line, clamp(line + dark, 0., 1.)); return;
+  }
   float edge = uTime * 1.02 - .01, now = step(vUv.x, edge);
   vec3 c = mix(texture(uA, vUv).rgb, texture(uB, vUv).rgb, now);
-  float light = .8 + .46 * max(dot(normalize(vN), normalize(vec3(-.55, .75, -.45))), 0.);
-  c *= mix(1., light, 1. - vCut);
+  // Sun from the north-west, as on printed relief maps. uL: how much of it reaches the ground, and how open the sky is above.
+  vec2 l = texture(uL, vUv).rg;
+  float light = (.6 + .76 * max(dot(normalize(vN), normalize(vec3(-.55, .45, -.45))), 0.) * l.r) * mix(.7, 1., l.g);
+  c *= mix(1., light, (1. - vCut) * uRise);
   vec4 m = texture(uM, vUv);
   c = mix(c, m.rgb, m.a * uMarks * (.6 + .16 * sin(uClock * 3.)) * (1. - vCut));
   // While the ground rises, a fine survey grid shows on it.
@@ -31,7 +39,14 @@ void main() {
   float d = abs(vUv.x - edge);
   c += vec3(.35, 1., .85) * (exp(-d * 260.) * 1.1 + exp(-d * 42.) * .22) * uScan;
   // Cut faces: the ground colour darkening with depth.
-  c = mix(c, mix(c * .55, vec3(.035, .075, .085), smoothstep(0., .85, vDepth)), vCut);
+  if (vCut > .5) {
+    float gap = max(vGap, 0.), bend = sin(vUv.x * 7. + vUv.y * 5.) * .012;
+    float bed = .5 + .5 * sin((vY + bend) * 95.) * sin((vY + bend) * 37. + 1.);
+    vec3 rock = mix(vec3(.16, .23, .24), vec3(.27, .34, .33), bed) * mix(1., .38, smoothstep(0., .3, gap));
+    c = mix(c * .8, rock, smoothstep(.0, .03, gap)) * (abs(vUv.x - .5) > .4999 ? .78 : 1.1);
+    c += vec3(.4, .95, .85) * exp(-gap * 210.) * .5; // a lit rim along the cut
+  }
+  if (uFlip > .5) { if (vCut < .5) discard; float a = .42 * exp(min(uBase - vY, 0.) * 9.); o = vec4(c * a, a); return; }
   o = vec4(c, 1.);
 }`;
 
@@ -108,6 +123,19 @@ export async function townStreams(code, en = false) {
   return ((await streamsP).towns[code] || []).map(([r, id, name, village, homes, mark, parts]) => ({ risk: r, id, name, village, homes, mark, parts, color: RISKS[r][2], text: `${name || (en ? 'Unnamed stream' : '未命名野溪')} ${RISKS[r][en ? 1 : 0]}` }));
 }
 
+// Worked out once per place: r = sun reaching the ground past the ridges, g = open sky above it.
+function skyLight({ n, h }, scale) {
+  const out = new Uint8Array(n * n * 4), cell = 2 / (n - 1), y = (r, c) => h[clamp(Math.round(r), 0, n - 1) * n + clamp(Math.round(c), 0, n - 1)];
+  const sun = [-.55, -.45].map((q) => q / Math.hypot(.55, .45)), climb = .45 / Math.hypot(.55, .45), dirs = Array.from({ length: 8 }, (_, i) => [Math.cos(i * Math.PI / 4), Math.sin(i * Math.PI / 4)]);
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+    const at = h[r * n + c]; let lit = 1, shut = 0;
+    for (let s = 1.5; s < 40; s *= 1.22) lit = Math.min(lit, .5 + ((climb * s * cell) - (y(r + sun[1] * s, c + sun[0] * s) - at) * scale) / (s * cell) * 2.6);
+    for (const [dx, dz] of dirs) { let up = 0; for (const s of [1.5, 3, 6, 11]) up = Math.max(up, (y(r + dz * s, c + dx * s) - at) * scale / (s * cell)); shut += up / Math.hypot(1, up); }
+    const i = (r * n + c) * 4; out[i] = clamp(lit, .12, 1) * 255; out[i + 1] = clamp(1 - shut / 8 * 1.5, 0, 1) * 255; out[i + 3] = 255;
+  }
+  return out;
+}
+
 function mesh({ n, h }, sizeKm) {
   let lo = Infinity, hi = -Infinity, top = 0;
   h.forEach((v, i) => { if (v < lo) lo = v; if (v > hi) { hi = v; top = i; } });
@@ -127,7 +155,10 @@ function mesh({ n, h }, sizeKm) {
     for (let k = 0; k < n; k++) { const [r, c] = f(k); put(r, c, 1, 0); put(r, c, 1, 1); }
     for (let k = 0; k < n - 1; k++) { const i = s + k * 2; idx.push(i, i + 1, i + 2, i + 2, i + 1, i + 3); }
   }
-  return { n, h, v: new Float32Array(v), idx: new Uint16Array(idx), lo, hi, scale, times, peak: [(top % n) / (n - 1), Math.floor(top / n) / (n - 1), hi - lo], north: h[n >> 1] - lo };
+  const block = idx.length, f = v.length / 8;
+  for (const [x, y] of [[-1.5, -1.5], [2.5, -1.5], [-1.5, 2.5], [2.5, 2.5]]) v.push(x, y, 0, 0, 1, 0, 2, 1);
+  idx.push(f, f + 1, f + 2, f + 2, f + 1, f + 3);
+  return { n, h, block, sky: skyLight({ n, h }, scale), v: new Float32Array(v), idx: new Uint16Array(idx), lo, hi, scale, times, peak: [(top % n) / (n - 1), Math.floor(top / n) / (n - 1), hi - lo], north: h[n >> 1] - lo };
 }
 
 const picture = async (src) => { if (typeof src !== 'string') return src; const im = new Image(); im.src = src; await im.decode(); return im; };
@@ -150,9 +181,9 @@ export async function createTerrain(host, opt) {
   }
   gl.linkProgram(prog); gl.useProgram(prog);
   const U = (k) => gl.getUniformLocation(prog, k), loc = {};
-  for (const k of ['uMvp', 'uScale', 'uRise', 'uBase', 'uTime', 'uMarks', 'uClock', 'uScan', 'uGrid']) loc[k] = U(k);
-  ['uA', 'uB', 'uM'].forEach((k, i) => gl.uniform1i(U(k), i));
-  const vb = gl.createBuffer(), ib = gl.createBuffer(), tex = [0, 1, 2].map(() => gl.createTexture());
+  for (const k of ['uMvp', 'uScale', 'uRise', 'uBase', 'uTime', 'uMarks', 'uClock', 'uScan', 'uGrid', 'uFlip']) loc[k] = U(k);
+  ['uA', 'uB', 'uM', 'uL'].forEach((k, i) => gl.uniform1i(U(k), i));
+  const vb = gl.createBuffer(), ib = gl.createBuffer(), tex = [0, 1, 2, 3].map(() => gl.createTexture());
   gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
   [['aUvH', 3, 0], ['aNormal', 3, 12], ['aSide', 2, 24]].forEach(([k, n, off]) => { const l = gl.getAttribLocation(prog, k); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 32, off); });
   gl.enable(gl.DEPTH_TEST);
@@ -208,7 +239,7 @@ export async function createTerrain(host, opt) {
   let goal = HOME, pick = -1, pin = null, flow = 0, flowTo = 0;
   let settle = false, idleFrom = 0, pulseTo = 0, ratio = 0, slow = 0, still = 0;
   const st = { time: 0, marks: 0, wantMarks: 0, lines: 0, wantLines: 0, rise: 1, grid: 0, scan: 1 };
-  let last = null, press = null;
+  let last = null, press = null, lite = false;
   let intro = null, sweep = null, touched = false, before = 0;
   const kick = () => { if (!queued && alive && seen) { queued = true; requestAnimationFrame(frame); } };
   const project = (m, x, y, z) => { const w = m[3] * x + m[7] * y + m[11] * z + m[15]; return [((m[0] * x + m[4] * y + m[8] * z + m[12]) / w * .5 + .5) * W, (.5 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / w * .5) * H]; };
@@ -221,7 +252,7 @@ export async function createTerrain(host, opt) {
     if (!alive || !M) return;
     const gapMs = t - before, dt = Math.min(.05, gapMs / 1000 || 0); before = t;
     // Fewer pixels while moving if the device cannot keep up; full sharpness at rest.
-    if (gapMs < 400) { slow = slow * .85 + gapMs * .15; if (slow > 30 && ratio > .7) { ratio = Math.max(.7, ratio * .75); slow = 16; } }
+    if (gapMs < 400) { slow = slow * .85 + gapMs * .15; if (slow > 26) lite = true; if (slow > 30 && ratio > .7) { ratio = Math.max(.7, ratio * .75); slow = 16; } }
     size(ratio || (ratio = full()));
     let busy = false;
     if (intro) { // flat map → grid → relief
@@ -245,11 +276,11 @@ export async function createTerrain(host, opt) {
     if (Math.abs(st.wantLines - st.lines) > .01) { st.lines += (st.wantLines - st.lines) * Math.min(1, dt * 6); busy = true; } else st.lines = st.wantLines;
     if (S?.n && st.lines && !reduced) { flow += dt * .9; if (t < flowTo) busy = true; } // runs for a few seconds and whenever the view moves
     if (st.marks && !reduced && t < pulseTo) busy = true; // glows for a few seconds, then stays lit
-    draw(t < pulseTo ? t / 1000 : 0);
+    draw(t < pulseTo ? t / 1000 : 0, lite && busy);
     clearTimeout(still);
     if (busy) kick(); else if (ratio < full()) still = setTimeout(() => { if (alive && !queued && W) { size(full()); draw(0); } }, 160);
   }
-  function draw(clock) {
+  function draw(clock, plain = false) { // plain: no mirror image, for a slow device while things move
     const mid = M.peak[2] * M.scale * st.rise * .35, d = cam.dist * Math.max(1, 1.02 / (W / H));
     const eye = [Math.sin(cam.az) * Math.cos(cam.el) * d, mid + Math.sin(cam.el) * d, Math.cos(cam.az) * Math.cos(cam.el) * d];
     const m = mul(persp(.72, W / H, .05, 20), look(eye, [0, mid - .06, 0]));
@@ -257,7 +288,11 @@ export async function createTerrain(host, opt) {
     gl.uniformMatrix4fv(loc.uMvp, false, m); gl.uniform1f(loc.uScale, M.scale); gl.uniform1f(loc.uRise, st.rise); gl.uniform1f(loc.uBase, -.13);
     gl.uniform1f(loc.uTime, st.time); gl.uniform1f(loc.uMarks, st.marks); gl.uniform1f(loc.uClock, reduced ? 0 : clock); gl.uniform1f(loc.uGrid, st.grid);
     gl.uniform1f(loc.uScan, st.time > .004 && st.time < .996 ? 1 : 0);
-    gl.drawElements(gl.TRIANGLES, M.idx.length, gl.UNSIGNED_SHORT, 0);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.uniform1f(loc.uFlip, 0);
+    gl.drawElements(gl.TRIANGLES, 6, gl.UNSIGNED_SHORT, M.block * 2); gl.depthMask(true);
+    if (!plain) { gl.uniform1f(loc.uFlip, 1); gl.drawElements(gl.TRIANGLES, M.block, gl.UNSIGNED_SHORT, 0); gl.uniform1f(loc.uFlip, 0); gl.clear(gl.DEPTH_BUFFER_BIT); } // mirrored in the floor
+    gl.disable(gl.BLEND);
+    gl.drawElements(gl.TRIANGLES, M.block, gl.UNSIGNED_SHORT, 0);
     if (S?.n && st.lines > .01 && st.rise > .5) {
       const u = S.u;
       gl.useProgram(S.p); gl.bindVertexArray(S.vao); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
@@ -333,6 +368,8 @@ export async function createTerrain(host, opt) {
       pick = -1; goal = HOME; gl.bindBuffer(gl.ARRAY_BUFFER, vb); streams(lines);
       pin = at ? [at.u, heights.h[Math.round(at.v * (heights.n - 1)) * heights.n + Math.round(at.u * (heights.n - 1))] - M.lo, at.v] : null; pinEl.textContent = at?.text || '';
       upload(0, A); upload(1, B); upload(2, C, true);
+      gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, tex[3]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, M.n, M.n, 0, gl.RGBA, gl.UNSIGNED_BYTE, M.sky);
+      for (const [k, q] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, q);
       const m = Math.round(M.hi).toLocaleString();
       peak.textContent = en ? `${m} m` : `${m} 公尺`;
       cv.setAttribute('aria-label', en ? `3D ground view${name && ` of ${name}`}. Highest point ${m} m. Arrow keys turn it.` : `${name}立體地形，最高點 ${m} 公尺。方向鍵可以旋轉。`);

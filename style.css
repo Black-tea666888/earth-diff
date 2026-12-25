@@ -1220,3 +1220,4 @@ html, body { overflow-x: hidden; overflow-x: clip; max-width: 100%; }
 .ask svg { flex: none; }
 /* Phones: search sits on the page and the look is in the menu, so the header keeps only the account and the language. */
 @media (max-width: 720px) { .bar .bar-actions > [data-palette], .bar .bar-actions > .ed-theme { display: none; } }
+#featCards:empty { min-height: 500px; } @media (min-width: 861px) { #featCards:empty { min-height: 250px; } }

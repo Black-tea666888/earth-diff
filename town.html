@@ -76,7 +76,7 @@
   </div>
 </main>
 <div class="toast" id="toast" role="status"></div>
-<script src="nav.js?v=24"></script>
+<script src="nav.js?v=25"></script>
 <script src="edlib.js?v=6"></script>
 <script src="edview.js?v=1"></script>
 <script src="events.js?v=11"></script>
@@ -285,7 +285,7 @@
     const btn = $('tr3d'), flat = [ba, btn.parentElement];
     btn.disabled = true;
     try {
-      const T3 = await import('./terrain.js?v=4');
+      const T3 = await import('./terrain.js?v=5');
       const hide = (on) => flat.forEach((x) => { x.hidden = on; x.style.display = on ? 'none' : ''; });
       const home = document.createElement('div'); ba.before(home); hide(true);
       stage = T3.mountStage(home, { en: EN, auto,

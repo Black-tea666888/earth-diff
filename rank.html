@@ -87,7 +87,7 @@
   </section>
   <p class="note" style="margin-top:20px" data-en="Figures come from automatic classification of Sentinel-2 imagery over a 5 km box at each township centre. They are estimates, not official statistics.">數字來自 Sentinel-2 影像的自動分類，以每個鄉鎮中心 5 公里範圍計算，是初步估計，不是官方統計。</p>
 </main>
-<script src="nav.js?v=24"></script>
+<script src="nav.js?v=25"></script>
 <script src="edlib.js?v=6"></script>
 <script src="edview.js?v=1"></script>
 <script>
@@ -111,7 +111,7 @@
     const opts = { shapes, name: (c) => (by.has(c) ? ED.label(by.get(c)) : ''), onPick: pickTown, en: EN, aria: T('全台鄉鎮變化地圖', 'Map of change by township') };
     map?.dispose?.(); map = null; focused = null;
     if (solid) {
-      try { map = (await import('./skyline.js?v=4')).createSkyline($('map'), opts); } catch (e) { console.warn('3D map', e); solid = false; $('dim').style.display = 'none'; } // no WebGL2: the flat map
+      try { map = (await import('./skyline.js?v=5')).createSkyline($('map'), opts); } catch (e) { console.warn('3D map', e); solid = false; $('dim').style.display = 'none'; } // no WebGL2: the flat map
     }
     if (!solid) { $('map').className = ''; map = EDView.map($('map'), opts); }
     $('dim').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.d === '3d') === solid)));

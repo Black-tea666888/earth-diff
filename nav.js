@@ -44,7 +44,7 @@
     hk: ['hk.html', '香港', '18 區哪裡變了？', 'What changed in the 18 districts?'],
     custom: ['index.html#compare', '自己比對', '任選地點和兩個時間', 'Any place, any two dates'],
   };
-  const card = (k) => { const [h, zh, q, qe] = CARDS[k]; return `<a class="ed-card" data-f="${k}" href="${h}"${h === here ? ' aria-current="page"' : ''}><img src="img/f-${k}.webp" alt="" width="360" height="225" loading="lazy" decoding="async"><b>${zh === '自己比對' && en ? 'Compare anywhere' : L(zh)}</b><span>${en ? qe : q}</span></a>`; };
+  const card = (k) => { const [h, zh, q, qe] = CARDS[k]; return `<a class="ed-card" data-f="${k}" href="${h}"${h === here ? ' aria-current="page"' : ''}><img src="img/f-${k}.webp?v=2" alt="" width="360" height="225" loading="lazy" decoding="async"><b>${zh === '自己比對' && en ? 'Compare anywhere' : L(zh)}</b><span>${en ? qe : q}</span></a>`; };
   let factsP = null;
   const facts = () => {
     const get = (u) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null);

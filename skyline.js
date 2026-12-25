@@ -1,29 +1,56 @@
 // 3D ranking map: every township stands as high as its number. Same calls as EDView.map (edview.js), so a page can swap one for the other.
 //   const m = createSkyline(el, { shapes, name, onPick, aria, en });  m.paint({ value, fmt, color, neg, diverging, only });  m.focus(codes);  m.select(code)
 // Plain WebGL2. Heights are in true proportion: twice the number is twice the height.
+// Light: a low sun from the west casts real shadows (a depth picture taken from the sun, redrawn only while columns move),
+// and the sea mirrors the coast. Neither changes a height or the order of the colours.
 const VS = `#version 300 es
-in vec4 aPos; in vec3 aNormal; // aPos: x, y on the map, z = 1 at the top, w = township number
-uniform sampler2D uFrom, uTo; uniform mat4 uMvp; uniform float uT; uniform vec2 uSize;
-out vec3 vC, vN; out float vZ, vH; flat out float vId;
+layout(location = 0) in vec4 aPos; layout(location = 1) in vec3 aNormal; // aPos: x, y on the map, z = 1 at the top, w = township number
+uniform highp sampler2D uFrom, uTo; uniform mat4 uMvp, uSun; uniform float uT, uFlip; uniform vec2 uSize;
+out vec3 vC, vN, vW, vL; out float vZ, vH; flat out float vId;
 void main() {
   ivec2 i = ivec2(int(aPos.w), 0);
   // A wave runs from north to south: each place starts moving a little after the one above it.
   float k = clamp(uT * 1.7 - aPos.y / uSize.y * .7, 0., 1.); k = 1. - pow(1. - k, 3.);
   vec4 a = texelFetch(uFrom, i, 0), b = texelFetch(uTo, i, 0), v = mix(a, b, k);
   vC = v.rgb; vN = aNormal; vZ = aPos.z; vH = v.a; vId = aPos.w;
-  gl_Position = uMvp * vec4((aPos.x - uSize.x * .5) / uSize.y * 2., aPos.z * v.a, (aPos.y - uSize.y * .5) / uSize.y * 2., 1.);
+  vW = vec3((aPos.x - uSize.x * .5) / uSize.y * 2., aPos.z * v.a, (aPos.y - uSize.y * .5) / uSize.y * 2.);
+  vL = (uSun * vec4(vW, 1.)).xyz * .5 + .5;
+  gl_Position = uMvp * vec4(vW.x, vW.y * uFlip, vW.z, 1.);
 }`;
 const FS = `#version 300 es
-precision highp float;
-in vec3 vC, vN; in float vZ, vH; flat in float vId; uniform float uMode, uPicked; out vec4 o;
+precision highp float; precision highp sampler2DShadow;
+in vec3 vC, vN, vW, vL; in float vZ, vH; flat in float vId; uniform float uMode, uPicked; uniform vec3 uEye, uSunDir; uniform sampler2DShadow uShade; out vec4 o;
+float sun() {
+  const vec2 e = vec2(1.1, .4) / 1536.; vec3 p = vec3(vL.xy, vL.z - .0015); // each read already blends four neighbours
+  return (texture(uShade, p + vec3(e.x, e.y, 0.)) + texture(uShade, p + vec3(-e.y, e.x, 0.)) + texture(uShade, p + vec3(-e.x, -e.y, 0.)) + texture(uShade, p + vec3(e.y, -e.x, 0.))) * .25;
+}
 void main() {
-  if (uMode > 1.5) { float n = vId + 1.; o = vec4(mod(n, 256.) / 255., floor(n / 256.) / 255., 0., 1.); return; }
+  if (uMode > 1.5 && uMode < 2.5) { float n = vId + 1.; o = vec4(mod(n, 256.) / 255., floor(n / 256.) / 255., 0., 1.); return; }
+  if (uMode > 2.5 && uMode < 3.5) { // the sea: a faint chart grid and the shadow of the land
+    float far = 1. - smoothstep(.7, 2.1, length(vW.xz));
+    vec2 g = abs(fract(vW.xz * 5.) - .5) / fwidth(vW.xz * 5.); float line = (1. - min(min(g.x, g.y), 1.)) * .13 * far, dark = (1. - sun()) * .5 * far;
+    o = vec4(vec3(.45, .9, .88) * line / max(line + dark, 1e-4), line + dark); return;
+  }
   vec3 c = vC; bool on = abs(vId - uPicked) < .5;
-  if (uMode > .5) { o = vec4(on ? vec3(1.) : mix(c, vec3(.75, 1., .95), .35), on ? 1. : .55); return; }
-  if (vN.y < .5) c *= (.34 + .3 * max(dot(vN, normalize(vec3(-.6, 0., .8))), 0.)) * mix(.45, 1.15, vZ);
+  if (uMode > .5 && uMode < 1.5) { o = vec4(on ? vec3(1.) : mix(c, vec3(.8, 1., .96), .4), on ? 1. : .4 + .25 * smoothstep(.02, .2, vH)); return; }
   if (on) c = mix(c, vec3(1.), .38);
+  vec3 n = normalize(vN), e = normalize(uEye - vW); float tall = smoothstep(.02, .09, vH), lit = max(dot(n, uSunDir), 0.);
+  if (uMode > 3.5) { // mirrored in the sea, fading with height
+    if (vN.y > .5) discard;
+    o = vec4(c * (.35 + .5 * lit) * mix(.7, 1.1, vZ), .4 * exp(-max(vW.y, 0.) * 9.) * smoothstep(.0, .03, vH)); return;
+  }
+  float s = sun();
+  if (vN.y > .5) c *= mix(.66, 1.06, s) + .1 * tall;
+  else {
+    c *= (.24 + .8 * lit * s) * mix(.5, 1.1, vZ);
+    c += vC * tall * exp(-max(1. - vZ, 0.) * vH * 95.) * .85; // the upper edge glows
+    c += vec3(.10, .26, .28) * pow(1. - abs(dot(n, e)), 3.) * (.35 + .65 * vZ);
+  }
   o = vec4(c, 1.);
 }`;
+const DEPTH = `#version 300 es
+precision mediump float; void main() {}`;
+const SUN = [-.66, .56, .5].map((v) => v / Math.hypot(.66, .56, .5));
 const mul = (a, b) => { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) o[c * 4 + r] += a[k * 4 + r] * b[c * 4 + k]; return o; };
 const persp = (f, asp, n, z) => { const t = 1 / Math.tan(f / 2); return new Float32Array([t / asp, 0, 0, 0, 0, t, 0, 0, 0, 0, (z + n) / (n - z), -1, 0, 0, 2 * z * n / (n - z), 0]); };
 function look(eye, at) {
@@ -102,22 +129,47 @@ export function createSkyline(el, { shapes, name, onPick, aria = '', en = false,
     boxes.push(b);
   });
 
-  const prog = gl.createProgram();
-  for (const [t, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) {
-    const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) || 'shader');
-    gl.attachShader(prog, s);
-  }
-  gl.linkProgram(prog); gl.useProgram(prog);
-  const U = Object.fromEntries(['uFrom', 'uTo', 'uMvp', 'uT', 'uSize', 'uMode', 'uPicked'].map((k) => [k, gl.getUniformLocation(prog, k)]));
+  const sea = v.length / 7, flat = tri.length; // the last two triangles: a wide sheet at sea level
+  for (const [x, y] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) v.push(shapes.w / 2 + x * shapes.h * 1.4, shapes.h / 2 + y * shapes.h * 1.4, 0, 0, 0, 1, 0);
+  tri.push(sea, sea + 1, sea + 2, sea + 2, sea + 1, sea + 3);
+
+  const build = (fs) => {
+    const p = gl.createProgram();
+    for (const [t, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, fs]]) {
+      const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) || 'shader');
+      gl.attachShader(p, s);
+    }
+    gl.linkProgram(p); return p;
+  };
+  const dark = build(DEPTH), prog = build(FS), D = Object.fromEntries(['uFrom', 'uTo', 'uMvp', 'uT', 'uFlip', 'uSize'].map((k) => [k, gl.getUniformLocation(dark, k)]));
+  gl.useProgram(prog);
+  const U = Object.fromEntries(['uFrom', 'uTo', 'uMvp', 'uT', 'uSize', 'uMode', 'uPicked', 'uSun', 'uFlip', 'uEye', 'uSunDir', 'uShade'].map((k) => [k, gl.getUniformLocation(prog, k)]));
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
   const mkIx = (a) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(a), gl.STATIC_DRAW); return b; };
   const triB = mkIx(tri), lineB = mkIx(line);
-  [['aPos', 4, 0], ['aNormal', 3, 16]].forEach(([k, n, o]) => { const l = gl.getAttribLocation(prog, k); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 28, o); });
-  gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  [[0, 4, 0], [1, 3, 16]].forEach(([l, n, o]) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 28, o); });
+  gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   const from = new Float32Array(N * 4), to = new Float32Array(N * 4), tex = [gl.createTexture(), gl.createTexture()];
   const put = (i, d) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, tex[i]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, N, 1, 0, gl.RGBA, gl.FLOAT, d); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); };
   put(0, from); put(1, to); gl.uniform1i(U.uFrom, 0); gl.uniform1i(U.uTo, 1); gl.uniform2f(U.uSize, shapes.w, shapes.h);
+
+  // The sun's view of the columns.
+  const SM = 1536, sunTex = gl.createTexture(), sunFb = gl.createFramebuffer(), R = 1.3 * Math.max(1, shapes.w / shapes.h);
+  const sunM = mul(new Float32Array([1 / R, 0, 0, 0, 0, 1 / R, 0, 0, 0, 0, -.4, 0, 0, 0, -1.2, 1]), look(SUN.map((q) => q * 3), [0, 0, 0]));
+  gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, sunTex); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, SM, SM);
+  for (const [k, q] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL]]) gl.texParameteri(gl.TEXTURE_2D, k, q);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, sunFb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, sunTex, 0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.uniform1i(U.uShade, 2); gl.uniformMatrix4fv(U.uSun, false, sunM); gl.uniform3fv(U.uSunDir, SUN); gl.uniform1f(U.uFlip, 1);
+  gl.useProgram(dark); gl.uniform1i(D.uFrom, 0); gl.uniform1i(D.uTo, 1); gl.uniform2f(D.uSize, shapes.w, shapes.h); gl.uniformMatrix4fv(D.uMvp, false, sunM); gl.uniform1f(D.uFlip, 1); gl.useProgram(prog);
+  let shadeAt = -1; // the moment of the wave the shadows were drawn for
+  let lite = false;
+  function shade() {
+    if (shadeAt === T || (lite && T < 1 && T - shadeAt < .3 && shadeAt >= 0)) return; shadeAt = T;
+    gl.useProgram(dark); gl.uniform1f(D.uT, T); gl.bindFramebuffer(gl.FRAMEBUFFER, sunFb); gl.viewport(0, 0, SM, SM); gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, triB); gl.drawElements(gl.TRIANGLES, flat, gl.UNSIGNED_INT, 0);
+    gl.disable(gl.POLYGON_OFFSET_FILL); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.useProgram(prog);
+  }
 
   const world = (x, y) => [(x - shapes.w / 2) / shapes.h * 2, (y - shapes.h / 2) / shapes.h * 2];
   const HOME = { az: -.24, el: .82 };
@@ -127,15 +179,20 @@ export function createSkyline(el, { shapes, name, onPick, aria = '', en = false,
   const wave = (i) => { const k = clamp(T * 1.7 - (boxes[i][1] + boxes[i][3]) / 2 / shapes.h * .7, 0, 1); return 1 - (1 - k) ** 3; };
   const height = (i) => from[i * 4 + 3] + (to[i * 4 + 3] - from[i * 4 + 3]) * wave(i);
 
-  function scene(mode) {
+  function scene(mode, plain = false) { // plain: no mirror image, for a slow device while things move
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, triB);
+    if (mode === 0) {
+      gl.depthMask(false); gl.uniform1f(U.uMode, 3); gl.drawElements(gl.TRIANGLES, 6, gl.UNSIGNED_INT, flat * 4); gl.depthMask(true);
+      if (!plain) { gl.uniform1f(U.uMode, 4); gl.uniform1f(U.uFlip, -1); gl.drawElements(gl.TRIANGLES, flat, gl.UNSIGNED_INT, 0); gl.uniform1f(U.uFlip, 1); gl.clear(gl.DEPTH_BUFFER_BIT); }
+    }
     gl.uniform1f(U.uMode, mode);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, triB); gl.drawElements(gl.TRIANGLES, tri.length, gl.UNSIGNED_INT, 0);
+    gl.drawElements(gl.TRIANGLES, flat, gl.UNSIGNED_INT, 0);
     if (mode === 0) { gl.uniform1f(U.uMode, 1); gl.depthFunc(gl.LEQUAL); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, lineB); gl.drawElements(gl.LINES, line.length, gl.UNSIGNED_INT, 0); gl.depthFunc(gl.LESS); }
   }
   function view() {
     const d = cam.dist * Math.max(1, shapes.w / shapes.h * 1.02 / (W / H)), eye = [cam.x + Math.sin(cam.az) * Math.cos(cam.el) * d, Math.sin(cam.el) * d, cam.z + Math.cos(cam.az) * Math.cos(cam.el) * d];
     mvp = mul(persp(.72, W / H, .05, 20), look(eye, [cam.x, .13, cam.z]));
-    gl.uniformMatrix4fv(U.uMvp, false, mvp); gl.uniform1f(U.uT, T); gl.uniform1f(U.uPicked, over >= 0 ? over : picked);
+    gl.uniformMatrix4fv(U.uMvp, false, mvp); gl.uniform3fv(U.uEye, eye); gl.uniform1f(U.uT, T); gl.uniform1f(U.uPicked, over >= 0 ? over : picked);
   }
   // Full sharpness at rest; fewer pixels while moving if the device cannot keep up.
   const full = () => Math.min(2, devicePixelRatio || 1);
@@ -143,7 +200,7 @@ export function createSkyline(el, { shapes, name, onPick, aria = '', en = false,
   function frame(t) {
     queued = false; if (!alive || !W) return;
     const gapMs = t - before, dt = Math.min(.05, gapMs / 1000 || 0); before = t;
-    if (gapMs < 400) { slow = slow * .85 + gapMs * .15; if (slow > 30 && ratio > .7) { ratio = Math.max(.7, ratio * .75); slow = 16; } }
+    if (gapMs < 400) { slow = slow * .85 + gapMs * .15; if (slow > 26) lite = true; if (slow > 30 && ratio > .7) { ratio = Math.max(.7, ratio * .75); slow = 16; } }
     size(ratio || (ratio = full()));
     let busy = false;
     if (T < 1) { t0 ??= t; T = reduced ? 1 : Math.min(1, (t - t0) / 1500); busy = T < 1; }
@@ -155,9 +212,9 @@ export function createSkyline(el, { shapes, name, onPick, aria = '', en = false,
       born ??= t; const k = reduced ? 1 : clamp((t - born) / 5000, 0, 1); cam.az = HOME.az - .65 * (1 - k) ** 3; if (k < 1) busy = true;
     }
     for (const k of ['dist', 'x', 'z']) { const g = goal[k] - cam[k]; if (Math.abs(g) > .002) { cam[k] += reduced ? g : g * Math.min(1, dt * 6); busy = true; } }
-    view();
+    shade(); view();
     gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    scene(0); place();
+    scene(0, lite && busy); place();
     clearTimeout(still);
     if (busy) kick(); else if (ratio < full()) still = setTimeout(() => { if (alive && !queued && W) { size(full()); view(); gl.viewport(0, 0, cv.width, cv.height); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); scene(0); } }, 160);
   }
@@ -247,7 +304,7 @@ export function createSkyline(el, { shapes, name, onPick, aria = '', en = false,
         for (let j = 0; j < 3; j++) to[i * 4 + j] = (ground[j] * (1 - a) + Math.min(1, c[j] * 1.12 + .06) * a) * dim;
         to[i * 4 + 3] = .012 + s * (only ? .3 : .62);
       });
-      put(0, from); put(1, to); T = 0; t0 = null; label(); kick();
+      put(0, from); put(1, to); T = 0; shadeAt = -1; t0 = null; label(); kick();
     },
     focus(list) {
       const bs = (list || []).map((c) => boxes[num.get(String(c))]).filter(Boolean);

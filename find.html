@@ -150,7 +150,7 @@
     let flat = false; try { flat = localStorage.getItem('earth-diff-ground') === 'flat'; } catch (e) { /* storage blocked */ }
     if (flat || navigator.connection?.saveData) return;
     try {
-      const T3 = await import('./terrain.js?v=4');
+      const T3 = await import('./terrain.js?v=5');
       if (!ba.isConnected) return; // another place was searched meanwhile
       const home = document.createElement('div'); home.style.marginTop = '12px'; ba.before(home); ba.style.display = 'none';
       T3.mountStage(home, { en: EN, auto: true,
@@ -352,6 +352,6 @@
     if (ask.get('q')) { $('addr').value = ask.get('q'); $('f').requestSubmit(); } else $('gps').click();
   }
 </script>
-<script src="nav.js?v=24"></script>
+<script src="nav.js?v=25"></script>
 </body>
 </html>
