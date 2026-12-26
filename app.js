@@ -1534,7 +1534,7 @@ async function groundData() {
     c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(sharp ? sharpened(rgba, grid.w, grid.h) : rgba), grid.w, grid.h), 0, 0);
     return c;
   };
-  const T3 = await import('./terrain.js?v=5');
+  const T3 = await import('./terrain.js?v=6');
   // Townships have their heights prepared; anywhere else they are fetched for the box on screen.
   const heights = town ? await T3.loadHeights(`${cacheBase()}/${town.c}/dem.png`) : await (await import('./heights.js?v=1')).fetchHeights(grid);
   return { heights, a: pic(rgbaA), b: pic(rgbaB), marks: pic(core.rgbaChange(change, grid, 235), false), sizeKm: grid.sizeKm, name: town ? townName(town) : '', labels: [P.labA, P.labB] };
@@ -1547,7 +1547,7 @@ async function openGround(auto) {
   const btn = $('view3d'), flat = [$('compare'), btn, document.querySelector('.zoom-hint'), document.querySelector('.toggles')];
   btn.disabled = true;
   try {
-    const { mountStage } = await import('./terrain.js?v=5');
+    const { mountStage } = await import('./terrain.js?v=6');
     const home = document.createElement('div'), hide = (on) => flat.forEach((x) => { x.style.display = on ? 'none' : ''; });
     $('compare').before(home); hide(true);
     ground = mountStage(home, { en: lang === 'en', auto, load: groundData, onClose: (user) => { if (user) keepFlat(true); ground = null; hide(false); home.remove(); if (user) btn.focus({ preventScroll: true }); } });
@@ -1638,12 +1638,23 @@ function render() {
     li.className = 'mix-tile' + (state.hidden.has(k) ? ' off' : '');
     li.style.setProperty('--c', col);
     const full = t(c.label, c.en), short = full.split(/[（(]/)[0].trim(), note = full.slice(short.length).replace(/^[（(]|[）)]$/g, '');
-    li.innerHTML = `<button type="button" aria-pressed="${!state.hidden.has(k)}" title="${esc(full)} · ${t('點一下隱藏或顯示', 'Click to hide or show')}">
+    li.innerHTML = `<button type="button" aria-pressed="${!state.hidden.has(k)}" title="${esc(full)} · ${ground ? t('點一下只亮這一種', 'Click to light up only this') : t('點一下隱藏或顯示', 'Click to hide or show')}">
       <span class="nm">${esc(short)}</span>${note ? `<small>${esc(note)}</small>` : ''}
       <b class="ha" data-count="${ha}">${fmtHa(ha)}</b>
       <span class="share">${(100 * ha / sumHa).toFixed(0)}%</span></button>`;
     const btn = li.querySelector('button');
     btn.addEventListener('click', () => {
+      if (ground?.view) { // in 3D a tile lights up its own kind of change; the same tile again puts everything back
+        const on = !li.classList.contains('solo'), c2 = document.createElement('canvas'), draw = (keep) => {
+          const px = core.rgbaChange(change, grid, 235); if (keep != null) for (let i = 0; i < change.cls.length; i++) if (change.cls[i] !== keep) px[i * 4 + 3] = 0;
+          paint(c2, px, grid); return c2;
+        };
+        ul.querySelectorAll('.mix-tile').forEach((x) => { x.classList.toggle('solo', on && x === li); x.querySelector('button').setAttribute('aria-pressed', String(!on || x === li)); });
+        ul.classList.toggle('soloing', on);
+        draw(on ? k : null); ground.only(on ? c2 : null, c2, short);
+        if (on) ground.el.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'nearest' });
+        return;
+      }
       const off = !state.hidden.has(k);
       off ? state.hidden.add(k) : state.hidden.delete(k);
       li.classList.toggle('off', off);
@@ -1652,8 +1663,8 @@ function render() {
       repaintChange();
     });
     if (!TOUCH) {
-      btn.addEventListener('mouseenter', () => { solo(k); ul.classList.add('soloing'); li.classList.add('solo'); });
-      btn.addEventListener('mouseleave', () => { solo(null); ul.classList.remove('soloing'); li.classList.remove('solo'); });
+      btn.addEventListener('mouseenter', () => { if (ground) return; solo(k); ul.classList.add('soloing'); li.classList.add('solo'); });
+      btn.addEventListener('mouseleave', () => { if (ground) return; solo(null); ul.classList.remove('soloing'); li.classList.remove('solo'); });
     }
     ul.append(li);
   });

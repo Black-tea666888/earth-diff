@@ -16,7 +16,7 @@ void main() {
 const FS = `#version 300 es
 precision highp float;
 in vec2 vUv; in vec3 vN; in float vCut, vGap, vY;
-uniform sampler2D uA, uB, uM, uL; uniform highp float uRise, uBase, uFlip; uniform float uTime, uMarks, uClock, uScan, uGrid;
+uniform sampler2D uA, uB, uM, uL; uniform highp float uRise, uBase, uFlip; uniform float uSolo; uniform float uTime, uMarks, uClock, uScan, uGrid;
 out vec4 o;
 void main() {
   if (vCut > 1.5) { // the floor: the block's soft shadow and a faint grid that fades out
@@ -31,7 +31,10 @@ void main() {
   float light = (.6 + .76 * max(dot(normalize(vN), normalize(vec3(-.55, .45, -.45))), 0.) * l.r) * mix(.7, 1., l.g);
   c *= mix(1., light, (1. - vCut) * uRise);
   vec4 m = texture(uM, vUv);
-  c = mix(c, m.rgb, m.a * uMarks * (.6 + .16 * sin(uClock * 3.)) * (1. - vCut));
+  // One kind of change singled out: the rest goes dark and grey, so even green on green can be seen.
+  float solo = uSolo * uMarks * (1. - vCut); c = mix(c, vec3(dot(c, vec3(.3, .55, .15))) * vec3(.36, .44, .47), solo * .92);
+  c = mix(c, m.rgb * 1.15 + .12, m.a * solo * (.86 + .14 * sin(uClock * 3.)));
+  c = mix(c, m.rgb, m.a * uMarks * (1. - uSolo) * (.6 + .16 * sin(uClock * 3.)) * (1. - vCut));
   // While the ground rises, a fine survey grid shows on it.
   vec2 g = abs(fract(vUv * 20.) - .5) / fwidth(vUv * 20.);
   c = mix(c, vec3(.45, .95, .85), (1. - min(min(g.x, g.y), 1.)) * uGrid * .55 * (1. - vCut));
@@ -181,7 +184,7 @@ export async function createTerrain(host, opt) {
   }
   gl.linkProgram(prog); gl.useProgram(prog);
   const U = (k) => gl.getUniformLocation(prog, k), loc = {};
-  for (const k of ['uMvp', 'uScale', 'uRise', 'uBase', 'uTime', 'uMarks', 'uClock', 'uScan', 'uGrid', 'uFlip']) loc[k] = U(k);
+  for (const k of ['uMvp', 'uScale', 'uRise', 'uBase', 'uTime', 'uMarks', 'uClock', 'uScan', 'uGrid', 'uFlip', 'uSolo']) loc[k] = U(k);
   ['uA', 'uB', 'uM', 'uL'].forEach((k, i) => gl.uniform1i(U(k), i));
   const vb = gl.createBuffer(), ib = gl.createBuffer(), tex = [0, 1, 2, 3].map(() => gl.createTexture());
   gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
@@ -238,7 +241,7 @@ export async function createTerrain(host, opt) {
   const HOME = { az: -.62, el: .72, dist: 4.05 }, cam = { ...HOME, vaz: 0 };
   let goal = HOME, pick = -1, pin = null, flow = 0, flowTo = 0;
   let settle = false, idleFrom = 0, pulseTo = 0, ratio = 0, slow = 0, still = 0;
-  const st = { time: 0, marks: 0, wantMarks: 0, lines: 0, wantLines: 0, rise: 1, grid: 0, scan: 1 };
+  const st = { time: 0, marks: 0, wantMarks: 0, solo: 0, lines: 0, wantLines: 0, rise: 1, grid: 0, scan: 1 };
   let last = null, press = null, lite = false;
   let intro = null, sweep = null, touched = false, before = 0;
   const kick = () => { if (!queued && alive && seen) { queued = true; requestAnimationFrame(frame); } };
@@ -286,7 +289,7 @@ export async function createTerrain(host, opt) {
     const m = mul(persp(.72, W / H, .05, 20), look(eye, [0, mid - .06, 0]));
     gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.uniformMatrix4fv(loc.uMvp, false, m); gl.uniform1f(loc.uScale, M.scale); gl.uniform1f(loc.uRise, st.rise); gl.uniform1f(loc.uBase, -.13);
-    gl.uniform1f(loc.uTime, st.time); gl.uniform1f(loc.uMarks, st.marks); gl.uniform1f(loc.uClock, reduced ? 0 : clock); gl.uniform1f(loc.uGrid, st.grid);
+    gl.uniform1f(loc.uTime, st.time); gl.uniform1f(loc.uMarks, st.marks); gl.uniform1f(loc.uSolo, st.solo); gl.uniform1f(loc.uClock, reduced ? 0 : clock); gl.uniform1f(loc.uGrid, st.grid);
     gl.uniform1f(loc.uScan, st.time > .004 && st.time < .996 ? 1 : 0);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.uniform1f(loc.uFlip, 0);
     gl.drawElements(gl.TRIANGLES, 6, gl.UNSIGNED_SHORT, M.block * 2); gl.depthMask(true);
@@ -365,7 +368,7 @@ export async function createTerrain(host, opt) {
       if (!alive) return;
       M = mesh(heights, sizeKm);
       gl.bufferData(gl.ARRAY_BUFFER, M.v, gl.STATIC_DRAW); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, M.idx, gl.STATIC_DRAW);
-      pick = -1; goal = HOME; gl.bindBuffer(gl.ARRAY_BUFFER, vb); streams(lines);
+      st.solo = 0; pick = -1; goal = HOME; gl.bindBuffer(gl.ARRAY_BUFFER, vb); streams(lines);
       pin = at ? [at.u, heights.h[Math.round(at.v * (heights.n - 1)) * heights.n + Math.round(at.u * (heights.n - 1))] - M.lo, at.v] : null; pinEl.textContent = at?.text || '';
       upload(0, A); upload(1, B); upload(2, C, true);
       gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, tex[3]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, M.n, M.n, 0, gl.RGBA, gl.UNSIGNED_BYTE, M.sky);
@@ -393,6 +396,7 @@ export async function createTerrain(host, opt) {
       kick();
     },
     reset() { goal = HOME; settle = true; cam.vaz = 0; kick(); },
+    setMarksImage(c, solo) { upload(2, c, true); st.solo = solo ? 1 : 0; if (solo) st.marks = Math.min(st.marks, .3); before = performance.now(); kick(); },
     setMarks(on) { st.wantMarks = on ? 1 : 0; pulseTo = performance.now() + 4200; before = performance.now(); if (reduced) st.marks = st.wantMarks; kick(); },
     state: () => ({ ...st, ...cam, touched, busy: queued }),
     dispose() { alive = false; ro.disconnect(); io.disconnect(); gl.getExtension('WEBGL_lose_context')?.loseContext(); cv.remove(); tags.remove(); },
@@ -433,7 +437,7 @@ export function mountStage(place, { load, en = false, auto = false, fixed = fals
   place.append(el);
   if (fixed) el.querySelector('[data-k=close]').remove(); // the page has no flat version to go back to
   const $ = (q) => el.querySelector(q), wait = $('.tr-wait'), range = $('input'), [la, lb] = el.querySelectorAll('.tr-time span');
-  let view = null, gone = false, turn = 0;
+  let view = null, gone = false, turn = 0, lone = false;
   const show = (v) => { range.value = v * 100; range.style.setProperty('--v', `${v * 100}%`); la.classList.toggle('on', v < .5); lb.classList.toggle('on', v >= .5); };
   // Opened by itself: fall back to the flat pictures without a message.
   const fail = () => { if (auto) { close(); return; } wait.hidden = false; wait.textContent = T('這台裝置或目前的網路無法顯示立體地形。', 'The 3D view cannot be shown on this device or connection.'); };
@@ -469,6 +473,7 @@ export function mountStage(place, { load, en = false, auto = false, fixed = fals
         view = v;
       }
       if (t !== turn) return;
+      if (lone) only(null, d.marks); // another picture: nothing singled out
       wait.hidden = true; $('[data-k=mark]').hidden = !d.marks;
       const many = d.lines?.length || 0, lb3 = $('[data-k=lines]'); lb3.hidden = !many; lb3.textContent = T(`土石流溪流 ${many}`, `Debris streams ${many}`);
       if (many && !lb3.dataset.set) { lb3.dataset.set = 1; setLines(!!d.linesOn); }
@@ -477,5 +482,7 @@ export function mountStage(place, { load, en = false, auto = false, fixed = fals
     } catch (err) { console.warn('3D view', err); if (!gone) fail(); }
   }
   show(0); reload();
-  return { el, reload, close, get view() { return view; } };
+  // Light up one kind of change (a canvas) under its own name; without a canvas, everything goes off again.
+  function only(cv, all, name = '') { lone = !!cv; const b = $('[data-k=mark]'); b.textContent = cv ? T(`標出：${name}`, `Shown: ${name}`) : T('標出變化', 'Highlight'); b.setAttribute('aria-pressed', String(!!cv)); view?.setMarksImage(cv || all, !!cv); view?.setMarks(!!cv); }
+  return { el, reload, close, only, get view() { return view; } };
 }

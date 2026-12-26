@@ -34,7 +34,12 @@
   .met .val { font-size: clamp(18px, 5vw, 24px); font-weight: 700; margin: 2px 0 4px; font-variant-numeric: tabular-nums; }
   .met .rk { font-size: 13px; color: var(--ink-2); }
   .met .rk b { color: var(--ink); }
-  .met dl { margin: 0; } .met dl div { display: flex; justify-content: space-between; gap: 8px; } .met dd { margin: 0; font-variant-numeric: tabular-nums; }
+  .met:not([data-m]) { cursor: default; }
+  .met .pos { height: 6px; border-radius: 3px; background: var(--track); margin: 8px 0 6px; overflow: hidden; } .met .pos i { display: block; height: 100%; border-radius: 3px; background: var(--c); transform-origin: left; animation: grow .7s cubic-bezier(.2,.8,.2,1) both; } @keyframes grow { from { transform: scaleX(0); } }
+  @media (prefers-reduced-motion: reduce) { .met .pos i { animation: none; } }
+  @media (hover: hover) { .met[data-m]:hover { border-color: var(--c); } } .met[data-m]:active { transform: scale(.98); }
+  .say { margin: 10px 0 14px; } .say p { margin: 0 0 6px; font-size: 18px; line-height: 1.55; max-width: 34em; text-wrap: pretty; } .say b { font-weight: 700; white-space: nowrap; }
+  .tr, #ba { scroll-margin-top: 104px; }
   .near { list-style: none; padding: 0; margin: 0; }
   .near li { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--track); font-size: 15px; }
   .near li:last-child { border-bottom: 0; }
@@ -121,7 +126,6 @@
   // Ranks: 1 = most change in that metric, nationally and within the county.
   const county = towns.filter((x) => x.k === tw.k);
   const rankIn = (list, m, x) => 1 + list.filter((y) => value(y, m) > value(x, m)).length;
-  const avg = (list, m) => list.reduce((a, y) => a + value(y, m), 0) / list.length;
 
   const [alerts, weekly, debris, events, agriIdx] = await Promise.all([
     fetch('data/alerts.json', { cache: 'no-cache' }).then((r) => r.json()).catch(() => null),
@@ -141,14 +145,24 @@
   const wkRank = wk ? 1 + weekly.all.filter((a) => netOf(a) > netOf(wk)).length : null;
 
   const g0 = tw.s.g[0] * 100, g1 = tw.s.g[1] * 100;
+  const above = (m) => Math.round(towns.filter((y) => value(y, m) < value(tw, m)).length / towns.length * 100); // how many townships have less
+  // The report in one or two sentences, before any chart.
+  const verdict = () => {
+    const l = METRICS.filter((m) => m.i != null && value(tw, m) >= 1).map((m) => ({ m, v: value(tw, m), p: above(m), r: rankIn(towns, m, tw) })), top = l.slice().sort((a, b) => a.r - b.r)[0], most = l.slice().sort((a, b) => b.v - a.v)[0], out = [];
+    const big = (x) => `<b>${x}</b>`, year = T(`${ED.YA} 到 ${ED.YB} 年，`, `${ED.YA}–${ED.YB}: `);
+    if (wk && wkRank <= 30 && netOf(wk) >= 8) out.push(T(`最近一年變化明顯，集中的地方共 ${big(`${Math.round(netOf(wk))} 公頃`)}，本週全台第 ${wkRank}。`, `Clear change in the past year: ${big(`${Math.round(netOf(wk))} ha`)} in clusters, #${wkRank} in Taiwan this week.`));
+    if (!top) out.push(T(`${year}幾乎沒有變化。`, `${year}almost no change.`));
+    else if (top.r <= 20) out.push(T(`${year}${top.m.short} ${big(fmt(top.v, top.m))}，全台第 ${top.r} 多。`, `${year}${top.m.short.toLowerCase()} ${big(fmt(top.v, top.m))}, #${top.r} in Taiwan.`));
+    else if (top.p >= 60) out.push(T(`${year}最突出的是${top.m.short} ${big(fmt(top.v, top.m))}，多過全台 ${top.p}% 的鄉鎮。`, `${year}${top.m.short.toLowerCase()} stands out, ${big(fmt(top.v, top.m))}, more than ${top.p}% of townships.`));
+    else out.push(T(`${year}各項變化都不突出，最多的是${most.m.short} ${big(fmt(most.v, most.m))}。`, `${year}nothing stands out; the largest is ${most.m.short.toLowerCase()}, ${big(fmt(most.v, most.m))}.`));
+    return out.map((x) => `<p>${x}</p>`).join('');
+  };
   const metCard = (m) => {
     const v = value(tw, m);
-    const nr = rankIn(towns, m, tw), cr = rankIn(county, m, tw), ca = avg(county, m);
-    const ratio = m.id !== 'green' && ca > 0 ? v / ca : null;
-    const K = cty(tw.k);
-    const cmpTxt = ratio == null ? T(`${tw.k}平均 ${fmt(ca, m)}`, `${K} average ${fmt(ca, m)}`) : ratio >= 1.15 ? T(`是${tw.k}平均的 ${ratio.toFixed(1)} 倍`, `${ratio.toFixed(1)}× the ${K} average`) : ''; // near or below average: the rank already says so
-    return `<div class="met" role="button" tabindex="0" aria-pressed="false" data-m="${m.id}" style="--c:${m.color}"><div class="lab">${m.zh}</div><div class="val">${fmt(v, m)}</div>
-      <dl class="rk"><div><dt>${T('全台', 'Taiwan')}</dt><dd><b>${nr}</b>/${towns.length}</dd></div><div><dt>${esc(K)}</dt><dd><b>${cr}</b>/${county.length}</dd></div></dl>${cmpTxt ? `<div class="rk">${cmpTxt}</div>` : ''}</div>`;
+    const cr = rankIn(county, m, tw), pc = above(m), none = m.i != null && v < .05;
+    const say = none ? T('沒有這種變化', 'None found') : m.id === 'green' ? T(`高於全台 ${pc}% 的鄉鎮`, `Higher than ${pc}% of townships`) : T(`多過全台 ${pc}% 的鄉鎮`, `More than ${pc}% of townships`);
+    return `<div class="met" ${m.i != null && !none ? `role="button" tabindex="0" aria-pressed="false" data-m="${m.id}"` : ''} style="--c:${m.color}"><div class="lab">${m.zh}</div><div class="val">${fmt(v, m)}</div>
+      <div class="pos" aria-hidden="true"><i style="width:${none ? 0 : pc}%"></i></div><div class="rk">${say}</div><div class="rk">${T(`${esc(tw.k)}第 ${cr}，共 ${county.length}`, `${cr} of ${county.length} in ${esc(cty(tw.k))}`)}</div></div>`;
   };
 
   const near = towns.filter((x) => x.c !== tw.c).map((x) => ({ x, d: km(tw.lat, tw.lon, x.lat, x.lon) })).sort((a, b) => a.d - b.d).slice(0, 6);
@@ -162,6 +176,7 @@
   $('app').innerHTML = `
     <h1>${esc(label(tw))}</h1>
     <p class="sub">${T(`${esc(tw.en || '')}，${ED.YA} → ${ED.YB}`, `${ED.YA} → ${ED.YB}`)}</p>
+    <div class="say">${verdict()}</div>
     ${(() => { const i = county.findIndex((x) => x.c === tw.c), pv = county[(i - 1 + county.length) % county.length], nx = county[(i + 1) % county.length]; return county.length > 1 ? `<nav class="sib" aria-label="${T('同縣市其他鄉鎮', 'Other townships in this county')}"><a href="town.html?c=${pv.c}" rel="prev" aria-keyshortcuts="ArrowLeft">‹ ${esc(EN ? pv.en || pv.n : pv.n)}</a><span><span>${esc(cty(tw.k))} </span>${i + 1} / ${county.length}</span><a href="town.html?c=${nx.c}" rel="next" aria-keyshortcuts="ArrowRight">${esc(EN ? nx.en || nx.n : nx.n)} ›</a></nav>` : ''; })()}
     <nav class="jump" aria-label="${T('跳到段落', 'Jump to section')}"><a href="#sec-ba">${T('前後對照', 'Before/after')}</a><a href="#sec-met">${T('六項變化', 'Six changes')}</a><a href="#sec-hist">${T('每週紀錄', 'Weekly')}</a><a href="#sec-cmp">${T('比較', 'Compare')}</a><a href="#sec-near">${T('附近', 'Nearby')}</a></nav>
     <h2 id="sec-ba" class="sr">${T('衛星前後對照', 'Before and after from space')}</h2>
@@ -180,9 +195,11 @@
       <span class="note" id="clsHint">${T('左右拖曳比較', 'Drag to compare')}</span>
     </div>
     <details class="info"><summary>${T('影像日期與用法', 'Image dates and tips')}</summary><p class="note" id="baDates"></p>${wk && wk.img && weekly.windowA ? `<p class="note">${T(`「一年前 → 現在」：${weekly.windowA.start} 到 ${weekly.windowA.end}，對比 ${weekly.windowB.start} 到 ${weekly.windowB.end}，取相同季節的影像。`, `“A year ago → now”: ${weekly.windowA.start} to ${weekly.windowA.end}, against ${weekly.windowB.start} to ${weekly.windowB.end}, using images from the same season.`)}</p>` : ''}<p class="note">${T('「標出變化」會顯示衛星判斷出的變化位置；點下面任一張變化卡片，只顯示那一種。', '“Show changes” colours where the satellite saw change; tap a card below to show only that kind.')}</p></details>
+    <h2 id="sec-met">${T('六項變化', 'Six kinds of change')}</h2>
+    <p class="note" style="margin:0">${T('點一張卡片，上面的圖只亮那一種變化。', 'Tap a card: the picture above lights up only that change.')}</p>
+    <div class="mets">${METRICS.map(metCard).join('')}</div>
     <div class="status">
       ${flag ? `<span class="tag hot">${T(`最近一次災害初篩：有標示（新裸露地 ${flag.haBare} 公頃）`, `Latest hazard screening: flagged (${flag.haBare} ha new bare ground)`)}</span>` : alerts ? `<span class="tag ok">${T('最近一次災害初篩：沒有標示', 'Latest hazard screening: not flagged')}</span>` : ''}
-      ${wkRank ? `<span class="tag">${T(`本週變化榜第 ${wkRank} 名`, `#${wkRank} this week`)}</span>` : ''}
       ${debris ? (ds.length ? `<a class="tag ${dsHi ? 'hot' : ''}" href="hazard.html?lat=${tw.lat}&lon=${tw.lon}&name=${encodeURIComponent(label(tw))}" style="text-decoration:none">${T(`土石流潛勢溪流 ${ds.length} 條${dsHi ? `（高風險 ${dsHi}）` : ''}`, `${ds.length} debris-flow streams${dsHi ? ` (${dsHi} high risk)` : ''}`)}</a>` : `<span class="tag">${T('沒有公告的土石流潛勢溪流', 'No listed debris-flow streams')}</span>`) : ''}
       ${agriHits.map((e) => { const [p, b, , nw] = e.byTown[tw.c]; return `<a class="tag ${nw != null && nw >= 15 ? 'hot' : ''}" href="agri.html#${encodeURIComponent(e.id)}/${tw.c}" style="text-decoration:none">${nw != null ? T(`${esc(e.name)}：農地比去年新增受損 ${nw}%`, `${esc(e.name_en || e.name)}: ${nw}% of farmland newly damaged`) : T(`${esc(e.name)}農損：受損 ${p}%${b != null ? `（去年同期 ${b}%）` : ''}`, `${esc(e.name_en || e.name)} crop damage: ${p}%${b != null ? ` (same dates last year ${b}%)` : ''}`)}</a>`; }).join('')}
       ${tw.s.r === false ? `<span class="tag">${T('雲多，影像較少，數字僅供參考', 'Cloudy: few images, treat figures with care')}</span>` : ''}
@@ -196,8 +213,6 @@
       <button class="btn ghost" id="shareBtn">${T('分享這份報告', 'Share this report')}</button>
       <button class="btn ghost" id="imgBtn">${T('存成分享圖片', 'Save share image')}</button>
     </div>
-    <h2 id="sec-met">${T('六項變化', 'Six kinds of change')}</h2>
-    <div class="mets">${METRICS.map(metCard).join('')}</div>
     <p class="note" style="margin-top:10px"><a href="rank.html?k=${encodeURIComponent(tw.k)}">${T(`看${esc(tw.k)}所有鄉鎮的排行`, `All townships in ${esc(cty(tw.k))}`)}</a>・<a href="rank.html?m=built">${T('全台新開發排行', 'Taiwan new-development ranking')}</a></p>
     <h2 id="sec-hist">${T('每週衛星篩選紀錄', 'Weekly screening history')}</h2>
     ${wk && wk.spots && weekly.windowA ? `<p class="note" style="margin:0 0 8px">${T('本週變化最集中的地方（500 公尺範圍）：', 'This week, the change is concentrated at (500 m cells): ')}${wk.spots.map((s, i) => `<a href="index.html#${s.lat.toFixed(5)},${s.lon.toFixed(5)},2,range,${weekly.windowA.start},${weekly.windowA.end},${weekly.windowB.start},${weekly.windowB.end}">${'①②③'[i]} ${s.ha} ${T('公頃', 'ha')}</a>`).join('　')}</p>` : ''}
@@ -274,10 +289,10 @@
     if (location.hash === '#week') setWeek(true);
   }
   // The same pictures on the real relief (terrain.js, loaded only when asked for).
-  const clsAll = async () => { // every change class in its colour, as in the flat view with nothing singled out
+  const clsAll = async () => { // the change classes in their colours: all, or the one a card singled out
     await loadCls();
     const cv = document.createElement('canvas'), was = only, main = $('clsCv'); cv.width = cv.height = 500;
-    only = 0; drawCls(); cv.getContext('2d').drawImage(main, 0, 0); only = was; if (week) await drawSpot(); else drawCls();
+    if (was) only = was; else only = null; drawCls(); cv.getContext('2d').drawImage(main, 0, 0); only = was; if (week) await drawSpot(); else drawCls();
     return cv;
   };
   const KEEP3D = 'earth-diff-ground', keep = (v) => { try { localStorage.setItem(KEEP3D, v); } catch (e) { /* storage blocked */ } };
@@ -285,7 +300,7 @@
     const btn = $('tr3d'), flat = [ba, btn.parentElement];
     btn.disabled = true;
     try {
-      const T3 = await import('./terrain.js?v=5');
+      const T3 = await import('./terrain.js?v=6');
       const hide = (on) => flat.forEach((x) => { x.hidden = on; x.style.display = on ? 'none' : ''; });
       const home = document.createElement('div'); ba.before(home); hide(true);
       stage = T3.mountStage(home, { en: EN, auto,
@@ -310,13 +325,17 @@
   async function setCls(on) { if (week) await drawSpot(); else { await loadCls(); drawCls(); } ba.classList.toggle('show-cls', on); $('clsBtn').setAttribute('aria-pressed', on); $('clsBtn').textContent = on ? T('隱藏變化', 'Hide changes') : T('標出變化', 'Show changes'); }
   $('clsBtn').onclick = () => { only = null; document.querySelectorAll('.met').forEach((x) => x.setAttribute('aria-pressed', 'false')); setCls(!ba.classList.contains('show-cls')); };
   document.querySelectorAll('.met[data-m]').forEach((el) => {
-    const pick = () => {
-      setWeek(false); // the cards count the multi-year change
-      const id = el.dataset.m;
-      if (id === 'green') { setCls(false); return; }
+    const pick = async () => {
+      const id = el.dataset.m, was = week;
       only = only === id ? null : id;
       document.querySelectorAll('.met').forEach((x) => x.setAttribute('aria-pressed', String(x === el && !!only)));
-      setCls(true); ba.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setWeek(false); // the cards count the multi-year change
+      const calm = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+      if (stage) {
+        const m = METRICS.find((x) => x.id === only);
+        if (was) await stage.reload();
+        const cv = await clsAll(); stage?.only(m ? cv : null, cv, m?.short); stage?.el.scrollIntoView({ behavior: calm, block: 'start' });
+      } else { setCls(true); ba.scrollIntoView({ behavior: calm, block: 'start' }); }
     };
     el.onclick = pick; el.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } };
   });

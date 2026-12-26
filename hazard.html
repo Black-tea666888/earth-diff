@@ -185,7 +185,7 @@
   async function openValley(t, pin = null) {
     here = { t, pin }; all = false;
     try {
-      T3 ||= await import('./terrain.js?v=5');
+      T3 ||= await import('./terrain.js?v=6');
       const l = await T3.townStreams(t.c, EN); if (here.t !== t) return;
       lines = l; $('solid').hidden = false; $('tsel').value = boxed.has(String(t.c)) ? String(t.c) : ''; drawPicks();
       if (stage) { stage.reload(); return; }
