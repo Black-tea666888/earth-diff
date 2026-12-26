@@ -1497,7 +1497,7 @@ async function updateSky() {
   sky.busy = true;
   try {
     if (!sky.on || sky.region !== REGION) {
-      const region = REGION, [{ createSkyline }, shapes] = await Promise.all([import('./skyline.js?v=5'), fetch(`data/shapes-${region}.json`).then((x) => x.json())]);
+      const region = REGION, [{ createSkyline }, shapes] = await Promise.all([import('./skyline.js?v=6'), fetch(`data/shapes-${region}.json`).then((x) => x.json())]);
       await townsReady;
       sky.on?.dispose(); sky.region = region;
       const by = new Map(TOWNS.map((tw) => [String(tw.c), tw]));

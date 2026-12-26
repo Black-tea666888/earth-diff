@@ -155,7 +155,7 @@ export function createSkyline(el, { shapes, name, onPick, aria = '', en = false,
   put(0, from); put(1, to); gl.uniform1i(U.uFrom, 0); gl.uniform1i(U.uTo, 1); gl.uniform2f(U.uSize, shapes.w, shapes.h);
 
   // The sun's view of the columns.
-  const SM = 1536, sunTex = gl.createTexture(), sunFb = gl.createFramebuffer(), R = 1.3 * Math.max(1, shapes.w / shapes.h);
+  const SM = Math.min(innerWidth, innerHeight) < 600 ? 1024 : 1536, sunTex = gl.createTexture(), sunFb = gl.createFramebuffer(), R = 1.3 * Math.max(1, shapes.w / shapes.h);
   const sunM = mul(new Float32Array([1 / R, 0, 0, 0, 0, 1 / R, 0, 0, 0, 0, -.4, 0, 0, 0, -1.2, 1]), look(SUN.map((q) => q * 3), [0, 0, 0]));
   gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, sunTex); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, SM, SM);
   for (const [k, q] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL]]) gl.texParameteri(gl.TEXTURE_2D, k, q);

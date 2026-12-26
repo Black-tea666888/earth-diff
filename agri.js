@@ -202,7 +202,7 @@ async function drawSky() {
   $('sky').hidden = $('skyNote').hidden = !ev || ev.towns.length < 2;
   if ($('sky').hidden) return;
   try {
-    skyWait ||= Promise.all([import('./skyline.js?v=5'), fetch('data/shapes-tw.json').then((r) => r.json())]).then(([{ createSkyline }, shapes]) => {
+    skyWait ||= Promise.all([import('./skyline.js?v=6'), fetch('data/shapes-tw.json').then((r) => r.json())]).then(([{ createSkyline }, shapes]) => {
       sky = createSkyline($('sky'), { shapes, en: EN, aria: T('各鄉鎮受損農地', 'Damaged farmland by township'), name: (c) => { const t = ev?.towns.find((x) => String(x.c) === c); return t ? tname(t) : ''; },
         onPick: (c) => { if (ev?.towns.some((x) => String(x.c) === c)) selectTown(+c, true); } });
     });

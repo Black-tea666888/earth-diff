@@ -67,6 +67,14 @@
   html { scroll-behavior: smooth; }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
   .cmp input { flex: 1; }
+  .foes { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; } .foes .chip { font-family: inherit; text-align: left; cursor: pointer; min-width: 0; } .foes .chip span { min-width: 0; } .foes small { display: block; font-size: 12px; font-weight: 400; color: var(--ink-2); } .foes .chip[aria-pressed=true] { border-color: var(--scan); box-shadow: inset 0 0 0 1px var(--scan); }
+  #cmpOut { margin-top: 12px; } .duel-say { margin: 0 0 12px; font-size: 18px; line-height: 1.5; text-wrap: pretty; }
+  .duel { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .duel figure { margin: 0; min-width: 0; } .duel figcaption { margin-top: 6px; font-size: 14px; text-align: center; }
+  .dp { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: var(--track); } .dp > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } .dp .after, .dp canvas { clip-path: inset(0 calc(100% - var(--x)) 0 0); } .dp canvas { transition: opacity .25s; } .duel.plain canvas { opacity: 0; }
+  .dp::after { content: ""; position: absolute; top: 0; bottom: 0; left: var(--x); width: 2px; inset-inline-end: auto; background: #7df0dc; box-shadow: 0 0 12px #7df0dc; }
+  .duel-time { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 12px 0 4px; font-size: 13.5px; font-variant-numeric: tabular-nums; } .duel-time input { flex: 1; min-width: 120px; padding: 0; border: 0; background: none; min-height: 32px; accent-color: var(--scan); } .duel-time .btn { padding-inline: 12px; margin-left: auto; white-space: nowrap; }
+  .duel-bars { list-style: none; margin: 10px 0 0; padding: 0; } .duel-bars li { display: grid; grid-template-columns: minmax(66px, auto) 1fr 1fr minmax(66px, auto); align-items: center; gap: 2px 3px; padding: 8px 0; } .dn { grid-column: 1 / -1; text-align: center; font-size: 13.5px; color: var(--ink-2); }
+  .dv { font-size: 14px; font-variant-numeric: tabular-nums; } .dv.r { text-align: right; } .dv.win { font-weight: 700; } .db { height: 10px; background: var(--track); display: flex; border-radius: 5px 0 0 5px; overflow: hidden; } .db.l { justify-content: flex-end; } .db.r { border-radius: 0 5px 5px 0; } .db i { background: var(--c); }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .jump { margin-bottom: 10px; }
   @media (max-width: 520px) { .acts2 { display: grid; grid-template-columns: 1fr 1fr; } .acts2 .btn { text-align: center; padding-inline: 8px; } }
@@ -95,7 +103,7 @@
   const byCode = (c) => towns.find((x) => String(x.c) === String(c));
   let tw = byCode(p.get('c'));
   if (!tw && p.get('q')) tw = towns.find((x) => (x.k + x.n).includes(p.get('q')) || x.n.includes(p.get('q')));
-  const vs = byCode(p.get('vs'));
+  let vs = byCode(p.get('vs'));
   const label = ED.label, cty = ED.county;
   const findByLabel = (s) => towns.find((x) => label(x) === s || x.k + x.n === s) || towns.find((x) => (x.k + x.n).includes(s) || x.n.includes(s) || (x.en || '').toLowerCase().includes(s.toLowerCase()));
 
@@ -168,10 +176,31 @@
   const near = towns.filter((x) => x.c !== tw.c).map((x) => ({ x, d: km(tw.lat, tw.lon, x.lat, x.lon) })).sort((a, b) => a.d - b.d).slice(0, 6);
   const built = METRICS[0];
 
-  const cmpTable = (a, b) => `<table><thead><tr><th></th><th>${esc(label(a))}</th><th>${esc(label(b))}</th></tr></thead><tbody>
-    ${METRICS.map((m) => { const va = value(a, m), vb = value(b, m); return `<tr><td>${m.short}</td><td class="${va > vb ? 'win' : ''}">${fmt(va, m)}</td><td class="${vb > va ? 'win' : ''}">${fmt(vb, m)}</td></tr>`; }).join('')}
-    <tr><td>${T('綠覆率', 'Green cover')} ${ED.YB}</td><td>${(a.s.g[1] * 100).toFixed(1)}%</td><td>${(b.s.g[1] * 100).toFixed(1)}%</td></tr></tbody></table>
-    <p class="note">${T('粗體是兩者中數值較大的一方。', 'Bold marks the larger of the two.')}</p>`;
+  // Two townships face to face: one sentence, both pictures on one time slider, and bars that grow apart from the middle.
+  const duelSay = (a, b) => {
+    const l = METRICS.filter((m) => m.i != null).map((m) => ({ m, a: value(a, m), b: value(b, m) })), d = (x) => Math.abs(x.a - x.b);
+    const x = Math.max(l[0].a, l[0].b) >= 5 && d(l[0]) >= 2 ? l[0] : l.slice().sort((p, q) => d(q) - d(p))[0], [hi, lo, big, small] = x.a >= x.b ? [a, b, x.a, x.b] : [b, a, x.b, x.a];
+    if (d(x) < 1) return T('兩個地方的變化差不多。', 'Both places changed about as much.');
+    const n = big / small, much = small >= 1 && n >= 1.2;
+    return much ? T(`${esc(ED.short(hi))}的${x.m.short}是${esc(ED.short(lo))}的 <b>${n.toFixed(1)} 倍</b>。`, `${esc(label(hi))} has <b>${n.toFixed(1)}×</b> the ${x.m.short.toLowerCase()} of ${esc(label(lo))}.`)
+      : T(`${esc(ED.short(hi))}的${x.m.short}比${esc(ED.short(lo))}多 <b>${fmt(big - small, x.m)}</b>。`, `${esc(label(hi))} has <b>${fmt(big - small, x.m)}</b> more ${x.m.short.toLowerCase()} than ${esc(label(lo))}.`);
+  };
+  const duel = (a, b) => {
+    const pic = (t) => `<figure><div class="dp" data-c="${t.c}"><img src="cache/towns/${t.c}/a.jpg" alt="${esc(label(t))} ${ED.YA}"><img class="after" src="cache/towns/${t.c}/b.jpg" alt="${esc(label(t))} ${ED.YB}"></div><figcaption>${t === tw ? `<b>${esc(label(t))}</b>` : `<a href="${townLink(t)}">${esc(label(t))}</a>`}</figcaption></figure>`;
+    const row = (name, color, x, y, f, max) => `<li style="--c:${color}"><span class="dn">${name}</span><span class="dv${x > y ? ' win' : ''}">${f(x)}</span><span class="db l" aria-hidden="true"><i style="width:${Math.max(0, x) / max * 100}%"></i></span><span class="db r" aria-hidden="true"><i style="width:${Math.max(0, y) / max * 100}%"></i></span><span class="dv r${y > x ? ' win' : ''}">${f(y)}</span></li>`;
+    const top = Math.max(1, ...METRICS.filter((m) => m.i != null).flatMap((m) => [value(a, m), value(b, m)])); // one scale for all areas, so bars compare across rows too
+    return `<p class="duel-say">${duelSay(a, b)}</p>
+      <div class="duel" id="duel" style="--x:0%">${pic(a)}${pic(b)}</div>
+      <div class="duel-time"><span>${ED.YA}</span><input type="range" id="duelT" min="0" max="100" value="100" aria-label="${T(`兩張圖一起從 ${ED.YA} 變到 ${ED.YB}`, `Move both pictures from ${ED.YA} to ${ED.YB}`)}"><span>${ED.YB}</span><button type="button" class="btn ghost" id="duelM" aria-pressed="true">${T('隱藏變化', 'Hide changes')}</button></div>
+      <ul class="duel-bars">${METRICS.filter((m) => m.i != null).map((m) => row(m.short, m.color, value(a, m), value(b, m), (v) => fmt(v, m), top)).join('')}${row(T(`${ED.YB} 綠覆率`, `Green cover ${ED.YB}`), '#0f766e', a.s.g[1] * 100, b.s.g[1] * 100, (v) => `${v.toFixed(1)}%`, 100)}</ul>`;
+  };
+  // Good opponents: the nearest three, the county's and Taiwan's most built-up.
+  const picks = () => {
+    const by = (l) => l.filter((x) => x.c !== tw.c).sort((x, y) => value(y, METRICS[0]) - value(x, METRICS[0]))[0], out = [], add = (x, why) => { if (x && !out.some((o) => o.x.c === x.c)) out.push({ x, why }); };
+    const rk = (l, x, zh, en) => (x ? T(`新開發${esc(zh)}第 ${rankIn(l, METRICS[0], x)}`, `#${rankIn(l, METRICS[0], x)} for development in ${en}`) : ''); // its true rank: this township may itself be first
+    add(by(towns.slice()), rk(towns, by(towns.slice()), '全台', 'Taiwan')); add(by(county.slice()), rk(county, by(county.slice()), tw.k, 'the county')); near.slice(0, 4).forEach(({ x, d }) => add(x, T(`距離 ${d.toFixed(0)} 公里`, `${d.toFixed(0)} km away`)));
+    return out.slice(0, 4).map(({ x, why }) => `<button type="button" class="chip" data-vs="${x.c}" aria-pressed="false"><img src="cache/towns/${x.c}/thumb.jpg" alt="" loading="lazy" width="40" height="40"><span>${esc(ED.short(x))}<small>${why}</small></span></button>`).join('');
+  };
 
   $('app').innerHTML = `
     <h1>${esc(label(tw))}</h1>
@@ -219,11 +248,12 @@
     ${wk ? EDEvents.farmLine(wk) : ''}
     <div class="card" id="hist"><p class="note" style="margin:0">${T('讀取中…', 'Loading…')}</p></div>
     <h2 id="sec-cmp">${T('和其他鄉鎮比較', 'Compare with another township')}</h2>
-    <form class="cmp" id="cmpForm"><input id="cmpIn" placeholder="${T('輸入另一個鄉鎮', 'Type another township')}" value="${vs ? esc(label(vs)) : ''}"><button class="btn">${T('比較', 'Compare')}</button></form>
-    <div class="card" id="cmpOut" ${vs ? '' : 'hidden'}>${vs ? cmpTable(tw, vs) : ''}</div>
+    <div class="foes" id="foes">${picks()}</div>
+    <form class="cmp" id="cmpForm"><input id="cmpIn" placeholder="${T('或輸入另一個鄉鎮', 'Or type another township')}" value="${vs ? esc(label(vs)) : ''}"><button class="btn">${T('比較', 'Compare')}</button></form>
+    <div class="card" id="cmpOut" ${vs ? '' : 'hidden'}></div>
     <h2 id="sec-near">${T('附近鄉鎮', 'Nearby townships')}</h2>
     <div class="card" id="locBox" hidden><div id="loc"></div><p class="note" style="margin:8px 0 0">${T('顏色是新開發面積，粗框是這裡。點其他鄉鎮看它的報告。', 'Colour shows new development; the bold outline is this township. Tap another one for its report.')}</p></div>
-    <div class="card"><ul class="near">${near.map(({ x, d }) => `<li><a href="${townLink(x)}">${esc(label(x))}</a><span>${fmt(value(x, built), built)} ${T('新開發', 'new dev.')} <span class="d">・${d.toFixed(0)} ${T('公里', 'km')}</span> <a href="${townLink(tw, x)}">${T('比較', 'Compare')}</a></span></li>`).join('')}</ul></div>
+    <div class="card"><ul class="near">${near.map(({ x, d }) => `<li><a href="${townLink(x)}">${esc(label(x))}</a><span>${fmt(value(x, built), built)} ${T('新開發', 'new dev.')} <span class="d">・${d.toFixed(0)} ${T('公里', 'km')}</span> <a href="${townLink(tw, x)}" data-vs="${x.c}">${T('比較', 'Compare')}</a></span></li>`).join('')}</ul></div>
     <p class="note" style="margin-top:20px">${T('數字來自 Sentinel-2 影像的自動分類，是初步估計，不是官方統計。排名 1 代表該項變化面積最大。', 'Figures come from automatic classification of Sentinel-2 imagery: estimates, not official statistics. Rank 1 means the largest area of that change.')}</p>`;
 
   // Where this township sits in its county (drawn when the section comes near the screen).
@@ -381,11 +411,28 @@
   $('imgBtn').onclick = async () => { $('imgBtn').disabled = true; const ok = await ED.photoCard(tw); $('imgBtn').disabled = false; if (!ok) toast(T('這個鄉鎮沒有衛星圖', 'No satellite images for this township')); };
   $('shareBtn').onclick = async () => { // r/<code>.html carries this township's title, numbers and image for link previews, then opens this page.
     const r = await share(T(`${label(tw)}地表變化報告`, `${label(tw)}: land change report`), `r/${tw.c}.html${vs ? `?vs=${vs.c}` : ''}`); if (r === 'copied') toast(T('連結已複製', 'Link copied')); };
+  let run = 0;
+  function openDuel() {
+    const box = $('cmpOut'), id = ++run; box.hidden = false; box.innerHTML = duel(tw, vs);
+    $('foes').querySelectorAll('[data-vs]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.vs === String(vs.c))));
+    const el = $('duel'), t = $('duelT'), set = (v) => { t.value = v; t.style.setProperty('--v', `${v}%`); el.style.setProperty('--x', `${v}%`); };
+    let hand = false; t.oninput = () => { hand = true; set(+t.value); };
+    $('duelM').onclick = (e) => { const on = !el.classList.toggle('plain'); e.target.setAttribute('aria-pressed', String(on)); e.target.textContent = on ? T('隱藏變化', 'Hide changes') : T('標出變化', 'Show changes'); };
+    import('./terrain.js?v=6').then(({ classMarks }) => el.querySelectorAll('.dp').forEach(async (d) => { const cv = await classMarks(`cache/towns/${d.dataset.c}/cls.png`); if (cv && d.isConnected) d.append(cv); })).catch(() => {});
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { set(100); return; }
+    set(0); // sweeps once, when the pictures are on screen
+    const io = new IntersectionObserver((es) => {
+      if (!es.some((e) => e.isIntersecting)) return; io.disconnect(); const from = performance.now() + 500;
+      const step = (now) => { if (hand || id !== run) return; const k = Math.min(1, Math.max(0, (now - from) / 1900)); set(100 * (1 - (1 - k) ** 2)); if (k < 1) requestAnimationFrame(step); };
+      requestAnimationFrame(step);
+    }, { threshold: .6 });
+    io.observe(el);
+  }
+  document.addEventListener('click', (e) => { const b = e.target.closest('[data-vs]'); if (!b || e.metaKey || e.ctrlKey) return; e.preventDefault(); compare(byCode(b.dataset.vs)); });
+  if (vs && vs.c !== tw.c) openDuel();
   const compare = (o) => {
     if (!o || o.c === tw.c) { toast(T('請輸入另一個鄉鎮', 'Type a different township')); return; }
-    history.replaceState(null, '', townLink(tw, o));
-    $('cmpOut').hidden = false; $('cmpOut').innerHTML = cmpTable(tw, o);
-    $('cmpOut').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    vs = o; history.replaceState(null, '', townLink(tw, o)); $('cmpIn').value = label(o); openDuel(); $('sec-cmp').scrollIntoView();
   };
   ED.combo($('cmpIn'), towns, compare);
   $('cmpForm').onsubmit = (e) => { e.preventDefault(); compare(findByLabel($('cmpIn').value.trim())); };
