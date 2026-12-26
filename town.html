@@ -22,7 +22,9 @@
 <link rel="icon" href="favicon.svg">
 <link rel="stylesheet" href="sub.css?v=12">
 <style>
-  #loc { --evm-h: 380px; max-width: 420px; margin: 0 auto; }
+  /* Room kept while these two load, so nothing below them jumps. */
+  #loc { --evm-h: 380px; max-width: 420px; min-height: 408px; margin: 0 auto; } #hist { min-height: 224px; } :lang(en) #hist { min-height: 244px; }
+  @media (max-width: 520px) { #hist { min-height: 265px; } :lang(en) #hist { min-height: 286px; } }
   .green { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; margin-top: 12px; font-size: 14px; }
   .green .bar { height: 10px; position: relative; }
   .green .bar i { background: #16a34a; }
@@ -170,7 +172,7 @@
     const cr = rankIn(county, m, tw), pc = above(m), none = m.i != null && v < .05;
     const say = none ? T('沒有這種變化', 'None found') : m.id === 'green' ? T(`高於全台 ${pc}% 的鄉鎮`, `Higher than ${pc}% of townships`) : T(`多過全台 ${pc}% 的鄉鎮`, `More than ${pc}% of townships`);
     return `<div class="met" ${m.i != null && !none ? `role="button" tabindex="0" aria-pressed="false" data-m="${m.id}"` : ''} style="--c:${m.color}"><div class="lab">${m.zh}</div><div class="val">${fmt(v, m)}</div>
-      <div class="pos" aria-hidden="true"><i style="width:${none ? 0 : pc}%"></i></div><div class="rk">${say}</div><div class="rk">${T(`${esc(tw.k)}第 ${cr}，共 ${county.length}`, `${cr} of ${county.length} in ${esc(cty(tw.k))}`)}</div></div>`;
+      <div class="pos" aria-hidden="true"><i style="width:${none ? 0 : pc}%"></i></div><div class="rk">${say}</div>${none ? '' : `<div class="rk">${T(`${esc(tw.k)}第 ${cr}，共 ${county.length}`, `${cr} of ${county.length} in ${esc(cty(tw.k))}`)}</div>`}</div>`; // every zero ties, so a rank would say nothing
   };
 
   const near = towns.filter((x) => x.c !== tw.c).map((x) => ({ x, d: km(tw.lat, tw.lon, x.lat, x.lon) })).sort((a, b) => a.d - b.d).slice(0, 6);
@@ -252,7 +254,7 @@
     <form class="cmp" id="cmpForm"><input id="cmpIn" placeholder="${T('或輸入另一個鄉鎮', 'Or type another township')}" value="${vs ? esc(label(vs)) : ''}"><button class="btn">${T('比較', 'Compare')}</button></form>
     <div class="card" id="cmpOut" ${vs ? '' : 'hidden'}></div>
     <h2 id="sec-near">${T('附近鄉鎮', 'Nearby townships')}</h2>
-    <div class="card" id="locBox" hidden><div id="loc"></div><p class="note" style="margin:8px 0 0">${T('顏色是新開發面積，粗框是這裡。點其他鄉鎮看它的報告。', 'Colour shows new development; the bold outline is this township. Tap another one for its report.')}</p></div>
+    <div class="card" id="locBox" ${/金門|連江/.test(tw.k) ? 'hidden' : ''}><div id="loc"></div><p class="note" style="margin:8px 0 0">${T('顏色是新開發面積，粗框是這裡。點其他鄉鎮看它的報告。', 'Colour shows new development; the bold outline is this township. Tap another one for its report.')}</p></div>
     <div class="card"><ul class="near">${near.map(({ x, d }) => `<li><a href="${townLink(x)}">${esc(label(x))}</a><span>${fmt(value(x, built), built)} ${T('新開發', 'new dev.')} <span class="d">・${d.toFixed(0)} ${T('公里', 'km')}</span> <a href="${townLink(tw, x)}" data-vs="${x.c}">${T('比較', 'Compare')}</a></span></li>`).join('')}</ul></div>
     <p class="note" style="margin-top:20px">${T('數字來自 Sentinel-2 影像的自動分類，是初步估計，不是官方統計。排名 1 代表該項變化面積最大。', 'Figures come from automatic classification of Sentinel-2 imagery: estimates, not official statistics. Rank 1 means the largest area of that change.')}</p>`;
 
@@ -261,13 +263,12 @@
     if (!es.some((e) => e.isIntersecting)) return;
     locIO.disconnect();
     fetch('data/shapes-tw.json').then((r) => r.json()).then((shapes) => {
-      if (!shapes.shapes[tw.c]) return; // Kinmen and Matsu are not on this map
-      $('locBox').hidden = false;
+      if (!shapes.shapes[tw.c]) { $('locBox').hidden = true; return; } // Kinmen and Matsu are not on this map
       const byCode = new Map(towns.map((x) => [String(x.c), x]));
       const mp = EDView.map($('loc'), { shapes, name: (c) => (byCode.has(c) ? label(byCode.get(c)) : ''), onPick: (c) => { if (c !== String(tw.c)) location.href = `town.html?c=${c}`; }, aria: T(`${tw.k}地圖`, `Map of ${cty(tw.k)}`) });
       mp.paint({ value: (c) => (byCode.has(c) ? value(byCode.get(c), METRICS[0]) : null), fmt: (v) => fmt(v, METRICS[0]), color: METRICS[0].color, only: (c) => byCode.get(c)?.k === tw.k });
       mp.focus(county.map((x) => x.c)); mp.select(String(tw.c));
-    }).catch(() => {});
+    }).catch(() => { $('locBox').hidden = true; });
   }, { rootMargin: '600px' });
   locIO.observe($('sec-near'));
 
@@ -395,7 +396,7 @@
           <line x1="0" x2="100" y1="${thrY}" y2="${thrY}" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="2 2" vector-effect="non-scaling-stroke"/>${bars}</svg>
         <div style="position:relative;height:16px;font-size:12px;color:var(--ink-2);margin-top:4px">${pts.length >= 4 ? `<span style="position:absolute;left:${off}%">${pts[0].day.slice(5)}</span><span style="position:absolute;right:0">${last.day.slice(5)}</span>` : `<span style="position:absolute;right:0">${pts.length > 1 ? pts[0].day.slice(5) + ' – ' : ''}${last.day.slice(5)}</span>`}</div>
         <p class="note" style="margin:8px 0 0"><span style="color:#dc2626">■</span> ${T('新裸露地', 'New bare ground')} <span style="color:#ca8a04">■</span> ${T('植被減少，虛線是 8 公頃。', 'Vegetation loss. Dashed line: 8 ha.')}${T(`最近一次：新裸露地 ${last.bare ?? '–'} 公頃、植被減少 ${last.loss ?? '–'} 公頃。`, ` Latest: ${last.bare ?? '–'} ha new bare ground, ${last.loss ?? '–'} ha vegetation loss.`)}${pts.some((p) => p.method !== last.method) ? T('淡色是 2026-12-22 以前的算法，那時選影像的方式不同，不能和現在直接比。', ' Pale bars used the method before 22 December 2026, which chose images differently, so they are not comparable with the current ones.') : ''}${pts.length < 3 ? T('每週一更新，紀錄會一週一週累積。', ' Updated every Monday; the history builds up week by week.') : ''}</p>`;
-    } catch (e) { $('hist').innerHTML = `<p class="note" style="margin:0">${T('還沒有每週紀錄。', 'No weekly history yet.')}</p>`; }
+    } catch (e) { $('hist').style.minHeight = 0; $('hist').innerHTML = `<p class="note" style="margin:0">${T('還沒有每週紀錄。', 'No weekly history yet.')}</p>`; }
   })();
 
   // ← / → move to the neighbouring township in the same county (not while typing or dragging the slider).

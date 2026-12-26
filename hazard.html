@@ -196,7 +196,8 @@
   const valleys = fetch('data/streams3d.json?v=1').then((r) => r.json()).then(({ towns: s }) => {
     const l = towns.filter((t) => s[t.c]).map((t) => ({ t, n: s[t.c].length, hi: s[t.c].filter((x) => x[0] === 0).length })).sort((a, b) => b.hi - a.hi || b.n - a.n);
     l.forEach((x) => boxed.set(String(x.t.c), x.t));
-    $('tsel').innerHTML = `<option value="" hidden>${T('選擇鄉鎮', 'Choose township')}</option>` + l.map(({ t, n, hi }) => `<option value="${t.c}">${esc(ED.label(t))}${T(`　${n} 條${hi ? `，高風險 ${hi}` : ''}`, `: ${n} streams${hi ? `, ${hi} high risk` : ''}`)}</option>`).join('');
+    $('tsel').innerHTML = `<option value="" hidden>${T('選擇鄉鎮', 'Choose township')}</option>` + [[T('有高風險溪流', 'With high-risk streams'), l.filter((x) => x.hi)], [T('其他', 'Others'), l.filter((x) => !x.hi)]].filter(([, g]) => g.length)
+      .map(([name, g]) => `<optgroup label="${name}">${g.map(({ t }) => `<option value="${t.c}">${esc(ED.label(t))}</option>`).join('')}</optgroup>`).join(''); // the counts show on the picture and in the list below
     return l;
   });
   $('tsel').onchange = (e) => { const t = boxed.get(e.target.value); if (t) openValley(t); };
