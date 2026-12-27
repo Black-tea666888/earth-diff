@@ -2525,6 +2525,7 @@ function closeSplash(then, region = 'tw', dive = true) {
 core.coreLang.lang = lang;
 applyStatic();
 fillYears();
+setMode(state.mode); // its note, in the chosen language
 renderPresets();
 account.init();
 renderAccount();

@@ -114,13 +114,13 @@
       </fieldset>
     </div>
 
-    <form id="form" class="controls pane" data-pane="custom" role="tabpanel" autocomplete="off" hidden>
+    <div class="pane" data-pane="custom" role="tabpanel" hidden><form id="form" class="controls" autocomplete="off">
       <p class="pane-intro" data-en="Tap the map or search for a place, then run. About 20–60 seconds.">點地圖或搜尋地點，再按「開始比對」，約 20–60 秒。</p>
 
       <fieldset class="group">
         <legend data-en="Place">地點</legend>
         <div class="search">
-          <input id="q" type="search" placeholder="例如：台中歌劇院、彰濱工業區" data-en-placeholder="e.g. Taichung Opera House, Changbin Industrial Park" aria-label="搜尋地點" data-en-aria="Search for a place">
+          <input id="q" type="search" placeholder="例如：台中歌劇院、彰濱工業區" data-en-placeholder="e.g. Taichung Opera House" aria-label="搜尋地點" data-en-aria="Search for a place">
           <button type="button" id="qbtn" class="btn ghost" data-en="Search">搜尋</button>
         </div>
         <p class="coords" id="coords"></p>
@@ -162,7 +162,7 @@
         <button type="button" id="stop" class="btn ghost" hidden data-en="Stop">停止</button>
       </div>
       <p class="status" id="formStatus" aria-live="polite"></p>
-    </form>
+    </form></div>
 
     <div class="pane" data-pane="result" role="tabpanel" hidden>
       <p class="pane-empty" id="paneEmpty" data-en="Nothing open yet. Pick a township in “Explore Taiwan”, or click the map.">還沒打開任何地方。到「探索全台」選一區，或直接點地圖。</p>
@@ -295,7 +295,7 @@
 
 
 <script src="vendor/leaflet/leaflet.js?v=1.9.4"></script>
-<script type="module" src="app.js?v=20261226C"></script>
+<script type="module" src="app.js?v=20261228A"></script>
 <script src="nav.js?v=25" defer></script>
 </body>
 </html>
