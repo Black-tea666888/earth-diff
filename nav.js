@@ -6,8 +6,10 @@
   let en = false;
   try { en = localStorage.getItem('earth-diff-lang') === 'en'; } catch (e) { /* storage blocked */ }
   const EN = { '查我家': 'Near me', '鄉鎮報告': 'Township report', '全台排行': 'Rankings', '本週變化': 'This week', '土石流': 'Debris flows',
-    '災害初篩': 'Hazard screening', '驗證案例': 'Validation', '颱風農損': 'Crop damage', '香港': 'Hong Kong', '地圖': 'Map', '排行': 'Rankings', '更多': 'More', '回到地圖': 'Back to the map' };
+    '災害初篩': 'Hazard screening', '驗證案例': 'Validation', '颱風農損': 'Crop damage', '香港': 'Hong Kong', '地圖': 'Map', '排行': 'Rankings', '更多': 'More', '回到地圖': 'Back to the map', '自己比對': 'Compare anywhere' };
   const L = (zh) => (en && EN[zh]) || zh;
+  // Both languages on the element, so the map's language button (i18n.js) can switch it without reloading.
+  const D = (zh, e = EN[zh] || zh) => `data-zh="${zh}" data-en="${e}"`;
   const I = {
     map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/>',
     home: '<path d="M4 11 12 4l8 7"/><path d="M6 10v10h12V10"/><circle cx="12" cy="14" r="2"/>',
@@ -44,23 +46,23 @@
     hk: ['hk.html', '香港', '18 區哪裡變了？', 'What changed in the 18 districts?'],
     custom: ['index.html#compare', '自己比對', '任選地點和兩個時間', 'Any place, any two dates'],
   };
-  const card = (k) => { const [h, zh, q, qe] = CARDS[k]; return `<a class="ed-card" data-f="${k}" href="${h}"${h === here ? ' aria-current="page"' : ''}><img src="img/f-${k}.webp?v=2" alt="" width="360" height="225" loading="lazy" decoding="async"><b>${zh === '自己比對' && en ? 'Compare anywhere' : L(zh)}</b><span>${en ? qe : q}</span></a>`; };
+  const card = (k) => { const [h, zh, q, qe] = CARDS[k]; return `<a class="ed-card" data-f="${k}" href="${h}"${h === here ? ' aria-current="page"' : ''}><img src="img/f-${k}.webp?v=2" alt="" width="360" height="225" loading="lazy" decoding="async"><b ${D(zh)}>${L(zh)}</b><span ${D(q, qe)}>${en ? qe : q}</span></a>`; };
   let factsP = null;
   const facts = () => {
     const get = (u) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null);
     factsP ||= Promise.all([get('data/weekly.json'), get('data/alerts.json'), get('data/agri/index.json')]).then(([w, al, ag]) => {
-      const f = {}, nm = (x) => (en ? (x.en || x.n).replace(/ (Township|District|City)$/, '') : x.n), top = (w?.items || []).slice().sort((a, b) => b.haConc - a.haConc)[0];
-      if (top) f.weekly = en ? `Most now: ${nm(top)}, ${Math.round(top.haConc)} ha` : `最多：${nm(top)} ${Math.round(top.haConc)} 公頃`;
-      if (al?.items) f.alerts = al.items.length ? (en ? `${al.items.length} flagged now` : `目前 ${al.items.length} 處疑似變化`) : (en ? 'Nothing flagged now' : '目前沒有疑似變化');
+      const f = {}, top = (w?.items || []).slice().sort((a, b) => b.haConc - a.haConc)[0]; // each: [zh, en]
+      if (top) f.weekly = [`最多：${top.n} ${Math.round(top.haConc)} 公頃`, `Most now: ${(top.en || top.n).replace(/ (Township|District|City)$/, '')}, ${Math.round(top.haConc)} ha`];
+      if (al?.items) f.alerts = al.items.length ? [`目前 ${al.items.length} 處疑似變化`, `${al.items.length} flagged now`] : ['目前沒有疑似變化', 'Nothing flagged now'];
       const a = (ag || []).slice().sort((x, y) => (x.start < y.start ? 1 : -1))[0];
-      if (a) f.agri = en ? `Latest: ${a.name_en || a.name}` : `最近：${a.name}`;
+      if (a) f.agri = [`最近：${a.name}`, `Latest: ${a.name_en || a.name}`];
       return f;
     });
     return factsP;
   };
   const cards = (box, keys) => {
     box.classList.add('ed-cards'); box.innerHTML = keys.map(card).join('');
-    return () => facts().then((f) => box.querySelectorAll('[data-f]').forEach((a) => { const v = f[a.dataset.f]; if (v) a.querySelector('span').textContent = v; }));
+    return () => facts().then((f) => box.querySelectorAll('[data-f]').forEach((a) => { const v = f[a.dataset.f]; if (v) { const el = a.querySelector('span'); [el.dataset.zh, el.dataset.en] = v; el.textContent = v[en ? 1 : 0]; } }));
   };
   window.EDCards = cards;
 
@@ -162,13 +164,14 @@
 
   const bar = document.createElement('nav');
   bar.className = 'ed-tabs';
-  bar.setAttribute('aria-label', en ? 'Quick switch' : '快速切換');
-  bar.innerHTML = tabs.map(([h, l, k]) => `<a href="${h}"${h === here ? ' aria-current="page"' : ''}>${svg(k)}${L(l)}</a>`).join('')
-    + `<button type="button" aria-expanded="false" aria-controls="edSheet"${!inTabs ? ' aria-current="page"' : ''}>${svg('more')}${L('更多')}</button>`;
+  const label = (el, zh, e) => { el.dataset.zhAria = zh; el.dataset.enAria = e; el.setAttribute('aria-label', en ? e : zh); };
+  label(bar, '快速切換', 'Quick switch');
+  bar.innerHTML = tabs.map(([h, l, k]) => `<a href="${h}"${h === here ? ' aria-current="page"' : ''}>${svg(k)}<span ${D(l)}>${L(l)}</span></a>`).join('')
+    + `<button type="button" aria-expanded="false" aria-controls="edSheet"${!inTabs ? ' aria-current="page"' : ''}>${svg('more')}<span ${D('更多')}>${L('更多')}</span></button>`;
   const scrim = document.createElement('div'); scrim.className = 'ed-scrim';
   const sheet = document.createElement('div'); sheet.className = 'ed-sheet'; sheet.id = 'edSheet';
-  sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-label', en ? 'All pages' : '所有功能');
-  sheet.innerHTML = `<div class="ed-row"><button type="button" class="ed-find-sheet">${en ? 'Search' : '搜尋'}</button><button type="button" class="ed-lang" lang="${en ? 'zh-Hant' : 'en'}">${en ? '中文' : 'English'}</button><button type="button" class="ed-theme-sheet"></button></div><div></div>`;
+  sheet.setAttribute('role', 'dialog'); label(sheet, '所有功能', 'All pages');
+  sheet.innerHTML = `<div class="ed-row"><button type="button" class="ed-find-sheet" ${D('搜尋', 'Search')}>${en ? 'Search' : '搜尋'}</button><button type="button" class="ed-lang" lang="${en ? 'zh-Hant' : 'en'}" ${D('English', '中文')}>${en ? '中文' : 'English'}</button><button type="button" class="ed-theme-sheet"></button></div><div></div>`;
   const fillSheet = cards(sheet.lastElementChild, ['find', 'hazard', 'weekly', 'rank', 'agri', 'town', 'custom', 'alerts', 'verify', 'hk']);
   document.body.append(bar, scrim, sheet);
   const btn = bar.querySelector('button');
@@ -228,13 +231,19 @@
   };
   document.querySelectorAll('.ed-theme, .ed-theme-sheet').forEach((b) => { b.onclick = () => { window.EDTheme?.cycle(); paintTheme(); }; });
   addEventListener('ed-theme', paintTheme);
+  addEventListener('ed-lang', () => {
+    en = document.documentElement.lang === 'en';
+    sheet.querySelector('.ed-lang').lang = en ? 'zh-Hant' : 'en';
+    paintTheme();
+  });
   paintTheme();
 
   // Offline notice: pages already visited still open from the cache, but new data cannot load.
   const off = document.createElement('div');
   off.setAttribute('role', 'status');
   off.style.cssText = 'position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:3100;background:#7c2d12;color:#fff;font:500 13.5px/1.3 system-ui,"Noto Sans TC",sans-serif;padding:8px 14px;border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.3);display:none;max-width:92vw;text-align:center';
-  off.textContent = en ? 'You are offline. Pages you opened before still work; new data will load when you are back online.' : '目前離線。看過的頁面仍可開啟，新資料要等恢復連線後才會載入。';
+  [off.dataset.zh, off.dataset.en] = ['目前離線。看過的頁面仍可開啟，新資料要等恢復連線後才會載入。', 'You are offline. Pages you opened before still work; new data will load when you are back online.'];
+  off.textContent = en ? off.dataset.en : off.dataset.zh;
   document.body.appendChild(off);
   const net = () => { off.style.display = navigator.onLine ? 'none' : 'block'; };
   addEventListener('online', net); addEventListener('offline', net); net();

@@ -105,7 +105,7 @@ export function createSkyline(el, { shapes, name, onPick, aria = '', en = false,
   if (!gl) throw new Error('webgl2');
   if (!document.getElementById('sky-css')) document.head.insertAdjacentHTML('beforeend', `<style id="sky-css">${CSS}</style>`);
   el.className = 'sky'; el.replaceChildren(cv);
-  el.insertAdjacentHTML('beforeend', `<div class="sky-tags"></div><p class="sky-note">${en ? 'Height shows the number, in true proportion.' : '越高代表數值越大，高度等比例。'}</p><button type="button" class="sky-reset" hidden>${en ? 'Reset view' : '重設視角'}</button>`);
+  el.insertAdjacentHTML('beforeend', `<div class="sky-tags"></div><p class="sky-note" data-zh="越高代表數值越大，高度等比例。" data-en="Height shows the number, in true proportion.">${en ? 'Height shows the number, in true proportion.' : '越高代表數值越大，高度等比例。'}</p><button type="button" class="sky-reset" data-zh="重設視角" data-en="Reset view" hidden>${en ? 'Reset view' : '重設視角'}</button>`);
   const again = el.querySelector('.sky-reset');
   cv.tabIndex = 0; cv.setAttribute('role', 'img');
   cv.setAttribute('aria-label', `${aria}${en ? '. Arrow keys turn it. The list has the same numbers.' : '（立體）。方向鍵可以旋轉，清單有相同的數字。'}`);

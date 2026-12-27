@@ -1497,7 +1497,7 @@ async function updateSky() {
   sky.busy = true;
   try {
     if (!sky.on || sky.region !== REGION) {
-      const region = REGION, [{ createSkyline }, shapes] = await Promise.all([import('./skyline.js?v=6'), fetch(`data/shapes-${region}.json`).then((x) => x.json())]);
+      const region = REGION, [{ createSkyline }, shapes] = await Promise.all([import('./skyline.js?v=20261228A'), fetch(`data/shapes-${region}.json`).then((x) => x.json())]);
       await townsReady;
       sky.on?.dispose(); sky.region = region;
       const by = new Map(TOWNS.map((tw) => [String(tw.c), tw]));
@@ -2188,6 +2188,7 @@ function refreshLabels() {
 }
 $('langBtn').addEventListener('click', () => {
   setLang(lang === 'en' ? 'zh' : 'en');
+  dispatchEvent(new Event('ed-lang')); // the shared menu (nav.js)
   refreshLabels();
 });
 
