@@ -1,4 +1,4 @@
-import { addGuide, TURN, ZOOM } from './guide.js?v=1';
+import { addGuide, TURN, ZOOM } from './guide.js?v=2';
 // 3D ranking map: every township stands as high as its number. Same calls as EDView.map (edview.js), so a page can swap one for the other.
 //   const m = createSkyline(el, { shapes, name, onPick, aria, en });  m.paint({ value, fmt, color, neg, diverging, only });  m.focus(codes);  m.select(code)
 // Plain WebGL2. Heights are in true proportion: twice the number is twice the height.
@@ -97,6 +97,7 @@ function triangles(p) {
 const CSS = `.sky { position: relative; height: min(68vh, 560px); border-radius: 16px; overflow: hidden; color: #eaf6f3; background: radial-gradient(110% 80% at 50% 30%, #143c45 0%, #0a1f26 55%, #061318 100%); }
 .sky canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; cursor: grab; } .sky canvas:active { cursor: grabbing; } .sky canvas:focus-visible { outline: 2px solid #5eead4; outline-offset: -3px; border-radius: 16px; }
 .sky-tags { position: absolute; inset: 0; pointer-events: none; overflow: hidden; } .sky-tags span { position: absolute; left: 0; top: 0; margin: -36px 0 0 -1px; padding: 0 0 18px 6px; border-left: 1px solid #ffffff90; font-size: 12px; line-height: 1.25; white-space: nowrap; text-shadow: 0 1px 4px #000d; will-change: transform; } .sky-tags b { display: block; font-weight: 700; } .sky-tags span.l { margin-left: 1px; padding: 0 6px 18px 0; border-left: 0; border-right: 1px solid #ffffff90; text-align: right; } .sky-tags span.on { z-index: 2; border-color: #fff; }
+.sky-key { position: absolute; left: 14px; top: 14px; z-index: 2; margin: 0; display: grid; gap: 5px; font-size: 13px; line-height: 1.3; color: #eaf6f3; text-shadow: 0 1px 4px #000c; pointer-events: none; } .sky-key[hidden] { display: none; } .sky-key span::before { content: ""; display: inline-block; width: 11px; height: 11px; margin-right: 7px; border-radius: 3px; background: var(--c); vertical-align: -1px; }
 .sky-reset { position: absolute; top: 10px; right: 10px; z-index: 3; min-height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid #ffffff2e; background: #04141ab8; color: #eaf6f3; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; } .sky-reset:hover { background: #0c2c35; } .sky-reset[hidden] { display: none; }`;
 
 export function createSkyline(el, { shapes, name, onPick, aria = '', en = false, keepOut = null }) {
@@ -105,9 +106,9 @@ export function createSkyline(el, { shapes, name, onPick, aria = '', en = false,
   if (!gl) throw new Error('webgl2');
   if (!document.getElementById('sky-css')) document.head.insertAdjacentHTML('beforeend', `<style id="sky-css">${CSS}</style>`);
   el.className = 'sky'; el.replaceChildren(cv);
-  el.insertAdjacentHTML('beforeend', `<div class="sky-tags"></div><button type="button" class="sky-reset" data-zh="重設視角" data-en="Reset view" hidden>${en ? 'Reset view' : '重設視角'}</button>`);
+  el.insertAdjacentHTML('beforeend', `<div class="sky-tags"></div><p class="sky-key" hidden></p><button type="button" class="sky-reset" data-zh="重設視角" data-en="Reset view" hidden>${en ? 'Reset view' : '重設視角'}</button>`);
   addGuide(el, { root: el.closest('.sky-wrap') || el, en, rows: [TURN, ZOOM, [['點柱子', 'Tap a column'], ['打開那個鄉鎮', 'Open that township']], [['柱子高度', 'Height'], ['越高代表數值越大，等比例', 'Shows the number, in true proportion']]] });
-  const again = el.querySelector('.sky-reset');
+  const again = el.querySelector('.sky-reset'), key = el.querySelector('.sky-key');
   cv.tabIndex = 0; cv.setAttribute('role', 'img');
   cv.setAttribute('aria-label', `${aria}${en ? '. Arrow keys turn it. The list has the same numbers.' : '（立體）。方向鍵可以旋轉，清單有相同的數字。'}`);
   const tags = el.querySelector('.sky-tags'), codes = Object.keys(shapes.shapes), N = codes.length, num = new Map(codes.map((c, i) => [c, i]));
@@ -299,6 +300,8 @@ export function createSkyline(el, { shapes, name, onPick, aria = '', en = false,
     paint({ value, fmt, color, neg = '#b45309', diverging = false, only = null }) {
       for (let i = 0; i < N; i++) { const k = wave(i); for (let j = 0; j < 4; j++) from[i * 4 + j] += (to[i * 4 + j] - from[i * 4 + j]) * k; } // start from wherever it stands now
       st = { value, fmt, only };
+      key.hidden = !diverging; // two directions need a key: both stand up, the colour says which way
+      if (diverging) key.innerHTML = [[color, '增加', 'Up'], [neg, '減少', 'Down']].map(([c, zh, e]) => `<span style="--c:${c}" data-zh="${zh}" data-en="${e}">${document.documentElement.lang === 'en' ? e : zh}</span>`).join('');
       const vals = codes.map((c) => (only && !only(c) ? null : value(c))), top = Math.max(1e-9, ...vals.filter((x) => x != null).map(Math.abs)), c1 = rgb(color), c2 = rgb(neg);
       vals.forEach((x, i) => {
         const s = x == null ? 0 : Math.abs(x) / top, c = diverging && x < 0 ? c2 : c1, a = x == null ? 0 : .12 + .88 * Math.sqrt(s), dim = x == null ? .55 : 1;

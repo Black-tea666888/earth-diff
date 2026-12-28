@@ -1497,7 +1497,7 @@ async function updateSky() {
   sky.busy = true;
   try {
     if (!sky.on || sky.region !== REGION) {
-      const region = REGION, [{ createSkyline }, shapes] = await Promise.all([import('./skyline.js?v=20261228B'), fetch(`data/shapes-${region}.json`).then((x) => x.json())]);
+      const region = REGION, [{ createSkyline }, shapes] = await Promise.all([import('./skyline.js?v=20261228C'), fetch(`data/shapes-${region}.json`).then((x) => x.json())]);
       await townsReady;
       sky.on?.dispose(); sky.region = region;
       const by = new Map(TOWNS.map((tw) => [String(tw.c), tw]));
@@ -1516,7 +1516,7 @@ function paintSky() {
   if (!sky.on || sky.region !== REGION || !sky.want) return;
   const m = metricNow(), k = $('county').value, hex = (c) => `#${c.map((x) => Math.round(x).toString(16).padStart(2, '0')).join('')}`;
   $('skyChips').innerHTML = `<button type="button" class="chip-now" aria-expanded="${$('skyChips').classList.contains('open')}"><span>${t('顯示', 'Showing')}：</span>${esc(t(m.zh, m.en))}</button>`.replace('：</span>', lang === 'en' ? ': </span>' : '：</span>') + METRICS.map((x) => `<button type="button" data-m="${x.id}" aria-pressed="${x === m}">${esc(t(x.zh, x.en))}</button>`).join('');
-  sky.on.paint({ value: (c) => { const tw = sky.by.get(c); return tw && reliable(tw) ? value(tw, m) : null; }, fmt: (v) => fmtVal(v, m), color: hex(m.color), diverging: m.id === 'green', only: k ? (c) => sky.by.get(c)?.k === k : null });
+  sky.on.paint({ value: (c) => { const tw = sky.by.get(c); return tw && reliable(tw) ? value(tw, m) : null; }, fmt: (v) => fmtVal(v, m), ...(m.id === 'green' ? { color: '#22c55e', neg: '#f97316', diverging: true } : { color: hex(m.color) }), only: k ? (c) => sky.by.get(c)?.k === k : null });
   sky.on.focus(k ? TOWNS.filter((tw) => tw.k === k).map((tw) => tw.c) : null);
 }
 const setFlat = (v) => { sky.off = v; try { localStorage.setItem('earth-diff-map-3d', v ? 'flat' : '3d'); } catch { /* storage blocked */ } updateSky(); };
@@ -1546,7 +1546,7 @@ async function groundData() {
     c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(sharp ? sharpened(rgba, grid.w, grid.h) : rgba), grid.w, grid.h), 0, 0);
     return c;
   };
-  const T3 = await import('./terrain.js?v=7');
+  const T3 = await import('./terrain.js?v=8');
   // Townships have their heights prepared; anywhere else they are fetched for the box on screen.
   const heights = town ? await T3.loadHeights(`${cacheBase()}/${town.c}/dem.png`) : await (await import('./heights.js?v=1')).fetchHeights(grid);
   return { heights, a: pic(rgbaA), b: pic(rgbaB), marks: pic(core.rgbaChange(change, grid, 235), false), sizeKm: grid.sizeKm, name: town ? townName(town) : '', labels: [P.labA, P.labB] };
@@ -1559,7 +1559,7 @@ async function openGround(auto) {
   const btn = $('view3d'), flat = [$('compare'), btn, document.querySelector('.zoom-hint'), document.querySelector('.toggles')];
   btn.disabled = true;
   try {
-    const { mountStage } = await import('./terrain.js?v=7');
+    const { mountStage } = await import('./terrain.js?v=8');
     const home = document.createElement('div'), hide = (on) => flat.forEach((x) => { x.style.display = on ? 'none' : ''; });
     $('compare').before(home); hide(true);
     ground = mountStage(home, { en: lang === 'en', auto, load: groundData, onClose: (user) => { if (user) keepFlat(true); ground = null; hide(false); home.remove(); if (user) btn.focus({ preventScroll: true }); } });

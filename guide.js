@@ -5,7 +5,7 @@ const CSS = `.gd-b { position: absolute; left: 10px; bottom: 10px; z-index: 5; m
 .gd { position: absolute; left: 10px; bottom: 58px; z-index: 6; width: min(290px, calc(100% - 20px)); max-height: calc(100% - 68px); overflow-y: auto; box-sizing: border-box; padding: 14px 16px; border-radius: 16px; background: #06181ff5; border: 1px solid #ffffff2e; color: #eaf6f3; box-shadow: 0 14px 40px #0009; } .gd[hidden] { display: none; }
 .gd dl { margin: 0 0 12px; display: grid; grid-template-columns: auto 1fr; gap: 9px 14px; font-size: 14px; line-height: 1.45; } .gd dt { font-weight: 700; white-space: nowrap; } .gd dd { margin: 0; color: #c3d8d5; }
 .gd button { position: sticky; bottom: 0; width: 100%; min-height: 44px; border: 0; border-radius: 12px; background: #eaf6f3; color: #0b2229; font: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer; }
-.gd-clean .sky-tags, .gd-clean .sky-chips, .gd-clean .sky-flat, .gd-clean .sky-reset, .gd-clean .tr-tags, .gd-clean .tr-top, .gd-clean .tr-bar { display: none !important; }`;
+.gd-clean .sky-tags, .gd-clean .sky-chips, .gd-clean .sky-flat, .gd-clean .sky-reset, .gd-clean .sky-key, .gd-clean .tr-tags, .gd-clean .tr-top, .gd-clean .tr-bar { display: none !important; }`;
 const KEY = 'earth-diff-guide';
 
 // spot: where the button goes; root: what is cleared; rows: [[zh, en], [zh, en]] pairs of gesture and result.

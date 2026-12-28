@@ -1,4 +1,4 @@
-import { addGuide, TURN, ZOOM } from './guide.js?v=1';
+import { addGuide, TURN, ZOOM } from './guide.js?v=2';
 // 3D ground view: the two satellite pictures laid over the real relief, on a block cut out of the land.
 // Plain WebGL2 without a library, so it opens quickly on a phone. It draws only when something changes.
 //   const v = await createTerrain(host, { heights, a, b, marks, sizeKm, labels, en, reduced });

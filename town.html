@@ -331,7 +331,7 @@
     const btn = $('tr3d'), flat = [ba, btn.parentElement];
     btn.disabled = true;
     try {
-      const T3 = await import('./terrain.js?v=7');
+      const T3 = await import('./terrain.js?v=8');
       const hide = (on) => flat.forEach((x) => { x.hidden = on; x.style.display = on ? 'none' : ''; });
       const home = document.createElement('div'); ba.before(home); hide(true);
       stage = T3.mountStage(home, { en: EN, auto,
@@ -419,7 +419,7 @@
     const el = $('duel'), t = $('duelT'), set = (v) => { t.value = v; t.style.setProperty('--v', `${v}%`); el.style.setProperty('--x', `${v}%`); };
     let hand = false; t.oninput = () => { hand = true; set(+t.value); };
     $('duelM').onclick = (e) => { const on = !el.classList.toggle('plain'); e.target.setAttribute('aria-pressed', String(on)); e.target.textContent = on ? T('隱藏變化', 'Hide changes') : T('標出變化', 'Show changes'); };
-    import('./terrain.js?v=7').then(({ classMarks }) => el.querySelectorAll('.dp').forEach(async (d) => { const cv = await classMarks(`cache/towns/${d.dataset.c}/cls.png`); if (cv && d.isConnected) d.append(cv); })).catch(() => {});
+    import('./terrain.js?v=8').then(({ classMarks }) => el.querySelectorAll('.dp').forEach(async (d) => { const cv = await classMarks(`cache/towns/${d.dataset.c}/cls.png`); if (cv && d.isConnected) d.append(cv); })).catch(() => {});
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) { set(100); return; }
     set(0); // sweeps once, when the pictures are on screen
     const io = new IntersectionObserver((es) => {
