@@ -45,7 +45,7 @@
     <button id="tGain" aria-pressed="false" data-en="Vegetation gain">植被增加</button>
   </div>
   <div class="find">
-    <input id="q" placeholder="搜尋鄉鎮，例如：秀林、板橋" autocomplete="off" aria-label="搜尋鄉鎮" data-en-placeholder="Search, e.g. Xiulin, Banqiao" data-en-aria="Search townships">
+    <input id="q" placeholder="搜尋鄉鎮" autocomplete="off" aria-label="搜尋鄉鎮" data-en-placeholder="Search" data-en-aria="Search townships">
     <select id="k" aria-label="縣市" data-en-aria="County"><option value="" data-en="All counties">全部縣市</option></select>
   </div>
   <label class="check"><input type="checkbox" id="noFarm"><span data-en="Hide places that are mostly farmland">隱藏多在農地的鄉鎮</span></label>
@@ -55,7 +55,7 @@
 </main>
 <script src="vendor/leaflet/leaflet.js?v=1.9.4"></script>
 <script src="events.js?v=11"></script>
-<script src="edlib.js?v=6"></script>
+<script src="edlib.js?v=7"></script>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);

@@ -41,8 +41,8 @@
   }
   const value = (tw, m) => (m.id === 'green' ? (tw.s.g[1] - tw.s.g[0]) * 100 : tw.s.h[m.i]);
   const fmt = (v, m) => (v == null ? '–'
-    : m.id === 'green' ? `${v > 0 ? '+' : ''}${v.toFixed(1)}${T(' 個百分點', ' pts')}`
-    : `${v >= 100 ? Math.round(v).toLocaleString() : (+v).toFixed(1)}${T(' 公頃', ' ha')}`);
+    : m.id === 'green' ? `${v > 0 ? '+' : ''}${v.toFixed(1)}${T('\u00a0個百分點', '\u00a0pts')}`
+    : `${v >= 100 ? Math.round(v).toLocaleString() : (+v).toFixed(1)}${T('\u00a0公頃', '\u00a0ha')}`); // no-break space: a number never parts from its unit
   const mapLink = (tw) => `index.html#${[(+tw.lat).toFixed(4), (+tw.lon).toFixed(4), 5, 'year', ED.YA, ED.YB].join(',')}`;
   const townLink = (tw, vs) => `town.html?c=${tw.c}${vs ? `&vs=${vs.c}` : ''}`;
   const KEY = 'earth-diff-watch';

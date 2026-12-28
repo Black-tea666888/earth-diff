@@ -60,7 +60,7 @@
   <h1 data-en="Debris flows and slope change">土石流與坡地變動</h1>
   <p class="sub" data-en="1,745 official debris-flow streams, plus new bare ground seen by satellite.">1,745 條官方潛勢溪流，加上衛星看到的新裸露地。</p>
 
-  <form class="find" id="f"><input id="addr" aria-label="輸入地址或地名" data-en-aria="Address or place" placeholder="輸入地址，看附近的溪流" data-en-placeholder="Address: streams nearby" required><button class="btn" data-en="Search">查詢</button></form>
+  <form class="find" id="f"><input id="addr" aria-label="輸入地址或地名" data-en-aria="Address or place" placeholder="輸入地址，看附近的溪流" data-en-placeholder="Address or place" required><button class="btn" data-en="Search">查詢</button></form>
   <button type="button" class="btn ghost" id="gps" style="margin-top:8px;width:100%" data-en="Use my current location">用我現在的位置</button>
   <div id="nearOut" aria-live="polite"></div>
 
@@ -105,7 +105,7 @@
 <script src="vendor/leaflet/leaflet.js?v=1.9.4"></script>
 <script src="nav.js?v=27"></script>
 <script src="events.js?v=11"></script>
-<script src="edlib.js?v=6"></script>
+<script src="edlib.js?v=7"></script>
 <script>
 (async () => {
   const { esc, load, townLink } = ED;

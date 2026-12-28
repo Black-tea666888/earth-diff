@@ -85,7 +85,7 @@
   </div>
 </main>
 <script src="nav.js?v=27"></script>
-<script src="edlib.js?v=6"></script>
+<script src="edlib.js?v=7"></script>
 <script>
 (async () => {
   const T = window.T, EN = window.EN, esc = (x) => String(x ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -149,7 +149,7 @@
         <dt>${T('最集中處', 'Hotspot')}</dt><dd>${c.top ? T(`${c.top} 公頃（500 公尺範圍）`, `${c.top} ha (500 m cell)`) : T('沒有集中的變化', 'No concentrated change')}</dd>
         <dt>${T('系統結果', 'Result')}</dt><dd>${T(`集中變化 ${tot.toFixed(1)} 公頃，`, `Concentrated change ${tot.toFixed(1)} ha, `)}${flagged(c) ? T('有標示', 'flagged') : T('沒有標示', 'not flagged')}・<span class="verdict ${ok ? 'pass' : 'fail'}">${ok ? T('符合', 'Correct') : T('不符合', 'Wrong')}</span></dd>
         <dt>${T('依據', 'Source')}</dt><dd>${c.sourceUrl ? `<a href="${esc(c.sourceUrl)}" rel="noopener">${esc(EN && c.source_en || c.source)}</a>` : esc(EN && c.source_en || c.source)}</dd>
-        <dt>${T('座標', 'Coordinates')}</dt><dd>${c.lat}, ${c.lon}（${esc(EN && c.coordSource_en || c.coordSource)}）</dd>
+        <dt>${T('座標', 'Coordinates')}</dt><dd>${c.lat}, ${c.lon}${T('（', ' (')}${esc(EN && c.coordSource_en || c.coordSource)}${T('）', ')')}</dd>
       </dl>
       ${c.note ? `<p class="note" style="margin:0 0 10px">${esc(EN && c.note_en || c.note)}</p>` : ''}
       <a class="btn ghost" href="${mapLink(c)}">${T('看前後影像', 'Before and after')}</a>

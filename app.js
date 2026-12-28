@@ -986,6 +986,7 @@ labelMosaic();
 // Official debris-flow potential streams (農業部), off by default, loaded on first use.
 const debris = { on: false, layer: null, loading: null };
 const DEBRIS_RISK = { 高: '#dc2626', 中: '#ea8a00', 低: '#d4b106', 持續觀察: '#8a96a3' };
+const DEBRIS_RISK_EN = { 高: 'High', 中: 'Medium', 低: 'Low' };
 async function toggleDebris(btn) {
   debris.on = !debris.on;
   btn.setAttribute('aria-pressed', String(debris.on));
@@ -1001,7 +1002,13 @@ async function toggleDebris(btn) {
         style: (f) => ({ color: DEBRIS_RISK[f.properties.r] || '#8a96a3', weight: f.properties.r === '高' ? 3 : 2, opacity: 0.95 }),
         onEachFeature: (f, l) => {
           const p = f.properties;
-          l.bindPopup(`<b>${esc(p.n && p.n !== '-' ? p.n : t('未命名野溪', 'Unnamed stream'))}</b>（${esc(p.r)}${t('風險', ' risk')}）<br>${esc(p.k + p.t + p.v)}<br>${t('保全住戶', 'Households')} ${esc(p.h)}${p.m ? `・${esc(p.m)}` : ''}<br><a href="hazard.html">${t('土石流與坡地頁', 'Debris-flow page')}</a>`);
+          // Built when opened, so it follows the language chosen at that moment.
+          l.bindPopup(() => {
+            const tw = TOWNS.find((x) => x.k === p.k && x.n === p.t);
+            const homes = t(p.h, p.h === '無' ? 'none' : String(p.h).replace('戶以上', '+').replace('戶', ''));
+            const risk = p.r === '持續觀察' ? t(p.r, 'Watch') : t(`${p.r}風險`, `${DEBRIS_RISK_EN[p.r] || p.r} risk`);
+            return `<b>${esc(p.n && p.n !== '-' ? p.n : t('未命名野溪', 'Unnamed stream'))}</b>${t('（', ' (')}${esc(risk)}${t('）', ')')}<br>${esc(tw ? t(p.k + p.t + p.v, `${p.v}, ${townName(tw)}`) : p.k + p.t + p.v)}<br>${t('保全住戶', 'Households')} ${esc(homes)}${p.m ? `・${esc(p.m)}` : ''}<br><a href="hazard.html">${t('土石流與坡地頁', 'Debris-flow page')}</a>`;
+          });
         },
       });
     } catch { debris.on = false; btn.setAttribute('aria-pressed', 'false'); labelDebris(); status(t('土石流資料讀取失敗。', 'Could not load debris-flow data.'), true); return; }

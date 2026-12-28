@@ -111,7 +111,7 @@ function info() {
     ds.sort();
     return ds[0] === ds[ds.length - 1] ? ds[0] : `${ds[0]} – ${ds[ds.length - 1]}`;
   };
-  $('evinfo').innerHTML = `<b style="font-size:17px">${esc(name)}</b>・${esc(ev.start)}${ev.end !== ev.start ? ' – ' + esc(ev.end) : ''}・${ev.towns.length} ${T('個鄉鎮', 'townships')}`;
+  $('evinfo').innerHTML = `<b style="font-size:17px">${esc(name)}</b>・<span style="white-space:nowrap">${esc(ev.start)}</span>${ev.end !== ev.start ? ` – <span style="white-space:nowrap">${esc(ev.end)}</span>` : ''}・${ev.towns.length} ${T('個鄉鎮', 'townships')}`;
   $('evmore').innerHTML = `<div class="note">${T('災前影像', 'Before')} ${esc(dates('pre'))}・${T('災後影像', 'After')} ${esc(dates('post'))}${ev.custom ? '・' + T('在瀏覽器計算', 'computed in this browser') : ''}</div>
     ${ev.official ? `<div class="note" style="margin-top:6px">${T('官方統計對照：', 'Official figures: ')}${esc(EN ? ev.official_en : ev.official)} ${ev.source ? `<a href="${esc(ev.source)}" target="_blank" rel="noopener">${T('來源', 'Source')}</a>` : ''}</div>` : ''}`;
   const t = ev.totals;
@@ -186,7 +186,7 @@ function rowList() {
       <span class="name"><b>${esc(tname(t))}</b><span class="bar" style="display:block"><i style="width:${(val(t) / top * 100).toFixed(1)}%"></i></span></span>
       <span class="val">${fmt(val(t))}<small>${ha}</small></span></summary>
       <div class="body">${part(T('這次受損', 'This event'), s.damagedPct, '#dc2626')}${part(T('去年同期', 'Last year'), t.base?.damagedPct, '#8a96a3')}
-      <p class="facts">${byNew ? T('比去年新增受損', 'Newly damaged vs last year') : T('受損', 'Damaged')} <b>${fmt(val(t))}</b> ${ha}${s.newPct != null ? `（${fmt(s.newPct, 1)}%）` : ''}${s.floodHa ? `<br>${T('淹水農地', 'Flooded farmland')} <b>${fmt(s.floodHa)}</b> ${ha}` : ''}<br>${T('已判讀農地', 'Assessed farmland')} <b>${fmt(s.cropAssessedHa)}</b> ${ha}${x != null && x < 0 ? `<br>${T('整體受損比例低於去年同期，多半是收割時間不同。', 'Overall share is below last year, mostly from different harvest dates.')}` : ''}</p>
+      <p class="facts">${byNew ? T('比去年新增受損', 'Newly damaged vs last year') : T('受損', 'Damaged')} <b>${fmt(val(t))}</b> ${ha}${s.newPct != null ? T(`（${fmt(s.newPct, 1)}%）`, ` (${fmt(s.newPct, 1)}%)`) : ''}${s.floodHa ? `<br>${T('淹水農地', 'Flooded farmland')} <b>${fmt(s.floodHa)}</b> ${ha}` : ''}<br>${T('已判讀農地', 'Assessed farmland')} <b>${fmt(s.cropAssessedHa)}</b> ${ha}${x != null && x < 0 ? `<br>${T('整體受損比例低於去年同期，多半是收割時間不同。', 'Overall share is below last year, mostly from different harvest dates.')}` : ''}</p>
       <div class="acts"><button type="button" class="btn" data-map>${T('在地圖上看', 'Show on map')}</button><a class="btn ghost" href="town.html?c=${t.c}">${T('鄉鎮報告', 'Report')}</a></div></div></details></li>`;
   }).join('');
   $('tmore').hidden = has.length <= rowsShown;
@@ -236,7 +236,7 @@ function townPopup(t) {
     <tr><td>${T('農地', 'Farmland')}</td><td>${fmt(s.cropHa)} ${T('公頃', 'ha')}</td></tr>
     <tr><td>${T('已判讀', 'Assessed')}</td><td>${fmt(s.cropAssessedHa)} ${T('公頃', 'ha')}</td></tr>
     ${[1, 2, 3].map((k) => `<tr><td><i style="display:inline-block;width:10px;height:10px;background:rgb(${agri.LEVELS[k].color})"></i> ${T(agri.LEVELS[k].zh, agri.LEVELS[k].en)}</td><td>${fmt(s.levelHa[k])} ${T('公頃', 'ha')}</td></tr>`).join('')}
-    ${s.newHa != null ? `<tr><td><i style="display:inline-block;width:10px;height:10px;background:rgb(220,38,38)"></i> ${T('比去年新增受損', 'New damage vs last year')}</td><td>${fmt(s.newHa)} ${T('公頃', 'ha')}（${fmt(s.newPct, 1)}%）</td></tr>` : ''}
+    ${s.newHa != null ? `<tr><td><i style="display:inline-block;width:10px;height:10px;background:rgb(220,38,38)"></i> ${T('比去年新增受損', 'New damage vs last year')}</td><td>${fmt(s.newHa)} ${T('公頃', 'ha')}${T(`（${fmt(s.newPct, 1)}%）`, ` (${fmt(s.newPct, 1)}%)`)}</td></tr>` : ''}
     ${s.floodHa != null ? `<tr><td><i style="display:inline-block;width:10px;height:10px;background:rgb(37,99,235)"></i> ${T('淹水農地', 'Flooded farmland')}</td><td>${fmt(s.floodHa)} ${T('公頃', 'ha')}</td></tr>` : ''}
     <tr><td><b>${T('受損比例', 'Share damaged')}</b></td><td><b>${s.damagedPct == null ? '–' : fmt(s.damagedPct, 1) + '%'}</b></td></tr>
     ${t.base ? `<tr><td>${T('去年同期', 'Same dates last year')}</td><td>${t.base.damagedPct == null ? '–' : fmt(t.base.damagedPct, 1) + '%'}</td></tr><tr><td>${T('高於去年', 'Above last year')}</td><td>${excess(t) == null ? '–' : (excess(t) > 0 ? '+' : '') + fmt(excess(t), 1) + ' ' + T('百分點', 'pts')}</td></tr>` : ''}</table>`;
@@ -460,7 +460,7 @@ function totalsOf(list) {
   $('ccounty').addEventListener('change', fillTowns);
   let idx = [], failed = false;
   try { idx = await (await fetch('data/agri/index.json')).json(); } catch { failed = true; }
-  $('evsel').innerHTML = idx.map((e) => `<option value="${esc(e.id)}">${esc(EN ? e.name_en || e.name : e.name)}（${esc(e.start.slice(0, 7))}）</option>`).join('') || `<option>${failed ? T('讀取失敗', 'Could not load') : T('尚無已分析事件', 'No analysed events yet')}</option>`;
+  $('evsel').innerHTML = idx.map((e) => `<option value="${esc(e.id)}">${esc(EN ? e.name_en || e.name : e.name)}${T(`（${esc(e.start.slice(0, 7))}）`, ` (${esc(e.start.slice(0, 7))})`)}</option>`).join('') || `<option>${failed ? T('讀取失敗', 'Could not load') : T('尚無已分析事件', 'No analysed events yet')}</option>`;
   const regionText = (r) => (r || []).map((x) => (EN && window.ED?.county ? window.ED.county(x) : x)).join(EN ? ', ' : '、');
   $('evtbl').innerHTML = idx.length ? `<thead><tr><th scope="col">${T('事件', 'Event')}</th><th scope="col">${T('期間', 'Dates')}</th><th scope="col" class="hm">${T('範圍', 'Area')}</th><th scope="col">${T('比去年新增', 'New vs last year')}</th><th scope="col" class="hm">${T('受損比例', 'Share damaged')}</th><th scope="col">${T('淹水農地', 'Flooded')}</th></tr></thead><tbody>${idx.map((e) => `<tr><td><a href="#${esc(e.id)}" data-ev="${esc(e.id)}">${esc(EN ? e.name_en || e.name : e.name)}</a></td><td>${esc(e.start)}</td><td class="hm" style="white-space:normal;text-align:left">${esc(regionText(e.region))}</td><td>${e.newPct == null ? '–' : fmt(e.newPct, 1) + '%'}</td><td class="hm">${e.damagedPct == null ? '–' : fmt(e.damagedPct, 1) + '%'}</td><td>${e.floodHa == null ? '–' : fmt(e.floodHa) + ' ' + T('公頃', 'ha')}</td></tr>`).join('')}</tbody>` : '';
   $('evtbl').addEventListener('click', (ev) => { const a = ev.target.closest('[data-ev]'); if (!a) return; ev.preventDefault(); $('evsel').value = a.dataset.ev; loadEvent(a.dataset.ev).then(() => window.scrollTo({ top: 0, behavior: 'smooth' })).catch(() => {}); });

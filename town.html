@@ -45,7 +45,7 @@
   .near { list-style: none; padding: 0; margin: 0; }
   .near li { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--track); font-size: 15px; }
   .near li:last-child { border-bottom: 0; }
-  .near .d { color: var(--ink-2); font-size: 13px; }
+  .near .d { color: var(--ink-2); font-size: 13px; white-space: nowrap; }
   table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
   th, td { padding: 8px 6px; text-align: right; border-bottom: 1px solid var(--track); }
   th:first-child, td:first-child { text-align: left; }
@@ -92,7 +92,7 @@
 </main>
 <div class="toast" id="toast" role="status"></div>
 <script src="nav.js?v=27"></script>
-<script src="edlib.js?v=6"></script>
+<script src="edlib.js?v=7"></script>
 <script src="edview.js?v=1"></script>
 <script src="events.js?v=11"></script>
 <script>
@@ -111,7 +111,7 @@
 
   if (!tw) {
     $('app').innerHTML = `<h1>${T('鄉鎮地表變化報告', 'Township report')}</h1><p class="sub">${T(`選一個鄉鎮，看它 ${ED.YA} 到 ${ED.YB} 年的完整變化、全台排名和附近比較。`, `Pick a township to see its ${ED.YA}–${ED.YB} change, its rankings and how it compares with its neighbours.`)}</p>
-      <form class="cmp" id="pick"><input id="pickIn" placeholder="${T('輸入鄉鎮，例如：秀林、竹北', 'Type a township, e.g. Xiulin, Zhubei')}" required><button class="btn">${T('看報告', 'Open report')}</button></form>`;
+      <form class="cmp" id="pick"><input id="pickIn" aria-label="${T('輸入鄉鎮', 'Township')}" placeholder="${T('例如：秀林、竹北', 'e.g. Xiulin, Zhubei')}" required><button class="btn">${T('看報告', 'Open report')}</button></form>`;
     ED.combo($('pickIn'), towns, (t) => { location.href = townLink(t); });
     $('app').removeAttribute('aria-busy');
     $('pick').onsubmit = (e) => { e.preventDefault(); const t = findByLabel($('pickIn').value.trim()); if (t) location.href = townLink(t); else toast(T('找不到這個鄉鎮', 'No matching township')); };
@@ -251,7 +251,7 @@
     <div class="card" id="hist"><p class="note" style="margin:0">${T('讀取中…', 'Loading…')}</p></div>
     <h2 id="sec-cmp">${T('和其他鄉鎮比較', 'Compare with another township')}</h2>
     <div class="foes" id="foes">${picks()}</div>
-    <form class="cmp" id="cmpForm"><input id="cmpIn" placeholder="${T('或輸入另一個鄉鎮', 'Or type another township')}" value="${vs ? esc(label(vs)) : ''}"><button class="btn">${T('比較', 'Compare')}</button></form>
+    <form class="cmp" id="cmpForm"><input id="cmpIn" aria-label="${T('輸入另一個鄉鎮', 'Another township')}" placeholder="${T('或輸入另一個鄉鎮', 'Another township')}" value="${vs ? esc(label(vs)) : ''}"><button class="btn">${T('比較', 'Compare')}</button></form>
     <div class="card" id="cmpOut" ${vs ? '' : 'hidden'}></div>
     <h2 id="sec-near">${T('附近鄉鎮', 'Nearby townships')}</h2>
     <div class="card" id="locBox" ${/金門|連江/.test(tw.k) ? 'hidden' : ''}><div id="loc"></div><p class="note" style="margin:8px 0 0">${T('顏色是新開發面積，粗框是這裡。點其他鄉鎮看它的報告。', 'Colour shows new development; the bold outline is this township. Tap another one for its report.')}</p></div>
