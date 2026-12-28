@@ -20,7 +20,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="alternate" type="application/atom+xml" title="Earth Diff：台灣地表變化" href="data/feed.xml">
 <link rel="icon" href="favicon.svg">
-<link rel="stylesheet" href="sub.css?v=12">
+<link rel="stylesheet" href="sub.css?v=13">
 <style>
   main { max-width: 640px; margin: 0 auto; padding: 32px 20px 60px; }
   h1 { font-size: 24px; margin: 0 0 16px; }
@@ -150,7 +150,7 @@
     let flat = false; try { flat = localStorage.getItem('earth-diff-ground') === 'flat'; } catch (e) { /* storage blocked */ }
     if (flat || navigator.connection?.saveData) return;
     try {
-      const T3 = await import('./terrain.js?v=6');
+      const T3 = await import('./terrain.js?v=7');
       if (!ba.isConnected) return; // another place was searched meanwhile
       const home = document.createElement('div'); home.style.marginTop = '12px'; ba.before(home); ba.style.display = 'none';
       T3.mountStage(home, { en: EN, auto: true,
@@ -352,6 +352,6 @@
     if (ask.get('q')) { $('addr').value = ask.get('q'); $('f').requestSubmit(); } else $('gps').click();
   }
 </script>
-<script src="nav.js?v=26"></script>
+<script src="nav.js?v=27"></script>
 </body>
 </html>

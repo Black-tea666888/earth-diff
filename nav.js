@@ -142,6 +142,16 @@
     body:has(#splash:not([hidden])) { padding-bottom: 0; }
   }
   .ed-top { position: fixed; right: 16px; bottom: 20px; z-index: 900; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--rule); background: color-mix(in srgb, var(--paper) 92%, transparent); color: var(--ink); box-shadow: 0 6px 18px rgba(0,0,0,.25); cursor: pointer; display: grid; place-items: center; opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity .2s, transform .2s; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  .ed-peek { display: none; }
+  @media (max-width: 720px) {
+    .ed-tabs, .ed-nav { transition: transform .22s cubic-bezier(.2,.8,.2,1); } .jump { transition: top .22s cubic-bezier(.2,.8,.2,1); }
+    .ed-tuck .ed-tabs { transform: translateY(102%); visibility: hidden; transition: transform .22s, visibility 0s linear .22s; } .ed-tuck .ed-nav { transform: translateY(-102%); } .ed-tuck .jump { top: 0; }
+    .ed-peek { display: flex; align-items: center; gap: 8px; position: fixed; left: 50%; bottom: calc(6px + env(safe-area-inset-bottom)); z-index: 999; min-height: 40px; padding: 0 16px; border-radius: 20px; border: 1px solid var(--rule); background: color-mix(in srgb, var(--paper) 94%, transparent); color: var(--ink); font: 600 13.5px/1 var(--sans); box-shadow: 0 6px 18px rgba(0,0,0,.3); cursor: pointer; white-space: nowrap; opacity: 0; visibility: hidden; transform: translate(-50%, 60px); transition: transform .22s, opacity .22s, visibility 0s linear .22s; }
+    .ed-peek::before { content: ""; width: 8px; height: 8px; border: solid var(--scan); border-width: 2px 2px 0 0; transform: translateY(2px) rotate(-45deg); }
+    .ed-tuck:not(.ed-open) .ed-peek { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition-delay: .06s, .06s, 0s; }
+    .ed-tuck .ed-top { display: none; }
+  }
+  @media (max-width: 720px) and (prefers-reduced-motion: reduce) { .ed-tabs, .ed-nav, .jump, .ed-peek, .ed-tuck .ed-tabs { transition: none; } }
   .ed-top.on { opacity: 1; transform: none; pointer-events: auto; }
   .ed-top:hover { border-color: var(--scan); }
   .ed-top:focus-visible { outline: 2px solid var(--scan); outline-offset: 2px; }
@@ -257,6 +267,31 @@
       + `<a href="legal.html">${en ? 'Copyright, licences and privacy' : '版權、授權與隱私'}</a>`;
     const main = document.querySelector('main');
     if (main) main.after(f); else document.body.append(f);
+  }
+
+  // Phones: the bars leave while you read down and return when you scroll up, reach an end, or tap the button left behind.
+  {
+    const root = document.documentElement, peek = document.createElement('button'), small = matchMedia('(max-width: 720px)');
+    const word = (zh, e) => { peek.dataset.zh = zh; peek.dataset.en = e; peek.textContent = root.lang === 'en' ? e : zh; };
+    peek.type = 'button'; peek.className = 'ed-peek'; word('選單', 'Menu'); document.body.append(peek);
+    let last = scrollY, turn = scrollY, told = false; try { told = !!localStorage.getItem('earth-diff-peek'); } catch (e) { /* storage blocked */ }
+    const tuck = (on) => {
+      if (on === root.classList.contains('ed-tuck')) return;
+      root.classList.toggle('ed-tuck', on); turn = scrollY;
+      if (on && !told) { // the first time, say where the menu went
+        told = true; try { localStorage.setItem('earth-diff-peek', '1'); } catch (e) { /* storage blocked */ }
+        word('選單收在這裡，往上滑也會出現', 'Menu is here, or scroll up'); setTimeout(() => word('選單', 'Menu'), 6000);
+      }
+    };
+    addEventListener('scroll', () => {
+      const y = Math.max(0, scrollY); if (!small.matches || root.classList.contains('ed-open')) return;
+      if ((y > last) !== (last > turn)) turn = last; // changed direction
+      if (y < 90 || y + innerHeight > root.scrollHeight - 60) tuck(false); else if (y - turn > 48) tuck(true); else if (turn - y > 20) tuck(false);
+      last = y;
+    }, { passive: true });
+    peek.onclick = () => { tuck(false); turn = last = scrollY; bar.querySelector('a, button')?.focus({ preventScroll: true }); };
+    document.addEventListener('focusin', (e) => { if (e.target.closest?.('.ed-nav, .ed-tabs')) tuck(false); });
+    small.addEventListener('change', () => tuck(false));
   }
 
   // Back to top on long pages.

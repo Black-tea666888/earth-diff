@@ -1,3 +1,4 @@
+import { addGuide, TURN, ZOOM } from './guide.js?v=1';
 // 3D ranking map: every township stands as high as its number. Same calls as EDView.map (edview.js), so a page can swap one for the other.
 //   const m = createSkyline(el, { shapes, name, onPick, aria, en });  m.paint({ value, fmt, color, neg, diverging, only });  m.focus(codes);  m.select(code)
 // Plain WebGL2. Heights are in true proportion: twice the number is twice the height.
@@ -96,8 +97,7 @@ function triangles(p) {
 const CSS = `.sky { position: relative; height: min(68vh, 560px); border-radius: 16px; overflow: hidden; color: #eaf6f3; background: radial-gradient(110% 80% at 50% 30%, #143c45 0%, #0a1f26 55%, #061318 100%); }
 .sky canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; cursor: grab; } .sky canvas:active { cursor: grabbing; } .sky canvas:focus-visible { outline: 2px solid #5eead4; outline-offset: -3px; border-radius: 16px; }
 .sky-tags { position: absolute; inset: 0; pointer-events: none; overflow: hidden; } .sky-tags span { position: absolute; left: 0; top: 0; margin: -36px 0 0 -1px; padding: 0 0 18px 6px; border-left: 1px solid #ffffff90; font-size: 12px; line-height: 1.25; white-space: nowrap; text-shadow: 0 1px 4px #000d; will-change: transform; } .sky-tags b { display: block; font-weight: 700; } .sky-tags span.l { margin-left: 1px; padding: 0 6px 18px 0; border-left: 0; border-right: 1px solid #ffffff90; text-align: right; } .sky-tags span.on { z-index: 2; border-color: #fff; }
-.sky-reset { position: absolute; top: 10px; right: 10px; z-index: 3; min-height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid #ffffff2e; background: #04141ab8; color: #eaf6f3; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; } .sky-reset:hover { background: #0c2c35; } .sky-reset[hidden] { display: none; }
-.sky-note { position: absolute; left: 14px; right: 14px; bottom: 10px; margin: 0; font-size: 12.5px; color: #b9d0cd; pointer-events: none; }`;
+.sky-reset { position: absolute; top: 10px; right: 10px; z-index: 3; min-height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid #ffffff2e; background: #04141ab8; color: #eaf6f3; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; } .sky-reset:hover { background: #0c2c35; } .sky-reset[hidden] { display: none; }`;
 
 export function createSkyline(el, { shapes, name, onPick, aria = '', en = false, keepOut = null }) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -105,7 +105,8 @@ export function createSkyline(el, { shapes, name, onPick, aria = '', en = false,
   if (!gl) throw new Error('webgl2');
   if (!document.getElementById('sky-css')) document.head.insertAdjacentHTML('beforeend', `<style id="sky-css">${CSS}</style>`);
   el.className = 'sky'; el.replaceChildren(cv);
-  el.insertAdjacentHTML('beforeend', `<div class="sky-tags"></div><p class="sky-note" data-zh="越高代表數值越大，高度等比例。" data-en="Height shows the number, in true proportion.">${en ? 'Height shows the number, in true proportion.' : '越高代表數值越大，高度等比例。'}</p><button type="button" class="sky-reset" data-zh="重設視角" data-en="Reset view" hidden>${en ? 'Reset view' : '重設視角'}</button>`);
+  el.insertAdjacentHTML('beforeend', `<div class="sky-tags"></div><button type="button" class="sky-reset" data-zh="重設視角" data-en="Reset view" hidden>${en ? 'Reset view' : '重設視角'}</button>`);
+  addGuide(el, { root: el.closest('.sky-wrap') || el, en, rows: [TURN, ZOOM, [['點柱子', 'Tap a column'], ['打開那個鄉鎮', 'Open that township']], [['柱子高度', 'Height'], ['越高代表數值越大，等比例', 'Shows the number, in true proportion']]] });
   const again = el.querySelector('.sky-reset');
   cv.tabIndex = 0; cv.setAttribute('role', 'img');
   cv.setAttribute('aria-label', `${aria}${en ? '. Arrow keys turn it. The list has the same numbers.' : '（立體）。方向鍵可以旋轉，清單有相同的數字。'}`);

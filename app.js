@@ -1497,7 +1497,7 @@ async function updateSky() {
   sky.busy = true;
   try {
     if (!sky.on || sky.region !== REGION) {
-      const region = REGION, [{ createSkyline }, shapes] = await Promise.all([import('./skyline.js?v=20261228A'), fetch(`data/shapes-${region}.json`).then((x) => x.json())]);
+      const region = REGION, [{ createSkyline }, shapes] = await Promise.all([import('./skyline.js?v=20261228B'), fetch(`data/shapes-${region}.json`).then((x) => x.json())]);
       await townsReady;
       sky.on?.dispose(); sky.region = region;
       const by = new Map(TOWNS.map((tw) => [String(tw.c), tw]));
@@ -1515,14 +1515,26 @@ async function updateSky() {
 function paintSky() {
   if (!sky.on || sky.region !== REGION || !sky.want) return;
   const m = metricNow(), k = $('county').value, hex = (c) => `#${c.map((x) => Math.round(x).toString(16).padStart(2, '0')).join('')}`;
-  $('skyChips').innerHTML = METRICS.map((x) => `<button type="button" data-m="${x.id}" aria-pressed="${x === m}">${esc(t(x.zh, x.en))}</button>`).join('');
+  $('skyChips').innerHTML = `<button type="button" class="chip-now" aria-expanded="${$('skyChips').classList.contains('open')}"><span>${t('顯示', 'Showing')}：</span>${esc(t(m.zh, m.en))}</button>`.replace('：</span>', lang === 'en' ? ': </span>' : '：</span>') + METRICS.map((x) => `<button type="button" data-m="${x.id}" aria-pressed="${x === m}">${esc(t(x.zh, x.en))}</button>`).join('');
   sky.on.paint({ value: (c) => { const tw = sky.by.get(c); return tw && reliable(tw) ? value(tw, m) : null; }, fmt: (v) => fmtVal(v, m), color: hex(m.color), diverging: m.id === 'green', only: k ? (c) => sky.by.get(c)?.k === k : null });
   sky.on.focus(k ? TOWNS.filter((tw) => tw.k === k).map((tw) => tw.c) : null);
 }
 const setFlat = (v) => { sky.off = v; try { localStorage.setItem('earth-diff-map-3d', v ? 'flat' : '3d'); } catch { /* storage blocked */ } updateSky(); };
 $('skyFlat').addEventListener('click', () => setFlat(true));
 $('skyOn').addEventListener('click', () => setFlat(false));
-$('skyChips').addEventListener('click', (e) => { const b = e.target.closest('[data-m]'); if (!b) return; const at = $('skyChips').scrollLeft; $('metric').value = b.dataset.m; $('metric').dispatchEvent(new Event('change', { bubbles: true })); $('skyChips').scrollLeft = at; $('skyChips').querySelector('[aria-pressed=true]')?.focus({ preventScroll: true }); });
+const openChips = (on) => { $('skyChips').classList.toggle('open', on); $('skyChips').querySelector('.chip-now')?.setAttribute('aria-expanded', String(on)); };
+$('skyWrap').addEventListener('pointerdown', (e) => { if (!e.target.closest('#skyChips')) openChips(false); });
+// The figure card covers part of a wide map: it folds to the search row, by its button or as soon as the map is moved.
+const foldHero = (on) => { $('hero').classList.toggle('fold', on); const b = $('heroFold'); b.setAttribute('aria-expanded', String(!on)); const s = b.querySelector('span'); s.dataset.zh = on ? '看說明和導覽' : '收起'; s.dataset.en = on ? 'Show figures and tour' : 'Hide'; s.textContent = t(s.dataset.zh, s.dataset.en); };
+let heroHand = false;
+try { if (localStorage.getItem('earth-diff-hero') === 'fold') foldHero(true); } catch { /* storage blocked */ }
+$('heroFold').addEventListener('click', () => { heroHand = true; const on = !$('hero').classList.contains('fold'); foldHero(on); try { localStorage.setItem('earth-diff-hero', on ? 'fold' : ''); } catch { /* storage blocked */ } });
+document.querySelector('.map-pane').addEventListener('pointerdown', (e) => {
+  if (heroHand || $('hero').classList.contains('fold') || !e.target.closest('#map, #sky canvas')) return;
+  const from = [e.clientX, e.clientY], end = () => { removeEventListener('pointermove', move); }, move = (m) => { if (Math.hypot(m.clientX - from[0], m.clientY - from[1]) < 12) return; end(); foldHero(true); $('heroFold').classList.add('ping'); };
+  addEventListener('pointermove', move); addEventListener('pointerup', end, { once: true });
+}, true);
+$('skyChips').addEventListener('click', (e) => { if (e.target.closest('.chip-now')) { openChips(!$('skyChips').classList.contains('open')); return; } const b = e.target.closest('[data-m]'); if (!b) return; openChips(false); const at = $('skyChips').scrollLeft; $('metric').value = b.dataset.m; $('metric').dispatchEvent(new Event('change', { bubbles: true })); $('skyChips').scrollLeft = at; [...$('skyChips').querySelectorAll('[aria-pressed=true], .chip-now')].find((x) => x.offsetParent)?.focus({ preventScroll: true }); });
 new ResizeObserver(() => { if (!$('skyWrap').hidden) skyBox(); }).observe($('map'));
 
 // ---------- 3D ground view (terrain.js, loaded only when asked for) ----------
@@ -1534,7 +1546,7 @@ async function groundData() {
     c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(sharp ? sharpened(rgba, grid.w, grid.h) : rgba), grid.w, grid.h), 0, 0);
     return c;
   };
-  const T3 = await import('./terrain.js?v=6');
+  const T3 = await import('./terrain.js?v=7');
   // Townships have their heights prepared; anywhere else they are fetched for the box on screen.
   const heights = town ? await T3.loadHeights(`${cacheBase()}/${town.c}/dem.png`) : await (await import('./heights.js?v=1')).fetchHeights(grid);
   return { heights, a: pic(rgbaA), b: pic(rgbaB), marks: pic(core.rgbaChange(change, grid, 235), false), sizeKm: grid.sizeKm, name: town ? townName(town) : '', labels: [P.labA, P.labB] };
@@ -1547,7 +1559,7 @@ async function openGround(auto) {
   const btn = $('view3d'), flat = [$('compare'), btn, document.querySelector('.zoom-hint'), document.querySelector('.toggles')];
   btn.disabled = true;
   try {
-    const { mountStage } = await import('./terrain.js?v=6');
+    const { mountStage } = await import('./terrain.js?v=7');
     const home = document.createElement('div'), hide = (on) => flat.forEach((x) => { x.style.display = on ? 'none' : ''; });
     $('compare').before(home); hide(true);
     ground = mountStage(home, { en: lang === 'en', auto, load: groundData, onClose: (user) => { if (user) keepFlat(true); ground = null; hide(false); home.remove(); if (user) btn.focus({ preventScroll: true }); } });

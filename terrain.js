@@ -1,3 +1,4 @@
+import { addGuide, TURN, ZOOM } from './guide.js?v=1';
 // 3D ground view: the two satellite pictures laid over the real relief, on a block cut out of the land.
 // Plain WebGL2 without a library, so it opens quickly on a phone. It draws only when something changes.
 //   const v = await createTerrain(host, { heights, a, b, marks, sizeKm, labels, en, reduced });
@@ -459,6 +460,7 @@ export function mountStage(place, { load, en = false, auto = false, fixed = fals
   });
   el.addEventListener('keydown', (e) => { if (e.key === 'Escape' && el.classList.contains('tr-big')) { e.stopPropagation(); enlarge(false); } else if (e.target === range) e.stopPropagation(); });
   range.addEventListener('input', () => { view?.setTime(range.value / 100); show(range.value / 100); });
+  addGuide($('.tr-view'), { root: el, en, rows: [TURN, ZOOM, [['拉時間滑桿', 'Time slider'], ['看以前變成現在', 'From before to after']], [['標出變化', 'Highlight'], ['把有變化的地方上色', 'Colours what changed']], [['放大', 'Enlarge'], ['用整個螢幕看', 'Use the whole screen']]] });
   const setLines = (on) => { $('[data-k=lines]').setAttribute('aria-pressed', String(on)); view?.setLines(on); };
   async function reload() {
     const t = ++turn;

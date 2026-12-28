@@ -166,7 +166,7 @@ body:not(:has(> .ed-nav)) { padding-top: 48px; }
     color-scheme: light;
   }
   body { background: #fff; color: #111; font-size: 11pt; }
-  .ed-nav, .ed-tabs, .ed-sheet, .ed-scrim, .ed-top, .jump, .sib, .btn, button, form, .leaflet-control-container, .info > summary, [role="status"] { display: none !important; }
+  .ed-nav, .ed-tabs, .ed-sheet, .ed-scrim, .ed-top, .ed-peek, .gd-b, .gd, .jump, .sib, .btn, button, form, .leaflet-control-container, .info > summary, [role="status"] { display: none !important; }
   main { max-width: none; padding: 0; }
   .card { break-inside: avoid; box-shadow: none; }
   h2 { break-after: avoid; }

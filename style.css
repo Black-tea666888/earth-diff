@@ -1195,17 +1195,17 @@ html, body { overflow-x: hidden; overflow-x: clip; max-width: 100%; }
 
 /* The 3D overview covers the flat map until a place is opened (app.js updateSky). */
 .sky-wrap { position: absolute; left: 0; right: 0; z-index: 700; opacity: 0; transition: opacity .45s; background: #061318; } .sky-wrap[hidden] { display: none; } .sky-wrap.in { opacity: 1; } .sky-wrap:not(.in) { pointer-events: none; }
-#sky.sky { height: 100%; border-radius: 0; } #sky .sky-note { bottom: auto; top: 14px; left: 16px; right: 130px; }
+#sky.sky { height: 100%; border-radius: 0; } 
 .sky-flat { position: absolute; top: 10px; right: 10px; z-index: 2; min-height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid #ffffff2e; background: #04141ab8; color: #eaf6f3; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; } .sky-flat:hover { background: #0c2c35; } .sky-flat[hidden] { display: none; }
 .sky-on { z-index: 1001; top: auto; right: 12px; bottom: 34px; } @media (max-width: 860px) { .sky-on { bottom: auto; top: calc(58vh - 74px); } }
 .sky-chips { position: absolute; left: 0; right: 0; bottom: 0; display: flex; gap: 8px; padding: 10px 14px 14px; overflow-x: auto; scrollbar-width: none; } .sky-chips::-webkit-scrollbar { display: none; }
 .sky-chips button { flex: none; min-height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid #ffffff2e; background: #04141ab8; color: #eaf6f3; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; } .sky-chips button[aria-pressed=true] { background: #eaf6f3; color: #0b2229; }
-@media (min-width: 861px) { .sky-chips { justify-content: center; } #sky .sky-note { top: auto; bottom: 66px; left: 0; right: 0; text-align: center; } }
+@media (min-width: 861px) { .sky-chips { justify-content: center; } }
 @media (max-width: 860px) { #map { min-height: 62vh; height: 62vh; } .sky-on { top: calc(62vh - 74px); } }
 @media (prefers-reduced-motion: reduce) { .sky-wrap { transition: none; } }
 
 #sky .sky-reset { top: 58px; }
-@media (max-width: 360px) { .bar { padding-inline: 10px !important; } .brand-en { font-size: 19px !important; } .bar .bar-actions { gap: 4px; } .bar .bar-actions .btn { padding: 0 8px !important; font-size: 13px; } #sky .sky-note { display: none; } }
+@media (max-width: 360px) { .bar { padding-inline: 10px !important; } .brand-en { font-size: 19px !important; } .bar .bar-actions { gap: 4px; } .bar .bar-actions .btn { padding: 0 8px !important; font-size: 13px; } }
 @media (max-height: 480px) and (orientation: landscape) { #map { height: calc(100vh - 60px); min-height: 300px; } .bar-clock { display: none; } .bar .bar-actions { width: auto; margin-left: auto; } .sky-on { top: calc(100vh - 130px); } }
 
 /* Home: ask first, then what the site can tell you. */
@@ -1221,3 +1221,21 @@ html, body { overflow-x: hidden; overflow-x: clip; max-width: 100%; }
 /* Phones: search sits on the page and the look is in the menu, so the header keeps only the account and the language. */
 @media (max-width: 720px) { .bar .bar-actions > [data-palette], .bar .bar-actions > .ed-theme { display: none; } }
 #featCards:empty { min-height: 500px; } @media (min-width: 861px) { #featCards:empty { min-height: 250px; } }
+
+/* Things that covered the map fold away; what stays says how to open them. */
+.hero-fold { display: none; }
+@media (min-width: 861px) {
+  .hero-fold { display: flex; align-items: center; gap: 7px; float: right; min-height: 32px; margin: -4px -6px 0 8px; padding: 0 10px; border: 0; border-radius: 16px; background: transparent; color: #a9d6ff; font: 600 13.5px/1 var(--sans); cursor: pointer; } .hero-fold:hover { background: rgba(124, 196, 255, .14); }
+  .hero-fold::after { content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 2px 2px 0 0; transform: translateY(2px) rotate(-45deg); } .hero.fold .hero-fold::after { transform: translateY(-2px) rotate(135deg); }
+  .hero.fold:not(.has-job):not(:has(.is-touring)) > :not(.ask):not(.hero-fold) { display: none; } .hero.fold:not(:has(.is-touring)) { padding-bottom: 10px; } .hero.fold:not(:has(.is-touring)) .ask { margin-bottom: 8px; } .hero.fold:not(:has(.is-touring)) .hero-fold { float: none; margin: 0 auto; }
+  .hero:has(.is-touring) .hero-fold { display: none; }
+  .hero-fold.ping { animation: ping 1.1s ease-out 2; } @keyframes ping { from { box-shadow: 0 0 0 0 rgba(124, 196, 255, .7); } to { box-shadow: 0 0 0 12px rgba(124, 196, 255, 0); } }
+  .chip-now { display: none; } #sky .gd-b { left: 16px; bottom: 68px; } #sky .gd { left: 16px; bottom: 116px; max-height: calc(100% - 126px); }
+}
+@media (max-width: 860px) {
+  .sky-chips { right: auto; max-width: calc(100% - 118px); flex-direction: column-reverse; align-items: flex-start; padding: 10px; overflow: visible; } .sky-chips button { background: #04141ae6; }
+  .sky-chips:not(.open) [data-m] { display: none; } .sky-chips [data-m] { animation: chip-in .18s ease-out both; } @keyframes chip-in { from { opacity: 0; transform: translateY(8px); } }
+  .sky-chips .chip-now { display: flex; align-items: center; gap: 2px; text-align: left; } .sky-chips .chip-now span { font-weight: 400; } .sky-chips .chip-now::after { content: ""; width: 7px; height: 7px; margin-left: 9px; border: solid currentColor; border-width: 2px 2px 0 0; transform: translateY(2px) rotate(-45deg); } .sky-chips.open .chip-now::after { transform: translateY(-2px) rotate(135deg); }
+  #sky .gd-b, #sky .gd { left: auto; right: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .sky-chips [data-m], .hero-fold.ping { animation: none; } }
