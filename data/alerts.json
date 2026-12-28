@@ -1,12 +1,12 @@
 {
-  "generated": "2026-12-25T10:24:12.270Z",
+  "generated": "2026-12-28T11:18:57.334Z",
   "windowB": {
-    "start": "2026-08-27",
-    "end": "2026-12-25"
+    "start": "2026-08-30",
+    "end": "2026-12-28"
   },
   "windowA": {
-    "start": "2025-08-27",
-    "end": "2025-12-25"
+    "start": "2025-08-30",
+    "end": "2025-12-28"
   },
   "thresholdHa": 8,
   "spotMinHa": 3,
@@ -173,9 +173,9 @@
       "n": "集集鎮",
       "lat": 23.82834,
       "lon": 120.78657,
-      "haBare": 2.3,
+      "haBare": 2.1,
       "haLoss": 0.7,
-      "haGain": 18.1,
+      "haGain": 17.3,
       "haFarm": 0.5,
       "haConc": 0,
       "datesA": 5,
@@ -474,10 +474,10 @@
       "n": "豐濱鄉",
       "lat": 23.60117,
       "lon": 121.52106,
-      "haBare": 0.4,
+      "haBare": 0.3,
       "haLoss": 0,
-      "haGain": 0.5,
-      "haFarm": 0.1,
+      "haGain": 0.2,
+      "haFarm": 0,
       "haConc": 0,
       "datesA": 5,
       "datesB": 5,
