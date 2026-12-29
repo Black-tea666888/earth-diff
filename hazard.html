@@ -34,7 +34,7 @@
   .near { list-style: none; padding: 0; margin: 0; }
   .near li { padding: 10px 0; border-bottom: 1px solid var(--track); display: flex; gap: 10px; align-items: flex-start; }
   .near li:last-child { border-bottom: 0; }
-  .near .d { min-width: 64px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .near .d { min-width: 70px; white-space: nowrap; font-weight: 700; font-variant-numeric: tabular-nums; }
   .near .info { flex: 1; font-size: 14px; }
   .near button { font: inherit; font-size: 13px; padding: 6px 10px; border: 1px solid var(--rule); background: var(--surface); border-radius: 8px; cursor: pointer; white-space: nowrap; }
   .valley { margin: 14px 0 8px; } .valley select { width: 100%; min-height: 44px; font-weight: 600; }
@@ -219,7 +219,7 @@
     $('nearOut').innerHTML = head;
     $('nearList').innerHTML = `${list.slice(0, 8).map(({ f, d }, i) => {
       const p = f.properties;
-      return `<li><span class="d">${d < 1 ? Math.round(d * 1000) + ' m' : d.toFixed(1) + ' km'}</span><span class="info">${riskTag(p.r)} <b>${esc(p.n && p.n !== '-' ? p.n : unnamed())}</b><br>${esc(where(p))}・${T('保全住戶', 'Households')} ${esc(homes(p.h))}${p.m ? `・${esc(p.m)}` : ''}</span><button data-i="${i}">${T('看位置', 'Show')}</button></li>`;
+      return `<li><span class="d">${d < 1 ? `${Math.round(d * 1000)}\u00a0${T('公尺', 'm')}` : `${d.toFixed(1)}\u00a0${T('公里', 'km')}`}</span><span class="info">${riskTag(p.r)} <b>${esc(p.n && p.n !== '-' ? p.n : unnamed())}</b><br>${esc(where(p))}・${T('保全住戶', 'Households')} ${esc(homes(p.h))}${p.m ? `・${esc(p.m)}` : ''}</span><button data-i="${i}">${T('看位置', 'Show')}</button></li>`;
     }).join('')}`;
     $('nearList').querySelectorAll('button[data-i]').forEach((b) => { b.onclick = () => {
       const f = list[+b.dataset.i].f, g = L.geoJSON(f); map.fitBounds(g.getBounds(), { maxZoom: 15, padding: [30, 30] });
@@ -227,22 +227,45 @@
       $('map').scrollIntoView({ behavior: 'smooth', block: 'center' });
     }; });
   }
+  // Every search starts clean: the last place's streams never sit under a new answer or an error.
+  const startSearch = (msg) => { $('nearList').innerHTML = ''; $('nearOut').innerHTML = `<p class="note">${msg}</p>`; };
+  // Township names are looked up here, not sent out. A name that several counties share is never guessed.
+  const plain = (x) => x.replace(/台/g, '臺').replace(/[\s,，’']/g, '').toLowerCase();
+  const full = (t) => [t.k + t.n, t.k.slice(0, -1) + t.n, plain(ED.label(t))];
+  const only = (l) => (l.length === 1 ? l[0] : null);
+  const townInText = (nq) => towns.filter((t) => full(t).some((x) => nq.includes(x))).sort((x, y) => y.n.length - x.n.length)[0]
+    || only(towns.filter((t) => nq.includes(t.n))) || only(towns.filter((t) => nq.includes(plain(t.en || t.n))));
+  const showTown = (t) => showNear(t.lat, t.lon, T(`${ED.label(t)}中心`, `Centre of ${ED.label(t)}`));
+  let asked = 0; // only the latest search may answer
   $('f').onsubmit = async (e) => {
     e.preventDefault();
     const q = $('addr').value.trim(); if (!q) return;
-    $('nearOut').innerHTML = `<p class="note">${T('查詢中…', 'Searching…')}</p>`;
+    const nq = plain(q), me = ++asked, same = towns.filter((t) => nq === t.n || nq === plain(t.en || t.n) || full(t).includes(nq));
+    startSearch(T('查詢中…', 'Searching…'));
+    if (same.length === 1) { showTown(same[0]); return; }
+    if (same.length) { startSearch(T(`有 ${same.length} 個同名的鄉鎮，請加上縣市：${same.map((t) => ED.label(t)).join('、')}。`, `${same.length} townships share this name. Add the county: ${same.map((t) => ED.label(t)).join('; ')}.`)); return; }
+    let hit = null, failed = false;
     try {
       const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=tw&accept-language=zh-TW&q=${encodeURIComponent(q)}`);
-      const j = await r.json();
-      if (!j.length) { $('nearOut').innerHTML = `<p class="note">${T('找不到這個地址，試試加上縣市和鄉鎮。', 'Address not found. Try adding the county and township.')}</p>`; return; }
-      showNear(+j[0].lat, +j[0].lon, q);
-    } catch (err) { $('nearOut').innerHTML = `<p class="note">${T('暫時查不到，請稍後再試。', 'Could not look that up. Please try again later.')}</p>`; }
+      if (!r.ok) throw new Error('geocode');
+      hit = (await r.json())[0];
+    } catch (err) { failed = true; }
+    if (me !== asked) return;
+    if (hit) { showNear(+hit.lat, +hit.lon, q); return; }
+    const t = townInText(nq);
+    if (t) {
+      showTown(t);
+      $('nearOut').insertAdjacentHTML('afterbegin', `<p class="caution" style="margin-top:12px">${failed ? T('地址查詢暫時連不上。', 'The address lookup is not answering right now.') : T('找不到這個確切地址。', 'That exact address was not found.')}${T('以下從鄉鎮中心算起，不是你的地址。', ' Distances below are from the township centre, not your address.')}</p>`);
+      return;
+    }
+    startSearch(failed ? T('暫時查不到，請稍後再試。', 'Could not look that up. Please try again later.') : T('找不到這個地址，試試加上縣市和鄉鎮。', 'Address not found. Try adding the county and township.'));
   };
   $('gps').onclick = () => {
     if (!navigator.geolocation) { toast(T('這個瀏覽器不支援定位', 'This browser cannot share your location')); return; }
-    $('nearOut').innerHTML = `<p class="note">${T('定位中…（位置只在你的裝置上計算，不會上傳）', 'Finding you… (worked out on your device, never uploaded)')}</p>`;
-    navigator.geolocation.getCurrentPosition((p) => showNear(p.coords.latitude, p.coords.longitude, T('你現在的位置', 'Your location')),
-      () => { $('nearOut').innerHTML = `<p class="note">${T('沒有取得位置權限，請改用地址查詢。', 'No location permission. Please search by address.')}</p>`; }, { timeout: 15000, maximumAge: 600000 });
+    const me = ++asked;
+    startSearch(T('定位中…（位置只在你的裝置上計算，不會上傳）', 'Finding you… (worked out on your device, never uploaded)'));
+    navigator.geolocation.getCurrentPosition((p) => me === asked && showNear(p.coords.latitude, p.coords.longitude, T('你現在的位置', 'Your location')),
+      () => { if (me === asked) $('nearOut').innerHTML = `<p class="note">${T('沒有取得位置權限，請改用地址查詢。', 'No location permission. Please search by address.')}</p>`; }, { timeout: 15000, maximumAge: 600000 });
   };
 
   // Townships with debris-flow streams, joined with the weekly satellite screening.
