@@ -20,7 +20,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="alternate" type="application/atom+xml" title="Earth Diff：台灣地表變化" href="data/feed.xml">
 <link rel="icon" href="favicon.svg">
-<link rel="stylesheet" href="sub.css?v=13">
+<link rel="stylesheet" href="sub.css?v=14">
 <style>
   main { max-width: 1080px; }
   .split { display: grid; gap: 18px; }
@@ -150,7 +150,7 @@
     $('list').innerHTML = list.slice(0, shown).map((r) => `<li class="it"><a href="${townLink(r.x)}">
       <span class="rk">${r.rank}</span>
       <img class="th" src="cache/towns/${r.x.c}/thumb.jpg" alt="" width="44" height="44" loading="lazy">
-      <span class="nm"><b>${esc(short(r.x))}</b> <span class="note">${esc(county(r.x.k))}</span>
+      <span class="nm"><b>${esc(short(r.x))}</b> ${k ? '' : `<span class="note" style="display:inline-block">${esc(county(r.x.k))}</span>`}
         <div class="bar"><i style="width:${(Math.abs(r.v) / max * 100).toFixed(1)}%;background:${m.id === 'green' && r.v < 0 ? '#ca8a04' : m.color}"></i></div></span>
       <span class="v">${fmt(r.v, m)}</span></a></li>`).join('') || `<p class="note">${T('沒有符合的鄉鎮。', 'No matching township.')}</p>`;
     $('more').hidden = list.length <= shown;
