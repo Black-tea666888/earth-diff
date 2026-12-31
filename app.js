@@ -9,6 +9,9 @@ import { createWayback } from './wayback.js';
 
 const $ = (id) => document.getElementById(id);
 const THIS_YEAR = new Date().getFullYear();
+// A whole-year picture needs at least one full quarter: with only a few winter weeks, bare fields would read as lost green cover.
+// So a new year can be picked from 1 April; until then "recent changes" covers it. (Also avoids a backwards range on 1 January, before UTC has changed year.)
+const LAST_YEAR = new Date().getMonth() >= 3 ? THIS_YEAR : THIS_YEAR - 1;
 const FIRST_YEAR = 2013; // Landsat 8 from 2013; Sentinel-2 L2A over Taiwan from 2017
 
 
@@ -117,7 +120,7 @@ function fillYearOptions() {
   for (const id of ['yA', 'yB']) {
     const sel = $(id), keep = sel.value;
     sel.innerHTML = '';
-    for (let y = FIRST_YEAR; y <= THIS_YEAR; y++) {
+    for (let y = FIRST_YEAR; y <= LAST_YEAR; y++) {
       sel.add(new Option(y === THIS_YEAR ? `${y}${t('（至今）', ' (now)')}` : String(y), y));
     }
     if (keep) sel.value = keep;
@@ -148,6 +151,7 @@ function setMode(mode) {
   $('modeNote').textContent = mode === 'year'
     ? t('整年比較會排除農作物收割、休耕造成的季節變化，適合看開發和土地利用。',
         'Comparing full years filters out seasonal change such as harvests and fallow fields, so it suits development and land-use change.')
+      + (LAST_YEAR < THIS_YEAR ? t(`${THIS_YEAR} 年從 4 月起可選。`, ` ${THIS_YEAR} can be picked from April.`) : '')
     : t('適合看地震、颱風這類事件。兩段選同一個季節，影像會依日期配對，避免把收割當成變化。',
         'Suits events such as earthquakes and typhoons. With the same season in both periods, images are matched by date so harvests are not read as change.');
 }
@@ -1889,7 +1893,7 @@ function readHash() {
   if (!(+lat) || !(+lon) || !['year', 'range'].includes(mode)) return false;
   state.lat = +lat; state.lon = +lon;
   setSize([2, 3, 5].includes(+size) ? +size : 3); setMode(mode);
-  if (mode === 'year') { $('yA').value = rest[0]; $('yB').value = rest[1]; }
+  if (mode === 'year') { $('yA').value = Math.min(+rest[0], LAST_YEAR); $('yB').value = Math.min(+rest[1], LAST_YEAR); }
   else [$('aS').value, $('aE').value, $('bS').value, $('bE').value] = rest;
   return true;
 }
@@ -1933,6 +1937,7 @@ function lapseYears() {
   let a, b;
   if (state.mode === 'year') { a = +$('yA').value; b = +$('yB').value; }
   else { a = +P.A[0].slice(0, 4); b = +P.B[0].slice(0, 4); }
+  if (b > LAST_YEAR) { b = LAST_YEAR; a = Math.min(a, b - 1); } // same rule as the year menus
   return lapseYearsFor(a, b);
 }
 
