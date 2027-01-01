@@ -21,7 +21,7 @@
 <link rel="alternate" type="application/atom+xml" title="Earth Diff：台灣地表變化" href="data/feed.xml">
 <link rel="icon" href="favicon.svg">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=1.9.4">
-<link rel="stylesheet" href="sub.css?v=14">
+<link rel="stylesheet" href="sub.css?v=15">
 <style>
   main { max-width: 900px; }
   #map { height: 62vh; min-height: 360px; border-radius: 14px; border: 1px solid var(--rule); margin-top: 12px; }
@@ -212,9 +212,9 @@
     if (box) openValley(box.t, { ...box.at, text: label || T('你查的位置', 'Your place') }); else { $('solid').hidden = true; stage?.close(); }
     const hi = list.filter((x) => x.f.properties.r === '高').length;
     const head = list.length
-      ? T(`<p class="summary" style="margin-top:12px">${esc(label || '這個位置')} 方圓 5 公里內有 <b>${list.length}</b> 條土石流潛勢溪流${hi ? `，其中 <b style="color:#dc2626">${hi}</b> 條高風險` : ''}。最近的一條約 <b>${list[0].d < 1 ? Math.round(list[0].d * 1000) + ' 公尺' : list[0].d.toFixed(1) + ' 公里'}</b>。</p>`,
+      ? T(`<p class="summary" style="margin-top:12px">${label ? `${esc(label)} ` : '這個位置'}方圓 5 公里內有 <b>${list.length}</b> 條土石流潛勢溪流${hi ? `，其中 <b style="color:#dc2626">${hi}</b> 條高風險` : ''}。最近的一條約 <b>${list[0].d < 1 ? Math.round(list[0].d * 1000) + ' 公尺' : list[0].d.toFixed(1) + ' 公里'}</b>。</p>`,
         `<p class="summary" style="margin-top:12px">${esc(label || 'This place')}: <b>${list.length}</b> debris-flow potential streams within 5 km${hi ? `, <b style="color:#dc2626">${hi}</b> of them high risk` : ''}. The nearest is about <b>${list[0].d < 1 ? Math.round(list[0].d * 1000) + ' m' : list[0].d.toFixed(1) + ' km'}</b> away.</p>`)
-      : T(`<p class="summary" style="margin-top:12px">${esc(label || '這個位置')} 方圓 5 公里內沒有公告的土石流潛勢溪流。</p><p class="note">沒有公告不代表完全沒有風險，山區野溪很多，豪雨時仍請留意。</p>`,
+      : T(`<p class="summary" style="margin-top:12px">${label ? `${esc(label)} ` : '這個位置'}方圓 5 公里內沒有公告的土石流潛勢溪流。</p><p class="note">沒有公告不代表完全沒有風險，山區野溪很多，豪雨時仍請留意。</p>`,
         `<p class="summary" style="margin-top:12px">${esc(label || 'This place')}: no listed debris-flow streams within 5 km.</p><p class="note">Not listed does not mean no risk: mountain streams are everywhere, so stay alert in heavy rain.</p>`);
     $('nearOut').innerHTML = head;
     $('nearList').innerHTML = `${list.slice(0, 8).map(({ f, d }, i) => {

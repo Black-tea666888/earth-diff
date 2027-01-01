@@ -34,7 +34,7 @@ h2 { font-size: 19px; margin: 32px 0 10px; }
 a { color: var(--scan); text-underline-offset: 3px; }
 .card { background: var(--surface); border: 1px solid var(--rule); border-radius: 14px; padding: 16px; margin-top: 14px; }
 .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-.btn { font: inherit; font-size: 15px; font-weight: 600; padding: 10px 16px; border: 1px solid transparent; border-radius: 10px; background: var(--scan); color: var(--on-scan); cursor: pointer; text-decoration: none; display: inline-block; transition: transform .12s, filter .2s; }
+.btn { font: inherit; font-size: 15px; font-weight: 600; padding: 10px 16px; border: 1px solid transparent; border-radius: 10px; background: var(--scan); color: var(--on-scan); cursor: pointer; text-decoration: none; display: inline-block; transition: transform .12s, filter .2s; } .btn[hidden] { display: none; }
 .btn:hover { filter: brightness(1.08); }
 .btn:active { transform: scale(.97); }
 .btn.ghost { background: transparent; color: var(--ink); border-color: var(--rule); }
