@@ -5,7 +5,7 @@
 <script src="theme.js?v=2"></script>
 <meta name="en-title" content="Township land-change rankings · Earth Diff">
 <meta name="en-ready" content="1">
-<script src="lang.js?v=2"></script>
+<script src="lang.js?v=3"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>全台鄉鎮地表變化排行 · Earth Diff</title>
 <meta name="description" content="依新開發、植被、水體等六項變化，排出全台鄉鎮與縣市。">
@@ -36,7 +36,9 @@
   .ctl #metric, .ctl #order { grid-column: 1 / -1; } /* the longest names fit */
   .ctl .seg { justify-self: end; width: 100%; } .ctl .seg button { flex: 1; }
   ol { list-style: none; padding: 0; margin: 0; }
-  li.it { border-bottom: 1px solid var(--rule); }
+  li.it { border-bottom: 1px solid var(--rule); display: flex; align-items: center; gap: 4px; } li.it a { flex: 1; min-width: 0; } li.it.on { box-shadow: inset 3px 0 0 var(--scan); }
+  .loc { flex: none; display: grid; place-items: center; gap: 1px; width: 48px; min-height: 52px; padding: 4px 0; border: 0; border-radius: 10px; background: none; color: var(--ink-2); font: 500 12px/1.2 var(--sans); cursor: pointer; } .loc:hover { color: var(--ink); background: color-mix(in srgb, var(--scan) 10%, transparent); } .loc[aria-pressed=true] { color: var(--scan); } .loc:focus-visible { outline: 2px solid var(--scan); outline-offset: -2px; }
+  .mapbox { scroll-margin-top: 60px; } #picked { flex-wrap: wrap; } #picked > span { flex: 1 1 150px; }
   li.it a { display: flex; align-items: center; gap: 12px; padding: 10px 6px; color: inherit; text-decoration: none; border-radius: 8px; }
   li.it a:hover { background: color-mix(in srgb, var(--scan) 7%, transparent); }
   .th { width: 44px; height: 44px; border-radius: 6px; object-fit: cover; flex: none; background: var(--track); }
@@ -87,7 +89,7 @@
   </section>
   <p class="note" style="margin-top:20px" data-en="Figures come from automatic classification of Sentinel-2 imagery over a 5 km box at each township centre. They are estimates, not official statistics.">數字來自 Sentinel-2 影像的自動分類，以每個鄉鎮中心 5 公里範圍計算，是初步估計，不是官方統計。</p>
 </main>
-<script src="nav.js?v=27"></script>
+<script src="nav.js?v=28"></script>
 <script src="edlib.js?v=7"></script>
 <script src="edview.js?v=1"></script>
 <script>
@@ -123,16 +125,31 @@
     makeMap();
   });
   fetch('data/shapes-tw.json').then((r) => r.json()).then((s) => { shapes = s; return makeMap(); }).catch(() => { document.querySelector('.mapbox').hidden = true; });
+  // From the list to the map: turns to that county and lights the township; the same button, or "All of Taiwan", goes back.
+  function locate(c) {
+    const x = by.get(String(c)); if (!x || !map) return;
+    if (picked === x && near) { leave(); return; }
+    near = true; pickTown(x.c); map.focus(towns.filter((y) => y.k === x.k).map((y) => y.c)); focused = '@'; nearK = $('county').value;
+    document.querySelector('.mapbox').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  }
+  function leave() { near = false; focused = null; nearK = '@'; picked = null; map.select(null); $('picked').innerHTML = `<span>${T('點地圖上的鄉鎮看數字。', 'Tap a township on the map.')}</span>`; drawMap(); mark(); }
+  const mark = () => $('list').querySelectorAll('li.it').forEach((li) => { const on = String(picked?.c) === li.dataset.c; li.classList.toggle('on', on); li.querySelector('.loc').setAttribute('aria-pressed', String(on && near)); });
+  let near = false, nearK = '';
+  $('list').addEventListener('click', (e) => { const b = e.target.closest('.loc'); if (b) locate(b.closest('li').dataset.c); });
   function pickTown(c) {
     const x = by.get(String(c)), m = METRICS.find((y) => y.id === $('metric').value); if (!x) return;
     map?.select(c); picked = x;
-    $('picked').innerHTML = `<span><b>${esc(ED.label(x))}</b><br>${fmt(value(x, m), m)}${ranks.has(x) ? T(`・第 ${ranks.get(x)} 名`, ` · #${ranks.get(x)}`) : ''}</span><a class="btn" href="${townLink(x)}">${T('看報告', 'Report')}</a>`;
+    $('picked').innerHTML = `<span><b>${esc(ED.label(x))}</b><br>${fmt(value(x, m), m)}${ranks.has(x) ? T(`・第 ${ranks.get(x)} 名`, ` · #${ranks.get(x)}`) : ''}</span>${near ? `<button type="button" class="btn ghost" id="allTw">${$('county').value ? T('看整個縣市', 'Whole county') : T('看全台', 'All of Taiwan')}</button>` : ''}<a class="btn" href="${townLink(x)}">${T('看報告', 'Report')}</a>`;
+    if ($('allTw')) $('allTw').onclick = leave;
+    mark();
   }
   let picked = null;
   function drawMap() {
     if (!map) return;
     const m = METRICS.find((x) => x.id === $('metric').value), k = $('county').value;
     map.paint({ value: (c) => (by.has(c) ? value(by.get(c), m) : null), fmt: (v) => fmt(v, m), ...(m.id === 'green' ? { color: '#22c55e', neg: '#f97316', diverging: true } : { color: m.color }), only: k ? (c) => by.get(c)?.k === k : null });
+    if (near && focused === '@' && !(k && picked?.k !== k) && k === nearK) { pickTown(picked.c); return; } // still looking at one township
+    near = false; nearK = k;
     if (k !== focused) { focused = k; map.focus(k ? towns.filter((x) => x.k === k).map((x) => x.c) : null); }
     if (picked && k && picked.k !== k) { picked = null; map.select(null); $('picked').innerHTML = `<span>${T('點地圖上的鄉鎮看數字。', 'Tap a township on the map.')}</span>`; }
     if (picked) pickTown(picked.c);
@@ -147,16 +164,16 @@
     ranks = new Map(list.map((r) => [r.x, r.rank]));
     if (q) list = list.filter((r) => (r.x.k + r.x.n).includes(q) || (r.x.en || '').toLowerCase().includes(q.toLowerCase()));
     const max = Math.max(...list.map((r) => Math.abs(r.v)), 0.0001);
-    $('list').innerHTML = list.slice(0, shown).map((r) => `<li class="it"><a href="${townLink(r.x)}">
+    $('list').innerHTML = list.slice(0, shown).map((r) => `<li class="it" data-c="${r.x.c}"><a href="${townLink(r.x)}">
       <span class="rk">${r.rank}</span>
       <img class="th" src="cache/towns/${r.x.c}/thumb.jpg" alt="" width="44" height="44" loading="lazy">
       <span class="nm"><b>${esc(short(r.x))}</b> ${k ? '' : `<span class="note" style="display:inline-block">${esc(county(r.x.k))}</span>`}
-        <div class="bar"><i style="width:${(Math.abs(r.v) / max * 100).toFixed(1)}%;background:${m.id === 'green' && r.v < 0 ? '#ca8a04' : m.color}"></i></div></span>
-      <span class="v">${fmt(r.v, m)}</span></a></li>`).join('') || `<p class="note">${T('沒有符合的鄉鎮。', 'No matching township.')}</p>`;
+        <div class="bar"><i style="width:${(Math.abs(r.v) / max * 100).toFixed(1)}%;background:${m.id === 'green' ? (r.v < 0 ? '#f97316' : '#22c55e') : m.color}"></i></div></span>
+      <span class="v">${fmt(r.v, m)}</span></a><button type="button" class="loc" aria-pressed="false" aria-label="${esc(ED.label(r.x))}${T('：在地圖上看', ': show on the map')}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.2A7 7 0 0 1 19 9.800C19 14.800 12 21 12 21Z"/><circle cx="12" cy="9.800" r="2.400"/></svg><span>${T('位置', 'Map')}</span></button></li>`).join('') || `<p class="note">${T('沒有符合的鄉鎮。', 'No matching township.')}</p>`;
     $('more').hidden = list.length <= shown;
     const u = new URLSearchParams(); u.set('m', m.id); if (k) u.set('k', k);
     history.replaceState(null, '', `?${u}`);
-    drawMap();
+    drawMap(); mark();
   }
 
   let csort = 'built';

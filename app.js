@@ -339,6 +339,8 @@ async function loadRegion(code) {
   TOWNS = REGION_DATA[code].towns; TOWN_STATS = REGION_DATA[code].stats;
   [TOWN_A, TOWN_B] = TOWN_STATS._y || [2018, 2025];
 }
+// A cut-off or mistyped link opens the normal map instead of a half-open place.
+if (location.hash.length > 1 && location.hash !== '#compare' && (!/^#-?\d{1,2}(\.\d+)?,-?\d{1,3}(\.\d+)?,\d+,(year(,\d{4}){2}|range(,\d{4}-\d\d-\d\d){4})$/.test(location.hash) || Math.abs(parseFloat(location.hash.slice(1))) > 84 || Math.abs(+location.hash.split(',')[1]) > 180)) history.replaceState(history.state, '', location.pathname + location.search);
 // Nothing is loaded up front: a shared link to a township still opens Taiwan.
 const townsReady = (location.hash.length > 1 ? loadRegion('tw').then(() => { REGION = 'tw'; }) : Promise.resolve())
   .then(fillCounties).catch((e) => console.warn('towns', e));
@@ -1890,7 +1892,8 @@ function readHash() {
   const p = location.hash.slice(1).split(',');
   if (p.length < 6) return false;
   const [lat, lon, size, mode, ...rest] = p;
-  if (!(+lat) || !(+lon) || !['year', 'range'].includes(mode)) return false;
+  if (!(+lat) || !(+lon) || Math.abs(+lat) > 84 || Math.abs(+lon) > 180 || !['year', 'range'].includes(mode)) return false;
+  if (mode === 'year' ? !rest.slice(0, 2).every((y) => [...$('yA').options, ...$('yB').options].some((o) => +o.value === Math.min(+y, LAST_YEAR))) : rest.length < 4 || !rest.slice(0, 4).every((d) => /^\d{4}-\d\d-\d\d$/.test(d) && !isNaN(new Date(d)))) return false; // a broken link opens the normal map
   state.lat = +lat; state.lon = +lon;
   setSize([2, 3, 5].includes(+size) ? +size : 3); setMode(mode);
   if (mode === 'year') { $('yA').value = Math.min(+rest[0], LAST_YEAR); $('yB').value = Math.min(+rest[1], LAST_YEAR); }
@@ -2055,7 +2058,7 @@ function renderDistricts() {
       <th>${t('新開發', 'New build')}</th><th>${t('植被減少', 'Veg. loss')}</th>
       <th>${t('植被增加', 'Veg. gain')}</th><th>${t('水體變化', 'Water')}</th><th>${t('變化率', 'Chg. %')}</th>
     </tr></thead><tbody>
-    ${rows.map((r) => `<tr><td>${r.name}</td><td>${f(r.areaHa)}</td><td>${f(r.builtHa)}</td><td>${f(r.lossVegHa)}</td>
+    ${rows.map((r) => `<tr><td>${esc(((tw) => (tw ? townName(tw) : r.name))(TOWNS.find((x) => x.k + x.n === r.name)))}</td><td>${f(r.areaHa)}</td><td>${f(r.builtHa)}</td><td>${f(r.lossVegHa)}</td>
       <td>${f(r.gainVegHa)}</td><td>${f(r.waterHa)}</td><td>${r.changedPct.toFixed(1)}%</td></tr>`).join('')}
     </tbody></table>
     <p class="note">${t('單位：公頃', 'Units: hectares')}</p>`;

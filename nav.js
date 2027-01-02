@@ -83,7 +83,7 @@
   .ed-nav-in { max-width: 1240px; margin: 0 auto; display: flex; align-items: center; gap: 2px; padding: 0 12px; }
   .ed-nav-in > * { flex: none; }
   /* Only the page links scroll when they do not fit: search, theme and language always stay visible. */
-  .ed-nav .pgs { flex: 1 1 auto; min-width: 0; display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+  .ed-nav .pgs { flex: 1 1 auto; min-width: 0; display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; padding-right: 26px; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 26px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 26px), transparent); }
   .ed-nav .pgs::-webkit-scrollbar { display: none; }
   .ed-nav a { color: var(--ink-2); text-decoration: none; font: 500 14px/1 var(--sans, system-ui); padding: 15px 10px 13px; white-space: nowrap; border-bottom: 2px solid transparent; }
   .ed-nav a.brand { color: var(--ink); font: 800 17px/1 var(--wide, system-ui); font-stretch: 112%; margin-right: 10px; padding-left: 0; letter-spacing: .01em; }
